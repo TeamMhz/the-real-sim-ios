@@ -1,0 +1,28 @@
+name: Release IPA from an earlier build
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Run id of a successful "Build unsigned IPA" run
+        required: true
+  push:
+    paths: [.github/workflows/release-artifact.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: TheRealSim-unsigned-ipa
+          run-id: ${{ inputs.run_id || '49143421103' }}
+          github-token: ${{ github.token }}
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-run-${{ inputs.run_id || '49143421103' }}"
+          gh release create "$TAG" TheRealSim-unsigned.ipa --repo "${{ github.repository }}" \
+            --title "The real sim (unsigned IPA)" --notes "Unsigned IPA. Sign and install with Sideloadly."
