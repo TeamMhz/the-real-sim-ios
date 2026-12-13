@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-15-intel
@@ -29,3 +31,11 @@ jobs:
           name: TheRealSim-unsigned-ipa
           path: out/TheRealSim-unsigned.ipa
           retention-days: 30
+      - name: Publish IPA as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" out/TheRealSim-unsigned.ipa \
+            --repo "${{ github.repository }}" --title "The real sim ${TAG}" \
+            --notes "Unsigned IPA. Sign and install with Sideloadly."
