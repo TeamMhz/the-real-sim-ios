@@ -6983,7 +6983,14 @@ const ASPS={
  rich:{n:'เศรษฐีเมืองฟ้าใส',d:'มีเงินเก็บ 50,000 ฿'},
  love:{n:'หัวใจอบอุ่น',d:'มีเพื่อนสนิท 3 คน และมีคนรัก'},
  master:{n:'ปรมาจารย์',d:'ฝึกทักษะใดก็ได้ถึงระดับ 10'},
- career:{n:'สุดยอดอาชีพ',d:'ไต่ถึงตำแหน่งสูงสุดของอาชีพ'}
+ career:{n:'สุดยอดอาชีพ',d:'ไต่ถึงตำแหน่งสูงสุดของอาชีพ'},
+ tycoon:{n:'มหาเศรษฐีระดับประเทศ',hard:1,rw:50000,d:'ทรัพย์สินรวม (เงินสด+หุ้น) 1,000,000 ฿ และถือหุ้นอย่างน้อย 5 ตัว',g:()=>[['ทรัพย์สินรวม (฿)',netWorth(),1e6],['หุ้นที่ถือ (ตัว)',stocksHeld(),5]]},
+ legend2:{n:'ตำนานสองวงการ',hard:1,rw:40000,d:'ไต่ถึงตำแหน่งสูงสุดใน 2 สายงานที่ต่างกัน',g:()=>[['สายงานที่ถึงจุดสูงสุด',topCount(),2]]},
+ summit:{n:'สุดยอดแห่งยอดฝีมือ',hard:1,rw:60000,d:'ถึงตำแหน่งสูงสุดของสายงานระดับสูง ⭐ และมีทักษะระดับ 10 สองด้าน',g:()=>[['ตำแหน่งสูงสุดสายงาน ⭐',eliteTop(),1],['ทักษะระดับ 10',SKILLS.filter(([k])=>lvl(k)>=10).length,2]]},
+ polymath:{n:'ผู้รอบรู้ทุกศาสตร์',hard:1,rw:30000,d:'ทุกทักษะถึงระดับ 8',g:()=>SKILLS.map(([k,l])=>[l,lvl(k),8])},
+ dynasty:{n:'ครอบครัวใหญ่อบอุ่น',hard:1,rw:40000,d:'แต่งงาน มีลูก 3 คน และลูกทุกคนผูกพันกับคุณ 80 ขึ้นไป',g:()=>[['แต่งงาน',Object.values(S.rel).some(r=>r.st=='spouse')?1:0,1],['ลูก (คน)',kids().length,3],['ลูกที่ผูกพัน 80+',kids().filter(k=>k.l>=80).length,3]]},
+ icon:{n:'คนดังของเมือง',hard:1,rw:30000,d:'เป็นเพื่อนสนิท (มิตรภาพ 70+) กับคนในเมือง 12 คน',g:()=>[['เพื่อนสนิท (คน)',bffCount(),12]]},
+ mansion:{n:'คฤหาสน์ในฝัน',hard:1,rw:40000,d:'บ้านหลังใหญ่สุด ต่อเติมอย่างน้อย 6 แถว และเฟอร์นิเจอร์มูลค่ารวม 80,000 ฿',g:()=>{const e=S.house.ext||{c:0,r:0};return[['ขนาดบ้าน',S.house.size,2],['ต่อเติม (แถว)',e.c+e.r,6],['มูลค่าเฟอร์นิเจอร์ (฿)',S.house.items.reduce((a,i)=>a+CAT[i.type].p,0),80000]]}}
 };
 
 // ---------- furniture ----------
@@ -7056,7 +7063,17 @@ const CAREERS={
  gov:{n:'ข้าราชการ',place:'ศาลาว่าการเมืองฟ้าใส',sk:'charisma',days:[1,2,3,4,5],start:8,end:16,stable:1,uni:'#c8b27a',lv:[
   {t:'พนักงานราชการ',pay:70,req:{logic:1}},{t:'เจ้าหน้าที่ปฏิบัติการ',pay:90,req:{logic:2,charisma:1}},{t:'หัวหน้าฝ่าย',pay:125,req:{logic:3,charisma:3}},{t:'ปลัดเทศบาล',pay:175,req:{logic:5,charisma:5},fr:3},{t:'นายกเทศมนตรี',pay:260,req:{charisma:8,logic:5},fr:6}]},
  pilot:{n:'การบิน',place:'ท่าอากาศยานฟ้าใส',sk:'logic',days:[0,2,4,5],start:6,end:16,uni:'#1f3d6b',lv:[
-  {t:'พนักงานภาคพื้น',pay:80,req:{charisma:1}},{t:'พนักงานต้อนรับบนเครื่องบิน',pay:130,req:{charisma:3,fitness:2}},{t:'นักบินผู้ช่วย',pay:210,req:{logic:5,fitness:3}},{t:'กัปตัน',pay:320,req:{logic:7,fitness:4,charisma:3}},{t:'ผู้บริหารสายการบิน',pay:420,req:{logic:8,charisma:7},fr:3}]}
+  {t:'พนักงานภาคพื้น',pay:80,req:{charisma:1}},{t:'พนักงานต้อนรับบนเครื่องบิน',pay:130,req:{charisma:3,fitness:2}},{t:'นักบินผู้ช่วย',pay:210,req:{logic:5,fitness:3}},{t:'กัปตัน',pay:320,req:{logic:7,fitness:4,charisma:3}},{t:'ผู้บริหารสายการบิน',pay:420,req:{logic:8,charisma:7},fr:3}]},
+ surgeon:{n:'ศัลยแพทย์',elite:1,place:'ศูนย์ศัลยกรรมโรงพยาบาลฟ้าใส',sk:'logic',days:[1,2,3,4,5,6],start:7,end:19,uni:'#3a8f8a',lv:[
+  {t:'แพทย์ประจำบ้านศัลยกรรม',pay:240,req:{logic:6,fitness:4},prev:['med',3]},{t:'ศัลยแพทย์',pay:340,req:{logic:7,fitness:5}},{t:'ศัลยแพทย์ผู้เชี่ยวชาญ',pay:470,req:{logic:8,fitness:6,charisma:4}},{t:'หัวหน้าภาควิชาศัลยกรรม',pay:620,req:{logic:9,fitness:6,charisma:6},fr:4},{t:'ศัลยแพทย์มือหนึ่งของประเทศ',pay:850,req:{logic:10,fitness:7,charisma:7},fr:6}]},
+ astro:{n:'นักบินอวกาศ',elite:1,place:'ศูนย์ฝึกอวกาศฟ้าใส',sk:'fitness',days:[1,2,3,4,5],start:6,end:18,uni:'#e8e8ee',lv:[
+  {t:'ผู้สมัครนักบินอวกาศ',pay:260,req:{fitness:6,logic:6},prev:['pilot',3]},{t:'นักบินอวกาศฝึกหัด',pay:360,req:{fitness:7,logic:7}},{t:'ผู้เชี่ยวชาญภารกิจ',pay:480,req:{fitness:8,logic:8,creativity:4}},{t:'ผู้บังคับการสถานีอวกาศ',pay:650,req:{fitness:9,logic:9,charisma:5}},{t:'ผู้บัญชาการภารกิจดาวอังคาร',pay:950,req:{fitness:10,logic:10,charisma:6},fr:5}]},
+ ceo:{n:'ผู้บริหารบริษัทมหาชน',elite:1,place:'ฟ้าใสคอร์ปอเรชัน ชั้น 40',sk:'charisma',days:[1,2,3,4,5,6],start:8,end:20,uni:'#1b1b22',lv:[
+  {t:'ผู้จัดการอาวุโส',pay:230,req:{logic:6,charisma:6},fr:3,nw:100000},{t:'ผู้อำนวยการฝ่าย',pay:330,req:{logic:7,charisma:7},fr:4},{t:'รองประธานบริษัท',pay:460,req:{logic:8,charisma:8},fr:6},{t:'ประธานเจ้าหน้าที่บริหาร (CEO)',pay:640,req:{logic:9,charisma:9,creativity:5},fr:8},{t:'เจ้าพ่อธุรกิจข้ามชาติ',pay:900,req:{logic:10,charisma:10,creativity:6},fr:10,nw:2000000}]},
+ politic:{n:'การเมือง',elite:1,place:'รัฐสภาฟ้าใส',sk:'charisma',days:[0,1,2,3,4,5],start:9,end:21,uni:'#5a2330',lv:[
+  {t:'ผู้ช่วย ส.ส.',pay:200,req:{charisma:6,logic:5},fr:5,prev:['gov',2]},{t:'สมาชิกสภาผู้แทนราษฎร',pay:300,req:{charisma:7,logic:6},fr:7},{t:'รัฐมนตรีช่วยว่าการ',pay:430,req:{charisma:8,logic:7},fr:9},{t:'รัฐมนตรีว่าการกระทรวง',pay:600,req:{charisma:9,logic:8},fr:11},{t:'นายกรัฐมนตรี',pay:880,req:{charisma:10,logic:9},fr:14}]},
+ star:{n:'ซูเปอร์สตาร์',elite:1,place:'สตูดิโอและเวทีคอนเสิร์ตฟ้าใส',sk:'creativity',days:[0,2,3,5,6],start:13,end:23,tips:1,uni:'#c22d6e',lv:[
+  {t:'นักแสดงหน้าใหม่',pay:180,req:{creativity:6,charisma:6,fitness:4},prev:['media',2]},{t:'ดาราดาวรุ่ง',pay:290,req:{creativity:7,charisma:7,fitness:5},fr:4},{t:'ซุปตาร์แถวหน้า',pay:420,req:{creativity:8,charisma:8,fitness:6},fr:6},{t:'ไอคอนระดับเอเชีย',pay:600,req:{creativity:9,charisma:9,fitness:7},fr:8},{t:'ซูเปอร์สตาร์ระดับโลก',pay:900,req:{creativity:10,charisma:10,fitness:8},fr:10}]}
 };
 const WORKEV=[
  {q:'เพื่อนร่วมงานขอให้ช่วยงานด่วนที่เขาทำไม่ทัน',a:[['ช่วยเต็มที่',{perf:8,energy:-12}],['ขอตัวก่อน',{perf:-2,fun:4}]]},
@@ -7081,7 +7098,12 @@ const CEV={
  sales:[{q:'ลูกค้าครอบครัวใหญ่สนใจบ้านหลังมุม',a:[['พาชมบ้านอย่างละเอียด',{perf:12,energy:-8,chance:.6}],['ส่งโบรชัวร์ให้',{perf:3}]]},{q:'ลูกค้าต่อราคาหนักมาก',a:[['เจรจาหาจุดกลาง',{perf:9,chance:.6}],['ยืนราคาเดิม',{perf:5,chance:.4}]]}],
  rider:[{q:'ฝนตกหนักแต่ออเดอร์เข้ารัวๆ',a:[['ลุยฝนส่งต่อ',{perf:12,hygiene:-15,energy:-10}],['พักรอฝนหยุด',{perf:-2,energy:6}]]},{q:'ร้านอาหารทำอาหารช้ามาก ลูกค้ารออยู่',a:[['โทรขอโทษลูกค้า',{perf:7,social:4}],['รอเงียบๆ',{perf:1}]]}],
  gov:[{q:'ชาวบ้านมาร้องเรียนเรื่องถนนพัง',a:[['ลงพื้นที่ดูเอง',{perf:10,energy:-10}],['รับเรื่องไว้ก่อน',{perf:2}]]},{q:'เอกสารรออนุมัติกองสูงเท่าหัว',a:[['เคลียร์ให้หมดวันนี้',{perf:9,fun:-10}],['ทำตามคิวปกติ',{perf:3}]]}],
- pilot:[{q:'เจอสภาพอากาศแปรปรวนกลางเส้นทาง',a:[['บินอ้อมพายุ',{perf:10,energy:-8}],['บินผ่านอย่างระวัง',{perf:12,chance:.5}]]},{q:'ผู้โดยสารป่วยกะทันหันบนเครื่อง',a:[['ประสานลงจอดฉุกเฉิน',{perf:12,energy:-10}],['ปฐมพยาบาลเบื้องต้น',{perf:7,chance:.7}]]}]
+ pilot:[{q:'เจอสภาพอากาศแปรปรวนกลางเส้นทาง',a:[['บินอ้อมพายุ',{perf:10,energy:-8}],['บินผ่านอย่างระวัง',{perf:12,chance:.5}]]},{q:'ผู้โดยสารป่วยกะทันหันบนเครื่อง',a:[['ประสานลงจอดฉุกเฉิน',{perf:12,energy:-10}],['ปฐมพยาบาลเบื้องต้น',{perf:7,chance:.7}]]}],
+ surgeon:[{q:'ผ่าตัดยาก 8 ชั่วโมง ผู้ป่วยความดันตกกลางทาง',a:[['ตั้งสติแก้ไขเอง',{perf:16,energy:-20,chance:.55}],['เรียกทีมอาวุโสช่วย',{perf:7,energy:-8}]]},{q:'ญาติผู้ป่วยกดดันให้ผ่าตัดทันที แต่ผลตรวจยังไม่ครบ',a:[['รอผลตรวจให้ครบ',{perf:10,social:-6}],['ผ่าตัดตามคำขอ',{perf:15,chance:.35}]]}],
+ astro:[{q:'ฝึกในเครื่องหมุนแรงจี 8G',a:[['ทนจนครบเวลา',{perf:15,energy:-22,fun:-8,chance:.6}],['ขอหยุดพัก',{perf:2}]]},{q:'ระบบออกซิเจนจำลองขัดข้องระหว่างซ้อมภารกิจ',a:[['ซ่อมด้วยตัวเอง',{perf:16,energy:-12,chance:.5}],['ทำตามคู่มือฉุกเฉิน',{perf:8}]]}],
+ ceo:[{q:'ผู้ถือหุ้นใหญ่ไม่พอใจผลกำไรไตรมาสนี้',a:[['นำเสนอแผนพลิกฟื้น',{perf:15,energy:-12,chance:.5}],['ขอเวลาอีกไตรมาส',{perf:-4}]]},{q:'คู่แข่งยื่นข้อเสนอควบรวมกิจการ',a:[['เจรจาอย่างดุเดือด',{perf:16,energy:-15,chance:.45}],['ปฏิเสธทันที',{perf:5}]]}],
+ politic:[{q:'นักข่าวรุมถามเรื่องข่าวลือเสียหาย',a:[['ตอบตรงไปตรงมา',{perf:12,social:6,chance:.55}],['ไม่ให้ความเห็น',{perf:-3}]]},{q:'ร่างกฎหมายสำคัญต้องหาเสียงสนับสนุนข้ามพรรค',a:[['ล็อบบี้ทั้งคืน',{perf:16,energy:-20,chance:.5}],['รอโหวตตามปกติ',{perf:4,chance:.5}]]}],
+ star:[{q:'คอนเสิร์ตใหญ่แต่เสียงแหบก่อนขึ้นเวที',a:[['ร้องสดเต็มที่',{perf:16,energy:-15,chance:.5}],['ขอลิปซิงก์บางเพลง',{perf:4,fun:-6}]]},{q:'ปาปารัสซี่ตามถ่ายรูปถึงหน้าบ้าน',a:[['ยิ้มทักทายแฟนๆ',{perf:10,social:8,energy:-6}],['หลบเลี่ยง',{perf:-2,fun:-4}]]}]
 };
 
 // ---------- venues ----------
@@ -7272,7 +7294,15 @@ function moodCol(m){return m>=20?'#35a05a':m>=-10?'#e19a12':'#dd4637'}
 function friendsCount(){return Object.values(S.rel).filter(r=>r.f>=35).length}
 function bills(){let v=0;for(const it of S.house.items)v+=CAT[it.type].p;const e=S.house.ext||{c:0,r:0};return Math.round(250+SIZES[S.house.size].p*.05+(e.c+e.r)*20+v*.03)}
 function pickWants(){return [...WANTS].sort(()=>Math.random()-.5).slice(0,3).map(w=>({id:w.id,p:0,done:false}))}
-function aspProg(){switch(S.asp){case'rich':return S.money/50000;case'love':{const b=Object.values(S.rel).filter(r=>r.f>=70).length,p=Object.values(S.rel).some(r=>r.st);return Math.min(b,3)/3*.7+(p?.3:0)}case'master':return Math.max(...SKILLS.map(([k])=>lvl(k)))/10;case'career':return S.job?S.job.lv/4:0}return 0}
+function netWorth(){return S.money+(typeof portVal=='function'&&S.inv?portVal():0)}
+function stocksHeld(){return S.inv?Object.values(S.inv.pos).filter(p=>p.q>0).length:0}
+function bffCount(){return Object.values(S.rel).filter(r=>r.f>=70&&r.st!='kid').length}
+function cmaxOf(c){return Math.max((S.cmax||{})[c]??-1,S.job&&S.job.c==c?S.job.lv:-1)}
+function noteJob(){if(S.job){S.cmax=S.cmax||{};S.cmax[S.job.c]=Math.max(S.cmax[S.job.c]??-1,S.job.lv)}}
+function topCount(){return Object.keys(CAREERS).filter(c=>cmaxOf(c)>=4).length}
+function eliteTop(){return Object.keys(CAREERS).some(c=>CAREERS[c].elite&&cmaxOf(c)>=4)?1:0}
+function aspGoals(){const A=ASPS[S.asp];return A&&A.g?A.g():null}
+function aspProg(){const G=aspGoals();if(G)return G.reduce((a,[,c,t])=>a+Math.min(1,c/t),0)/G.length;switch(S.asp){case'rich':return S.money/50000;case'love':{const b=bffCount(),p=Object.values(S.rel).some(r=>r.st=='partner'||r.st=='spouse');return Math.min(b,3)/3*.7+(p?.3:0)}case'master':return Math.max(...SKILLS.map(([k])=>lvl(k)))/10;case'career':return S.job?S.job.lv/4:0}return 0}
 
 // ================= grid / path =================
 function occ(){const g={};for(const it of S.house.items){const d=CAT[it.type],f=fp(it.type,it.r);if(d.walk)continue;for(let i=0;i<f.w;i++)for(let j=0;j<f.h;j++)g[(it.x+i)+','+(it.y+j)]=it}return g}
@@ -7405,10 +7435,11 @@ function nbkAnswer(y){const p=ui.nbk;ui.nbk=null;closeModal();if(!p)return;const
  if(!y){r.f=clamp(r.f-2,-100,100);toast(n.n+' กลับบ้านไปแล้ว');log('ไม่ได้เปิดประตูให้'+n.n);return}
  if(!r.met){r.met=1;emit('meet');log('ได้รู้จักกับเพื่อนบ้าน '+n.n)}r.f=clamp(r.f+6,-100,100);r.last=S.t;r.vf=S.t;r.vu=S.t+150;
  for(const k in p.gf[1])S.needs[k]=clamp(S.needs[k]+p.gf[1][k],0,100);addMl('เพื่อนบ้านใจดี',8,360);toast(n.n+' มาเยี่ยมพร้อม'+p.gf[0],'good');log(n.n+' มาเยี่ยมบ้าน')}
-function hourly(){if(S.preg&&S.t-S.preg.t0>=3*1440&&S.loc=='home'&&!ui.modal&&mode=='play'){babyBorn();return}neighborKnock();stockHour();if(!S.aspDone&&aspProg()>=1){S.aspDone=true;S.money+=10000;log('ความฝันในชีวิตเป็นจริง: '+ASPS[S.asp].n);aspModal()}}
+function hourly(){if(S.preg&&S.t-S.preg.t0>=3*1440&&S.loc=='home'&&!ui.modal&&mode=='play'){babyBorn();return}neighborKnock();stockHour();if(!S.aspDone&&aspProg()>=1){S.aspDone=true;S.money+=ASPS[S.asp].rw||10000;log('ความฝันในชีวิตเป็นจริง: '+ASPS[S.asp].n);aspModal()}}
 function newDay(){S.stats.days++;kidsDay();stockDay();S.earnedToday=0;S.wants=pickWants();
  for(const id in S.rel){const r=S.rel[id];if(S.t-r.last>3*1440&&r.f>0)r.f=Math.max(0,r.f-1.5)}
  log('เริ่มวัน'+DAYS[wday()]+' วันที่ '+(day()+1));
+ if(wday()==1&&S.job&&CAREERS[S.job.c].elite){const j=S.job,C=CAREERS[j.c];if(j.perf<25){if(j.lv>0){j.lv--;j.perf=45;toast('ผลประเมินรายสัปดาห์ไม่ผ่าน! ถูกลดตำแหน่งเป็น '+C.lv[j.lv].t,'bad');log('ถูกลดตำแหน่งเป็น '+C.lv[j.lv].t)}else{toast('ผลประเมินไม่ผ่าน ถูกให้ออกจากงาน'+C.lv[0].t,'bad');log('ถูกให้ออกจากงาน');S.job=null}}else{j.perf=clamp(j.perf-8,-50,100);log('ประเมินผลงานรายสัปดาห์ผ่าน (สายงานระดับสูงต้องรักษามาตรฐาน)')}}
  if(wday()==1){const b=bills();S.money-=b;toast('จ่ายค่าบ้านและค่าน้ำไฟประจำสัปดาห์ '+fm(b)+' ฿');log('จ่ายบิลประจำสัปดาห์ '+fm(b)+' ฿')}
  save(true)}
 
@@ -7417,24 +7448,24 @@ function shift(){const j=S.job;if(!j)return null;const C=CAREERS[j.c];return{C,L
 function canWork(){const s=shift();if(!s||!s.today||S.job.done===day())return false;const m=mins();return m>=s.st-60&&m<s.st+120}
 function workCheck(){const s=shift();if(!s||!s.today||S.job.done===day())return;const m=mins();
  if(m==s.st-60){if(S.cur&&S.cur.a.sleep){S.cur=null;toast('นาฬิกาปลุกดัง! ตื่นมาเตรียมตัวไปทำงาน')}else if(S.loc!='work')toast('อีก 1 ชั่วโมงต้องไปทำงานแล้ว')}
- if(S.loc!='work'&&m>=s.st+120&&m<s.en){S.job.done=day();S.job.perf-=s.C.stable?10:18;toast('คุณขาดงานวันนี้! ผลงานลดลง','bad');log('ขาดงาน ผลงานลดลง');if(S.job.perf<=0){toast('คุณถูกให้ออกจากงาน'+s.L.t,'bad');log('ถูกให้ออกจากงาน');S.job=null}}}
+ if(S.loc!='work'&&m>=s.st+120&&m<s.en){S.job.done=day();S.job.perf-=s.C.elite?30:s.C.stable?10:18;toast('คุณขาดงานวันนี้! ผลงานลดลง','bad');log('ขาดงาน ผลงานลดลง');if(S.job.perf<=0){toast('คุณถูกให้ออกจากงาน'+s.L.t,'bad');log('ถูกให้ออกจากงาน');S.job=null}}}
 function goWork(){if(!canWork())return;const s=shift();S.q=[];S.cur=null;hidePop();ui.map=false;S.loc='work';S.work={style:'normal',mins:0,ev:false};
- if(mins()>s.st+30){S.job.perf=clamp(S.job.perf-4,-50,100);toast('มาสายนะวันนี้ ผลงานลดลงเล็กน้อย','bad')}log('ไปทำงานที่'+s.C.place)}
+ if(mins()>s.st+30){S.job.perf=clamp(S.job.perf-(s.C.elite?12:4),-50,100);toast('มาสายนะวันนี้ ผลงานลดลงเล็กน้อย','bad')}log('ไปทำงานที่'+s.C.place)}
 function workMinute(){const s=shift();if(!s){S.loc='home';return}const w=S.work,m=mins();if(m<s.st)return;w.mins++;
  const st={hard:[1.5,.05,.07],normal:[1,0,0],chill:[.45,-.02,-.07]}[w.style];const mf=.4+(mood()+100)/200*1.2;
- S.job.perf=clamp(S.job.perf+.055*st[0]*mf*(S.trait=='hard'?1.25:1),-50,100);S.needs.energy-=st[1];S.needs.fun-=st[2];addXp(s.C.sk,.005);
+ const el=s.C.elite;S.job.perf=clamp(S.job.perf+.055*st[0]*mf*(S.trait=='hard'?1.25:1)*(el?.6:1),-50,100);S.needs.energy-=st[1]+(el?.025:0);S.needs.fun-=st[2]+(el?.02:0);if(el&&w.style=='chill')S.job.perf=clamp(S.job.perf-.03,-50,100);addXp(s.C.sk,.005);
  if(!w.ev&&w.mins>90&&Math.random()<.006){w.ev=true;workEvent()}
  if(m>=s.en)endWork(true)}
 function endWork(full){const s=shift(),w=S.work;const pay=Math.round(s.L.pay*w.mins/60);S.money+=pay;S.earnedToday+=pay;S.stats.earned+=pay;emit('earn',pay);
- if(!full)S.job.perf=clamp(S.job.perf-6,-50,100);S.job.done=day();S.loc='home';const d=door();S.pos={x:d.x,y:d.y};S.dir='up';S.work=null;
+ if(!full)S.job.perf=clamp(S.job.perf-(s.C.elite?15:6),-50,100);S.job.done=day();S.loc='home';const d=door();S.pos={x:d.x,y:d.y};S.dir='up';S.work=null;
  toast((full?'เลิกงานแล้ว':'กลับก่อนเวลา')+' ได้ค่าจ้าง '+fm(pay)+' ฿','good');log('เลิกงาน ได้ค่าจ้าง '+fm(pay)+' ฿');
  if(full&&s.C.tips){const tp=Math.round(pay*(.04+lvl('charisma')*.012)*(.5+Math.random()));if(tp>0)setTimeout(()=>earn(tp,'ได้ทิปจากลูกค้า'),900)}
  if(full&&s.C.comm&&Math.random()<.18+lvl('charisma')*.035+Math.max(0,S.job.perf)/500){const cm=Math.round(s.L.pay*(6+Math.random()*10)*(1+S.job.lv*.35));setTimeout(()=>{earn(cm,'ปิดการขายได้! ค่าคอมมิชชัน');addMl('ปิดดีลสำเร็จ',12,600)},1400)}
  promoCheck()}
-function reqMiss(L){const o=[];for(const k in L.req||{})if(lvl(k)<L.req[k])o.push(SKN[k]+' ระดับ '+L.req[k]);if(L.fr&&friendsCount()<L.fr)o.push('เพื่อน '+L.fr+' คน');return o}
-function promoCheck(){const j=S.job;if(!j||j.perf<100)return;const C=CAREERS[j.c];if(j.lv>=4){earn(500,'โบนัสผลงานยอดเยี่ยม');j.perf=70;return}const nx=C.lv[j.lv+1],miss=reqMiss(nx);
+function reqMiss(L){const o=[];for(const k in L.req||{})if(lvl(k)<L.req[k])o.push(SKN[k]+' ระดับ '+L.req[k]);if(L.fr&&friendsCount()<L.fr)o.push('เพื่อน '+L.fr+' คน');if(L.prev&&cmaxOf(L.prev[0])<L.prev[1])o.push('เคยเป็น'+CAREERS[L.prev[0]].lv[L.prev[1]].t+'มาก่อน');if(L.nw&&netWorth()<L.nw)o.push('ทรัพย์สินรวม '+fm(L.nw)+' ฿');return o}
+function promoCheck(){const j=S.job;if(!j||j.perf<100)return;const C=CAREERS[j.c];noteJob();if(j.lv>=4){earn(C.elite?5000:500,'โบนัสผลงานยอดเยี่ยม');j.perf=70;return}const nx=C.lv[j.lv+1],miss=reqMiss(nx);
  if(miss.length){if(j.warned!==day()){j.warned=day();toast('ผลงานเต็มแล้ว แต่ต้องมี '+miss.join(', ')+' ก่อนจึงจะเลื่อนขั้นได้')}return}
- j.lv++;j.perf=35;addMl('ได้เลื่อนตำแหน่ง!',15,1440);toast('ได้เลื่อนตำแหน่งเป็น '+nx.t+' ค่าจ้าง '+nx.pay+' ฿/ชม.','good');log('เลื่อนตำแหน่งเป็น '+nx.t)}
+ j.lv++;j.perf=C.elite?20:35;noteJob();if(C.elite)S.money+=j.lv*2000,log('โบนัสเลื่อนขั้น '+fm(j.lv*2000)+' ฿');addMl('ได้เลื่อนตำแหน่ง!',15,1440);toast('ได้เลื่อนตำแหน่งเป็น '+nx.t+' ค่าจ้าง '+nx.pay+' ฿/ชม.','good');log('เลื่อนตำแหน่งเป็น '+nx.t)}
 function workEvent(){const ce=S.job&&CEV[S.job.c];const e=ce&&Math.random()<.7?pick(ce):pick(WORKEV);ui.wev=e;openModal(`<h2>เรื่องที่ทำงาน</h2><p>${esc(e.q)}</p><div class="btns">${e.a.map((x,i)=>`<button class="${i?'':'pri'}" data-a="wev" data-i="${i}">${esc(x[0])}</button>`).join('')}</div>`)}
 
 // ================= travel / people =================
@@ -8031,7 +8062,7 @@ function updMap(t){const U=SC.userData;if(U.sea)U.sea.position.y=-.02+Math.sin(t
 // ---------- work ----------
 function signT(txt,bg,fg){return texCanvas(512,96,(w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.font='bold 46px "Noto Sans Thai",sans-serif';g.textAlign='center';g.textBaseline='middle';let f=46;while(g.measureText(txt).width>w-30&&f>20){f-=2;g.font='bold '+f+'px "Noto Sans Thai",sans-serif'}g.fillText(txt,w/2,h/2+2)})}
 function sign(p,txt,bg,fg,w,x,y,z){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*96/512),new THREE.MeshBasicMaterial({map:signT(txt,bg,fg)}));m.position.set(x,y,z);p.add(m);return m}
-const WTYPE={tech:'tower',bank:'tower',law:'tower',media:'tower',gov:'hall',sales:'tower',cafe:'shop',chef:'shop',art:'shop',med:'hosp',teach:'school',police:'station',sport:'stadium',build:'site',rider:'ware',pilot:'air'};
+const WTYPE={tech:'tower',bank:'tower',law:'tower',media:'tower',gov:'hall',sales:'tower',cafe:'shop',chef:'shop',art:'shop',med:'hosp',teach:'school',police:'station',sport:'stadium',build:'site',rider:'ware',pilot:'air',surgeon:'hosp',astro:'air',ceo:'tower',politic:'hall',star:'stadium'};
 function buildWork(){const sc=new THREE.Scene();lights(sc,false);ground(sc,'#8fd17f',80,80);bx(sc,60,.03,3,'#9aa0a6',0,.01,5,{ns:1});
  const k=S.job?S.job.c:'tech',C=CAREERS[k]||CAREERS.tech,col=C.uni||{cafe:'#ff6a45',tech:'#4a7bd0',med:'#f4f4f4',art:'#9b6bd6',sport:'#127a7a'}[k]||'#4a7bd0',ty=WTYPE[k]||'tower';const wins=[];
  const box=(w,h,d,c,z=-1)=>{bx(sc,w,h,d,c,0,h/2,z);bx(sc,w+.4,.35,d+.4,shade(c,-35),0,h+.17,z);for(let r=0;r<Math.floor((h-1)/1.1);r++)for(let i=0;i<Math.floor(w/1.4);i++){const x=-w/2+.9+i*1.4;if(r==0&&Math.abs(x)<1)continue;wins.push(bx(sc,.8,.6,.06,'#bfe6f6',x,1.4+r*1.1,z+d/2+.02,{basic:1}))}bx(sc,1.4,1.9,.1,shade(c,-50),0,.95,z+d/2+.03);return z+d/2};
@@ -8273,12 +8304,12 @@ function sideHTML(){
   h+='<p class="mut">ฝึกทักษะได้จากเฟอร์นิเจอร์ในบ้าน (ชั้นหนังสือ คอมพิวเตอร์ กีตาร์ ลู่วิ่ง กระจก) หรือสถานที่ในเมือง ทักษะใช้เลื่อนตำแหน่งงาน</p>'}
  if(ui.tab=='career'){const s=shift();if(!s)h+='<div class="card"><b>ยังไม่มีงานทำ</b><p class="mut">หางานได้จากโทรศัพท์หรือคอมพิวเตอร์</p><button class="pri" data-a="jobs">ดูตำแหน่งงานว่าง</button></div>';
   else{const j=S.job,nx=s.C.lv[j.lv+1];h+=`<div class="card"><span class="tag">${esc(s.C.n)}</span><h3 style="margin-top:6px">${esc(s.L.t)}</h3><p>${fm(s.L.pay)} ฿/ชั่วโมง · ${s.C.start}:00 ถึง ${s.C.end}:00<br>ทำงานวัน ${s.C.days.map(d=>DAB[d]).join(' ')} · ${esc(s.C.place)}</p><div class="row"><span>ผลงาน</span><div class="bar"><i style="width:${clamp(Math.round(j.perf),0,100)}%;background:${needCol(j.perf)}"></i></div></div>`;
-   if(nx){h+=`<p><b>ขั้นต่อไป:</b> ${esc(nx.t)} (${fm(nx.pay)} ฿/ชม.)</p><p class="mut">ต้องมีผลงานเต็ม${Object.keys(nx.req||{}).length||nx.fr?' และ':''} ${[...Object.entries(nx.req||{}).map(([k,v])=>`<span style="color:${lvl(k)>=v?'var(--ok)':'var(--bad)'}">${SKN[k]} ${v}</span>`),nx.fr?`<span style="color:${friendsCount()>=nx.fr?'var(--ok)':'var(--bad)'}">เพื่อน ${nx.fr} คน</span>`:''].filter(Boolean).join(' · ')}</p>`}else h+='<p>คุณอยู่ตำแหน่งสูงสุดของสายงานนี้แล้ว</p>';
+   if(nx){h+=`<p><b>ขั้นต่อไป:</b> ${esc(nx.t)} (${fm(nx.pay)} ฿/ชม.)</p><p class="mut">ต้องมีผลงานเต็ม${Object.keys(nx.req||{}).length||nx.fr||nx.nw?' และ':''} ${[...Object.entries(nx.req||{}).map(([k,v])=>`<span style="color:${lvl(k)>=v?'var(--ok)':'var(--bad)'}">${SKN[k]} ${v}</span>`),nx.fr?`<span style="color:${friendsCount()>=nx.fr?'var(--ok)':'var(--bad)'}">เพื่อน ${nx.fr} คน</span>`:'',nx.nw?`<span style="color:${netWorth()>=nx.nw?'var(--ok)':'var(--bad)'}">ทรัพย์สิน ${fm(nx.nw)} ฿</span>`:''].filter(Boolean).join(' · ')}</p>`}else h+='<p>คุณอยู่ตำแหน่งสูงสุดของสายงานนี้แล้ว</p>';
    h+=`<div class="btns">${canWork()&&S.loc!='work'?'<button class="pri" data-a="gowork">ไปทำงาน</button>':''}<button data-a="jobs">เปลี่ยนงาน</button></div></div>`}}
  if(ui.tab=='people'){if(S.preg||kids().length)h+='<h3>ครอบครัว</h3>'+(S.preg?`<div class="card">🤰 ${pregLabel()}</div>`:'')+kids().map(kidCard).join('')+careCard();const met=NPCS.filter(n=>S.rel[n.id]&&S.rel[n.id].met);if(!met.length)h+='<p class="mut">ยังไม่รู้จักใครเลย ออกไปในเมืองแล้วแตะที่ผู้คนเพื่อแนะนำตัว</p>';
   for(const n of met){const r=S.rel[n.id],w=where(n),wl=w=='home'?'อยู่บ้านคุณ':w=='street'?'เดินเล่นแถวหน้าบ้านคุณ':w=='away'?'ไม่อยู่ในเมือง':VEN[w].n;h+=`<div class="card person"><img alt="" src="${portrait(n.look,n.id)}"><div style="flex:1"><b>${esc(n.n)}</b> <span class="tag">${relLabel(r)}</span><div class="mut">${n.tr.map(t=>NTR[t]).join(' · ')} · ตอนนี้: ${wl}</div><div class="row"><span style="width:60px">มิตรภาพ</span><div class="bar"><i style="width:${Math.abs(r.f)}%;background:${r.f>=0?'#35a05a':'#dd4637'}"></i></div></div>${r.r>0?`<div class="row"><span style="width:60px">ความรัก</span><div class="bar"><i style="width:${r.r}%;background:#ff6a8a"></i></div></div>`:''}</div></div>`}
   const un=NPCS.length-met.length;if(un)h+=`<p class="mut">ยังมีอีก ${un} คนในเมืองที่คุณยังไม่รู้จัก</p>`}
- if(ui.tab=='goals'){const A2=ASPS[S.asp],pr=clamp(aspProg(),0,1);h+=`<div class="card"><small>ความฝันในชีวิต</small><h3 style="margin-top:2px">${A2.n}</h3><p class="mut">${A2.d}${S.aspDone?' · สำเร็จแล้ว!':''}</p><div class="bar"><i style="width:${Math.round(pr*100)}%;background:#ff6a45"></i></div></div>`;
+ if(ui.tab=='goals'){const A2=ASPS[S.asp],pr=clamp(aspProg(),0,1);h+=`<div class="card"><small>ความฝันในชีวิต</small><h3 style="margin-top:2px">${A2.n}</h3><p class="mut">${A2.d}${S.aspDone?' · สำเร็จแล้ว!':''}</p><div class="bar"><i style="width:${Math.round(pr*100)}%;background:#ff6a45"></i></div>${(aspGoals()||[]).map(([l,c,t])=>`<div class="mut" style="font-size:12px">${c>=t?'✅':'⬜'} ${l}: ${fm(Math.min(c,t))} / ${fm(t)}</div>`).join('')}<small>รางวัลเมื่อสำเร็จ ${fm(A2.rw||10000)} ฿${A2.hard?' · ระดับยาก':''}</small></div>`;
   h+='<h3>ความปรารถนาวันนี้</h3>'+S.wants.map(w=>{const d=WANTS.find(x=>x.id==w.id);return`<div class="card" style="${w.done?'opacity:.6':''}">${w.done?'สำเร็จ · ':''}${d.n}${d.c>1&&!w.done?` <small>(${fm(w.p)}/${fm(d.c)})</small>`:''}<br><small>รางวัล 100 ฿ และอารมณ์ดี</small></div>`}).join('');
   h+=`<h3>สถิติชีวิต</h3><p>ใช้ชีวิตมาแล้ว ${S.stats.days} วัน<br>หาเงินได้ทั้งหมด ${fm(S.stats.earned)} ฿<br>บิลรายสัปดาห์ถัดไป ${fm(bills())} ฿ (ทุกวันจันทร์)</p>`}
  return h}
@@ -8310,7 +8341,7 @@ function updateDOM(force){if(mode!='play')return;if(ui.pd&&!force)return;const[c
 
 // ================= modals =================
 function jobsModal(){let h='<h2>ตำแหน่งงานว่างในเมืองฟ้าใส</h2><p class="mut">เริ่มจากตำแหน่งแรกของสายงาน แล้วไต่เต้าด้วยผลงานและทักษะ บางสายงานต้องมีทักษะพื้นฐานก่อนสมัคร</p>';
- for(const k in CAREERS){const C=CAREERS[k],L=C.lv[0],cur=S.job&&S.job.c==k,miss=reqMiss(L),ex=[C.tips?'มีทิป':'',C.comm?'มีค่าคอมมิชชัน':'',C.stable?'งานมั่นคง':''].filter(Boolean).join(' · ');
+ for(const k in CAREERS){const C=CAREERS[k],L=C.lv[0],cur=S.job&&S.job.c==k,miss=reqMiss(L),ex=[C.elite?'<b style="color:#b8860b">⭐ สายงานระดับสูง: กะยาว ผลงานขึ้นช้า ประเมินทุกจันทร์</b>':'',C.tips?'มีทิป':'',C.comm?'มีค่าคอมมิชชัน':'',C.stable?'งานมั่นคง':''].filter(Boolean).join(' · ');
   h+=`<div class="card"><span class="tag">${C.n}</span> <b>${L.t}</b><p>${L.pay} ฿/ชม. · ${C.start}:00 ถึง ${C.end}:00 · วัน ${C.days.map(d=>DAB[d]).join(' ')}<br><small>${esc(C.place)} · ทักษะหลัก: ${SKN[C.sk]}${ex?' · '+ex:''}<br>ตำแหน่งสูงสุด: ${C.lv[4].t} (${C.lv[4].pay} ฿/ชม.)</small>${miss.length?`<br><small style="color:#c0392b">ต้องมี ${miss.join(', ')}</small>`:''}</p>${cur?'<button data-a="quit">ลาออก</button>':`<button class="pri" data-a="apply" data-v="${k}" ${miss.length?'disabled':''}>สมัครงานนี้</button>`}</div>`}
  openModal(h+'<div class="btns"><button data-a="close">ปิด</button></div>')}
 function phoneModal(){const fr=NPCS.filter(n=>S.rel[n.id]&&S.rel[n.id].met);let h='<h2>โทรศัพท์</h2><div class="btns"><button class="pri" data-a="jobs">หางาน</button><button data-a="stocks">📈 ลงทุนหุ้น</button>'+(S.loc=='home'?'<button data-a="pizza">สั่งพิซซ่า 120 ฿</button>':'')+(NPCS.some(n=>S.rel[n.id]&&S.rel[n.id].st=='spouse')?'<button data-a="adopt">💛 รับเลี้ยงบุตรบุญธรรม 5,000 ฿</button>':'')+'</div><h3>รายชื่อติดต่อ</h3>';
@@ -8323,7 +8354,7 @@ function wardModal(){const lk=S.look,g=MODELS[lk.model]&&MODELS[lk.model].g;let 
  openModal(h+'<div class="btns"><button class="pri" data-a="close">เสร็จแล้ว</button></div>')}
 function menuModal(){openModal(`<h2>เมนู</h2><div class="btns" style="flex-direction:column"><button class="pri" data-a="save">บันทึกเกม</button><button data-a="ward">👗 แต่งตัว เปลี่ยนชุดและ Accessory</button><button data-a="free">ชีวิตอัตโนมัติ: ${S.free?'เปิด':'ปิด'}</button><button data-a="qual">คุณภาพกราฟิก: ${QA?'อัตโนมัติ ('+DEV.name+' · '+['ต่ำ','กลาง','สูง'][Q]+' · '+Math.round(pxr()*100)/100+'x)':['ต่ำ','กลาง','สูง'][Q]}</button><button data-a="models">ตัวละครโมเดลสมจริง: ${useModels?'เปิด':'ปิด'}</button><button data-a="adult">ฉากโรแมนติกผู้ใหญ่: ${S.adult===false?'ปิด':'เปิด'}</button><button data-a="help">วิธีเล่น</button><button data-a="totitle">กลับหน้าแรก (บันทึกให้อัตโนมัติ)</button><button data-a="close">กลับไปเล่น</button></div><p class="mut">ชีวิตอัตโนมัติ: เมื่อว่างนานๆ ตัวละครจะไปกิน นอน หรืออาบน้ำเองเมื่อความต้องการต่ำ เกมบันทึกอัตโนมัติทุกเที่ยงคืนในเบราว์เซอร์นี้</p><p class="mut">ถ้าเกมกระตุก ให้ลดคุณภาพกราฟิกลง ฉากโรแมนติกผู้ใหญ่ (ใช้เวลาด้วยกันทั้งคืน) มีเฉพาะกับแฟนหรือคู่สมรส ที่บ้านซึ่งมีเตียงคู่ และจะตัดเป็นจอมืดอย่างสุภาพ</p>`)}
 function helpModal(){openModal(`<h2>วิธีเล่น The real sim</h2><p><b>กล้อง 3D</b> ลากบนจอเพื่อหมุนมุมมอง ใช้ล้อเมาส์หรือถ่างสองนิ้วเพื่อซูม หรือกดปุ่มหมุน/ซูมที่มุมขวาล่าง</p><p><b>ดูแลความต้องการ</b> แตะเฟอร์นิเจอร์ในบ้านเพื่อกิน นอน อาบน้ำ หรือหาความบันเทิง ถ้าความต้องการต่ำ อารมณ์จะแย่และทำงานได้ไม่ดี</p><p><b>ตกแต่งบ้าน</b> กด "ตกแต่งบ้าน" เพื่อซื้อและจัดวางเฟอร์นิเจอร์ เปลี่ยนพื้น สีผนัง หรือต่อเติมบ้านให้ใหญ่ขึ้น ของตกแต่งทำให้อารมณ์ดีขึ้น</p><p><b>ทำงาน</b> หางานผ่านโทรศัพท์ ไปทำงานให้ตรงเวลา ฝึกทักษะให้ถึงเกณฑ์แล้วผลงานเต็มเพื่อเลื่อนตำแหน่ง</p><p><b>พบผู้คน</b> กด "ออกไปในเมือง" ไปคาเฟ่ สวน ทะเล ห้องสมุด ตลาด หรือยิม แตะที่ผู้คนเพื่อคุย แต่ละคนมีนิสัยและตารางชีวิตต่างกัน สนิทกันมากพอจะจีบ เดท เป็นแฟน และแต่งงานได้</p><p><b>เวลา</b> ใช้ปุ่มหยุด 1x 2x 3x ด้านบน หรือกดปุ่มเว้นวรรคเพื่อหยุดเวลา ทุกวันจันทร์ต้องจ่ายบิล</p><div class="btns"><button class="pri" data-a="close">เริ่มเลย</button></div><p class="mut">เครดิต: แสงสภาพแวดล้อม HDR "Quarry 01" จาก Poly Haven (CC0) · โมเดลโซฟา "Glam Velvet Sofa" โดย Wayfair จาก Khronos glTF Sample Assets (CC BY 4.0) · โมเดลตัวละครและเฟอร์นิเจอร์อื่นๆ จากไฟล์ที่เจ้าของเกมจัดหามา</p>`)}
-function aspModal(){openModal(`<h2>ความฝันเป็นจริงแล้ว!</h2><p>${esc(S.name)} ทำความฝัน "${ASPS[S.asp].n}" สำเร็จ ได้รับรางวัล 10,000 ฿</p><h3>เลือกความฝันใหม่</h3><div class="opt">${Object.entries(ASPS).map(([k,a])=>`<button data-a="newasp" data-v="${k}"><b>${a.n}</b><small>${a.d}</small></button>`).join('')}</div>`)}
+function aspModal(){openModal(`<h2>ความฝันเป็นจริงแล้ว!</h2><p>${esc(S.name)} ทำความฝัน "${ASPS[S.asp].n}" สำเร็จ ได้รับรางวัล ${fm(ASPS[S.asp].rw||10000)} ฿</p><h3>เลือกความฝันใหม่</h3><div class="opt">${Object.entries(ASPS).map(([k,a])=>`<button data-a="newasp" data-v="${k}"><b>${a.hard?'🔥 ':''}${a.n}</b><small>${a.d}${a.hard?' · ยาก รางวัล '+fm(a.rw)+' ฿':''}</small></button>`).join('')}</div>`)}
 
 // ================= save =================
 function save(auto){try{localStorage.setItem(SAVE,JSON.stringify(S));if(!auto)toast('บันทึกเกมแล้ว','good')}catch(e){if(!auto)toast('บันทึกไม่ได้ในเบราว์เซอร์นี้','bad')}}
@@ -8337,8 +8368,8 @@ function drawCreate(){snapPerson($('#ccv'),{skin:cc.skin,hair:cc.hair,hs:cc.hs,s
  const sw=(id,k,arr)=>{$(id).innerHTML=arr.map(c=>`<button aria-label="${c}" class="${cc[k]==c?'on':''}" style="background:${c}" data-a="cs" data-k="${k}" data-v="${c}"></button>`).join('')};
  sw('#cskin','skin',SKINS);sw('#chair','hair',HAIRS);sw('#cshirt','shirt',SHIRTS);
  $('#chs').innerHTML=HSN.map((n,i)=>`<button class="${cc.hs==i?'on':''}" data-a="cs" data-k="hs" data-v="${i}"><b>${n}</b></button>`).join('');
- $('#ctrait').innerHTML=Object.entries(TRAITS).map(([k,t])=>`<button class="${cc.trait==k?'on':''}" data-a="cs" data-k="trait" data-v="${k}"><b>${t.n}</b><small>${t.d}</small></button>`).join('');
- $('#casp').innerHTML=Object.entries(ASPS).map(([k,t])=>`<button class="${cc.asp==k?'on':''}" data-a="cs" data-k="asp" data-v="${k}"><b>${t.n}</b><small>${t.d}</small></button>`).join('')}
+ $('#ctrait').innerHTML=Object.entries(TRAITS).map(([k,t])=>`<button class="${cc.trait==k?'on':''}" data-a="cs" data-k="trait" data-v="${k}"><b>${t.hard?'🔥 ':''}${t.n}</b><small>${t.d}${t.hard?' · ยาก รางวัล '+fm(t.rw)+' ฿':''}</small></button>`).join('');
+ $('#casp').innerHTML=Object.entries(ASPS).map(([k,t])=>`<button class="${cc.asp==k?'on':''}" data-a="cs" data-k="asp" data-v="${k}"><b>${t.hard?'🔥 ':''}${t.n}</b><small>${t.d}${t.hard?' · ยาก รางวัล '+fm(t.rw)+' ฿':''}</small></button>`).join('')}
 function showScreen(id){$('#title').style.display=id=='title'?'grid':'none';$('#create').style.display=id=='create'?'block':'none'}
 function startPlay(){mode='play';showScreen(null);ui.last={};ui.gp={};updateDOM(true)}
 const ACT={
@@ -8348,7 +8379,7 @@ const ACT={
  floor:d=>{const f=FLOORS.find(x=>x[0]==d.v);if(S.house.floor==d.v)return;if(S.money<f[2])return toast('เงินไม่พอ','bad');S.money-=f[2];S.house.floor=d.v},
  wall:d=>{const f=WALLS.find(x=>x[0]==d.v);if(S.house.wall==d.v)return;if(S.money<f[2])return toast('เงินไม่พอ','bad');S.money-=f[2];S.house.wall=d.v},
  expand:()=>{const nx=SIZES[S.house.size+1];if(!nx||S.money<nx.p)return;S.money-=nx.p;S.house.size++;toast('ต่อเติมบ้านเป็น'+nx.n+'แล้ว','good');log('ต่อเติมบ้านเป็น'+nx.n)},
- jobs:jobsModal,apply:d=>{if(reqMiss(CAREERS[d.v].lv[0]).length)return;S.job={c:d.v,lv:0,perf:40,done:null};closeModal();const C=CAREERS[d.v];toast('ได้งาน'+C.lv[0].t+'แล้ว! เข้างาน '+C.start+':00 วัน '+C.days.map(x=>DAB[x]).join(' '),'good');log('ได้งานเป็น'+C.lv[0].t);ui.tab='career'},
+ jobs:jobsModal,apply:d=>{if(reqMiss(CAREERS[d.v].lv[0]).length)return;S.job={c:d.v,lv:0,perf:40,done:null};noteJob();closeModal();const C=CAREERS[d.v];toast('ได้งาน'+C.lv[0].t+'แล้ว! เข้างาน '+C.start+':00 วัน '+C.days.map(x=>DAB[x]).join(' '),'good');log('ได้งานเป็น'+C.lv[0].t);ui.tab='career'},
  quit:()=>{log('ลาออกจากงาน'+CAREERS[S.job.c].lv[S.job.lv].t);S.job=null;closeModal();toast('ลาออกจากงานแล้ว')},
  call:d=>{const n=NPCS.find(x=>x.id==d.v),r=rel(n.id);closeModal();const h=hour();if(h>=23||h<7){toast(n.n+' ไม่รับสาย คงหลับไปแล้ว');return}r.f=clamp(r.f+3,-100,100);r.last=S.t;emit('social');enqueue({kind:'self',a:A('call','คุยโทรศัพท์กับ'+n.n,20,{social:1.3,fun:.3})});log('โทรคุยกับ'+n.n)},
  invitep:d=>{const n=NPCS.find(x=>x.id==d.v),r=rel(n.id);closeModal();const h=hour();if(h>=22||h<7){toast(n.n+' บอกว่าดึกแล้ว ไว้วันหลังนะ');return}if(Math.random()<.75+r.f/300){r.vf=S.t+30;r.vu=S.t+210;toast(n.n+' จะมาถึงในอีกครึ่งชั่วโมง','good');log('ชวน'+n.n+'มาบ้าน')}else toast(n.n+' ไม่ว่างวันนี้')},
