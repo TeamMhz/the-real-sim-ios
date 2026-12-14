@@ -2,23 +2,25 @@ import UIKit
 import WebKit
 import UniformTypeIdentifiers
 
-/// Serves the bundled game folder (www/) at app://local/ so fetch() and
-/// localStorage work exactly like on a normal web origin.
-final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
-    let root: URL = Bundle.main.resourceURL!.appendingPathComponent("www")
+/// Serves the game at app://local/ so fetch() and saves (localStorage) work like a
+/// normal web origin. Files come from the latest downloaded update, else the bundle.
+final class GameSchemeHandler: NSObject, WKURLSchemeHandler {
+    let updater: GameUpdater
+    init(updater: GameUpdater) { self.updater = updater }
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         guard let url = task.request.url else { return }
         var path = url.path
         if path.isEmpty || path == "/" { path = "/index.html" }
-        let file = root.appendingPathComponent(String(path.dropFirst())).standardizedFileURL
-        guard file.path.hasPrefix(root.standardizedFileURL.path),
+        path = String(path.dropFirst())
+        guard let file = updater.resolve(path),
               let data = try? Data(contentsOf: file, options: .mappedIfSafe) else {
             let resp = HTTPURLResponse(url: url, statusCode: 404, httpVersion: "HTTP/1.1", headerFields: [:])!
             task.didReceive(resp); task.didReceive(Data()); task.didFinish()
             return
         }
-        let mime = UTType(filenameExtension: file.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+        let ext = (path as NSString).pathExtension
+        let mime = UTType(filenameExtension: ext)?.preferredMIMEType ?? "application/octet-stream"
         let headers = ["Content-Type": mime, "Content-Length": String(data.count),
                        "Access-Control-Allow-Origin": "*", "Cache-Control": "no-cache"]
         let resp = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers)!
@@ -30,9 +32,10 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
     func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
 }
 
-final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
+final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     var webView: WKWebView!
-    let handler = BundleSchemeHandler()
+    let updater = GameUpdater()
+    lazy var handler = GameSchemeHandler(updater: updater)
 
     override func loadView() {
         let cfg = WKWebViewConfiguration()
@@ -40,6 +43,12 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         cfg.websiteDataStore = .default()
         cfg.allowsInlineMediaPlayback = true
         cfg.mediaTypesRequiringUserActionForPlayback = []
+        if let js = Bundle.main.url(forResource: "updater", withExtension: "js"),
+           let src = try? String(contentsOf: js) {
+            cfg.userContentController.addUserScript(
+                WKUserScript(source: src, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
+        cfg.userContentController.add(self, name: "trsApp")
         webView = WKWebView(frame: .zero, configuration: cfg)
         webView.navigationDelegate = self
         webView.uiDelegate = self
@@ -53,9 +62,48 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     override func viewDidLoad() {
         super.viewDidLoad()
         webView.load(URLRequest(url: URL(string: "app://local/index.html")!))
+        NotificationCenter.default.addObserver(self, selector: #selector(saveGame),
+                                               name: UIApplication.didEnterBackgroundNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(resumed),
+                                               name: UIApplication.willEnterForegroundNotification, object: nil)
     }
 
-    // Reload if the web content process is killed (e.g. memory pressure).
+    /// Autosave when the app goes to the background (iOS may close it later).
+    @objc func saveGame() { webView.evaluateJavaScript("window.trsApp&&trsApp.save()") }
+    @objc func resumed() { webView.evaluateJavaScript("window.trsApp&&trsApp.check(false)") }
+
+    private func send(_ fn: String, _ obj: Encodable) {
+        guard let d = try? JSONEncoder().encode(AnyEncodable(obj)), let s = String(data: d, encoding: .utf8) else { return }
+        DispatchQueue.main.async { self.webView.evaluateJavaScript("window.trsApp&&trsApp.\(fn)(\(s))") }
+    }
+
+    func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any], let cmd = body["cmd"] as? String else { return }
+        switch cmd {
+        case "info":
+            send("onInfo", ["label": updater.active.label, "build": String(updater.active.build),
+                            "app": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""])
+        case "check":
+            Task { send("onCheck", await updater.check()) }
+        case "install":
+            Task {
+                do {
+                    var last = Date.distantPast
+                    try await updater.install { done, total in
+                        if Date().timeIntervalSince(last) > 0.25 || done == total {
+                            last = Date()
+                            self.send("onProgress", ["done": done, "total": total])
+                        }
+                    }
+                    DispatchQueue.main.async { self.webView.reload() }
+                } catch {
+                    send("onError", ["error": error.localizedDescription])
+                }
+            }
+        default: break
+        }
+    }
+
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
 
     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
@@ -75,6 +123,12 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
 
     override var prefersStatusBarHidden: Bool { true }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
+}
+
+struct AnyEncodable: Encodable {
+    let value: Encodable
+    init(_ v: Encodable) { value = v }
+    func encode(to encoder: Encoder) throws { try value.encode(to: encoder) }
 }
 
 @main
