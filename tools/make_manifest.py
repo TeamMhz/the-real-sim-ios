@@ -8,11 +8,12 @@ import hashlib, json, os, sys
 
 root, build, label = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 files = {}
-for dp, _, names in os.walk(root):
+for dp, dirs, names in os.walk(root):
+    dirs[:] = [d for d in dirs if not d.startswith('.')]
     for n in sorted(names):
         full = os.path.join(dp, n)
         rel = os.path.relpath(full, root).replace(os.sep, '/')
-        if rel == 'manifest.json' or n.startswith('.'):
+        if rel in ('manifest.json', 'README.md') or n.startswith('.'):
             continue
         h = hashlib.sha256(open(full, 'rb').read()).hexdigest()
         files[rel] = {'h': h, 's': os.path.getsize(full)}
