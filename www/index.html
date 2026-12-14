@@ -2,6 +2,9 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
+<meta name="theme-color" content="#127a7a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>The real sim</title>
 <meta name="claude:search" content="The real sim is an original 3D life simulation game set in a small seaside town. Players create a character, furnish and expand a home on a grid, care for needs like hunger and energy, get a job and climb a career ladder, and befriend or date townspeople with their own personalities and daily routines. Low-poly 3D dollhouse view with a rotating camera and a Thai-language interface, similar to classic life-sim and dollhouse games.">
@@ -115,6 +118,17 @@ html,body{height:100%}body{display:flex;flex-direction:column;height:100vh;heigh
 .opt button{text-align:left;min-height:auto;padding:10px}
 .opt button.on{border:2px solid var(--coral);background:var(--panel2)}
 .opt b{display:block;font-weight:600}
+/* iPhone notch / Dynamic Island safe areas */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+html{background:#127a7a}
+#toasts{bottom:calc(14px + var(--sab))}
+#modal{padding:calc(14px + var(--sat)) calc(14px + var(--sar)) calc(14px + var(--sab)) calc(14px + var(--sal))}
+#mbox{max-height:calc(100dvh - 28px - var(--sat) - var(--sab));overflow:auto}
+.screen{padding-top:calc(20px + var(--sat))!important;padding-bottom:calc(20px + var(--sab))!important;padding-left:calc(20px + var(--sal))!important;padding-right:calc(20px + var(--sar))!important;box-sizing:border-box}
+@media(pointer:coarse){#hud{padding-top:max(3px,var(--sat))!important;padding-left:max(10px,var(--sal))!important;padding-right:max(10px,var(--sar))!important}
+@supports(padding:env(safe-area-inset-left)){body{padding:0!important}}
+#game{padding-left:max(6px,var(--sal))!important;padding-right:max(6px,var(--sar))!important;padding-bottom:max(6px,var(--sab))!important}}
+#pop{max-height:calc(70dvh - var(--sat) - var(--sab))}
 </style>
 </head>
 <body>
