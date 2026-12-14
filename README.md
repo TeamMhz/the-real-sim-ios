@@ -11,7 +11,7 @@ and `fonts.css` as local paths, then push.
 
 ## In-app game updates
 
-The app checks `https://raw.githubusercontent.com/TeamMhz/the-real-sim-game/main/manifest.json`
+The app checks `manifest.json` in the public `TeamMhz/the-real-sim-game` repo (pinned to its newest commit)
 when it starts and when it comes back to the foreground. If that manifest has a higher `build` than the
 game the app is running, an "อัปเดต" button shows in the game. Pressing it downloads only the changed
 files (verified by SHA-256) into Application Support, then reloads. Saves are kept.

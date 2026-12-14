@@ -12,7 +12,8 @@ struct GameManifest: Codable {
 }
 
 final class GameUpdater {
-    static let remoteBase = URL(string: "https://raw.githubusercontent.com/TeamMhz/the-real-sim-game/main/")!
+    static let repo = "TeamMhz/the-real-sim-game"
+    static let mainBase = URL(string: "https://raw.githubusercontent.com/\(repo)/main/")!
 
     let bundleRoot = Bundle.main.resourceURL!.appendingPathComponent("www")
     let otaRoot: URL
@@ -22,6 +23,7 @@ final class GameUpdater {
     private(set) var active: GameManifest
     private(set) var activeIsOTA = false
     private var pending: GameManifest?
+    private var pendingBase = GameUpdater.mainBase
     private var busy = false
 
     init() {
@@ -67,6 +69,22 @@ final class GameUpdater {
         return !FileManager.default.fileExists(atPath: blobs.appendingPathComponent(e.h).path)
     }
 
+    /// The raw URL pinned to the newest commit, so the manifest and every file come
+    /// from the same version (the "main" URLs are cached for minutes, file by file).
+    private func latestBase() async -> URL {
+        var req = URLRequest(url: URL(string: "https://api.github.com/repos/\(Self.repo)/commits/main")!)
+        req.setValue("application/vnd.github.sha", forHTTPHeaderField: "Accept")
+        req.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        req.timeoutInterval = 15
+        if let (d, r) = try? await URLSession.shared.data(for: req),
+           (r as? HTTPURLResponse)?.statusCode == 200,
+           let sha = String(data: d, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
+           sha.count == 40 {
+            return URL(string: "https://raw.githubusercontent.com/\(Self.repo)/\(sha)/")!
+        }
+        return Self.mainBase
+    }
+
     struct CheckResult: Codable {
         let available: Bool
         let current: String
@@ -81,7 +99,8 @@ final class GameUpdater {
     func check() async -> CheckResult {
         var cur = CheckResult(available: false, current: active.label, currentBuild: active.build)
         do {
-            var req = URLRequest(url: Self.remoteBase.appendingPathComponent("manifest.json"))
+            let base = await latestBase()
+            var req = URLRequest(url: base.appendingPathComponent("manifest.json"))
             req.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
             req.timeoutInterval = 20
             let (data, resp) = try await URLSession.shared.data(for: req)
@@ -92,6 +111,7 @@ final class GameUpdater {
             guard m.build > active.build else { return cur }
             let need = m.files.filter { needsDownload($0.key, $0.value) }
             pending = m
+            pendingBase = base
             cur = CheckResult(available: true, current: active.label, currentBuild: active.build,
                               label: m.label, build: m.build, files: need.count,
                               bytes: need.values.reduce(0) { $0 + $1.s })
@@ -134,7 +154,7 @@ final class GameUpdater {
     }
 
     private func download(_ path: String, _ e: GameManifest.Entry) async throws -> Int {
-        let url = path.split(separator: "/").reduce(Self.remoteBase) { $0.appendingPathComponent(String($1)) }
+        let url = path.split(separator: "/").reduce(pendingBase) { $0.appendingPathComponent(String($1)) }
         var lastError: Error = URLError(.unknown)
         for _ in 0..<3 {
             do {
