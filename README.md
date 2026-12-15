@@ -23,3 +23,9 @@ Release a game update without a new .ipa:
 
 The game can add its own "check for updates" button by calling `window.trsApp && trsApp.check(true)`.
 Native changes (Swift code) still need a new .ipa.
+
+## Web version
+
+GitHub Pages (Settings > Pages > Deploy from a branch > main / root) serves the game at
+https://teammhz.github.io/the-real-sim-ios/ (the root `index.html` redirects to `www/`).
+On iPhone: open it in Safari > Share > Add to Home Screen.
