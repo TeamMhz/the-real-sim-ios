@@ -11,7 +11,7 @@ and `fonts.css` as local paths, then push.
 
 ## In-app game updates
 
-The app checks `manifest.json` in the public `TeamMhz/the-real-sim-game` repo (pinned to its newest commit)
+The app checks `www/manifest.json` in this (public) repo, pinned to its newest commit,
 when it starts and when it comes back to the foreground. If that manifest has a higher `build` than the
 game the app is running, an "อัปเดต" button shows in the game. Pressing it downloads only the changed
 files (verified by SHA-256) into Application Support, then reloads. Saves are kept.
@@ -19,7 +19,7 @@ files (verified by SHA-256) into Application Support, then reloads. Saves are ke
 Release a game update without a new .ipa:
 1. Put the new files in `www/` (keep `lib/three.min.js` and `fonts.css` as local paths).
 2. `python3 tools/make_manifest.py www <next build number> <label, e.g. v26>`
-3. Commit here, and copy the contents of `www/` to the root of the public `the-real-sim-game` repo.
+3. Commit and push here. The same push also updates the web version on GitHub Pages.
 
 The game can add its own "check for updates" button by calling `window.trsApp && trsApp.check(true)`.
 Native changes (Swift code) still need a new .ipa.

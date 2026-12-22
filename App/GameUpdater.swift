@@ -12,8 +12,8 @@ struct GameManifest: Codable {
 }
 
 final class GameUpdater {
-    static let repo = "TeamMhz/the-real-sim-game"
-    static let mainBase = URL(string: "https://raw.githubusercontent.com/\(repo)/main/")!
+    static let repo = "TeamMhz/the-real-sim-ios"
+    static let mainBase = URL(string: "https://raw.githubusercontent.com/\(repo)/main/www/")!
 
     let bundleRoot = Bundle.main.resourceURL!.appendingPathComponent("www")
     let otaRoot: URL
@@ -80,7 +80,7 @@ final class GameUpdater {
            (r as? HTTPURLResponse)?.statusCode == 200,
            let sha = String(data: d, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
            sha.count == 40 {
-            return URL(string: "https://raw.githubusercontent.com/\(Self.repo)/\(sha)/")!
+            return URL(string: "https://raw.githubusercontent.com/\(Self.repo)/\(sha)/www/")!
         }
         return Self.mainBase
     }
