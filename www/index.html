@@ -124,6 +124,17 @@ html,body{height:100%}body{display:flex;flex-direction:column;height:100vh;heigh
 .opt button{text-align:left;min-height:auto;padding:10px}
 .opt button.on{border:2px solid var(--coral);background:var(--panel2)}
 .opt b{display:block;font-weight:600}
+#modal .box:has(.wd){max-width:920px}
+.wd{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:start}
+.wdL{position:sticky;top:0;text-align:center}.wdL canvas{width:100%;display:block;border-radius:16px;background:linear-gradient(#bfe6e4,#f6e7c8);touch-action:none;cursor:grab}
+.wdR h2{margin:0 0 6px}.wdR h3{margin:12px 0 6px}.wdR .cat{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.wdR .cat button,.wfs button{min-height:40px;padding:4px 12px;font-size:14px}.wdR .cat button.on,.wfs button.on{background:var(--sea);color:#fff;border-color:transparent}
+.wdR em{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid #0003;vertical-align:-2px;margin-right:5px}
+.wfs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.wfs button{text-align:left}.wfs i{display:block;height:16px}.wfs em{margin-right:3px}
+.wsw{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.wsw button{width:34px;height:34px;min-height:0;border-radius:50%;padding:0;border:2px solid #0002}.wsw button.on{border:3px solid var(--coral)}
+.wpk{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1px dashed var(--mut);cursor:pointer}.wpk input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.wau{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:14px}.wdR details{margin-top:12px}.wdR summary{cursor:pointer;min-height:32px}
+.wdR .btns{position:sticky;bottom:-20px;background:var(--panel);padding:10px 0 14px;z-index:1}
+@media(max-width:640px){.wd{grid-template-columns:minmax(0,1fr);gap:8px}.wdL{z-index:2;background:var(--panel)}.wdL canvas{width:auto;height:34vh;margin:0 auto}.wdL small{display:none}}
 /* iPhone notch / Dynamic Island safe areas */
 :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
 html{background:#127a7a}
@@ -7782,7 +7793,7 @@ const PJ={shirt:'#a9c4ef',pants:'#7d9bd1'};
 function myLook(){const c=S.cur,lk=S.look;if(!c||c.phase!='do'||!c.a)return lk;const mk=modelFor('me',lk);if(mk&&MD[mk])return lk;
  if(c.a.sleep)return Object.assign({},lk,PJ);if(isShower())return Object.assign({},lk,{shirt:lk.skin,pants:lk.skin});return lk}
 function isShower(){const c=S.cur;return !!(c&&c.phase=='do'&&c.a&&c.a.ev=='shower')}
-function P(id,lk){const mk=modelFor(id,lk),k=JSON.stringify(lk)+Q+(mk&&MD[mk]?mk:'');let p=PP[id];if(!p||p.userData.lk!==k){if(p&&p.parent)p.parent.remove(p);p=makeAny(lk,id);if(!HITM)HITM=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});const hp=new THREE.Mesh(G('hitp',()=>new THREE.CylinderGeometry(.34,.34,1.75,10)),HITM);hp.position.y=.88;hp.castShadow=hp.receiveShadow=false;hp.userData.hit=1;p.add(hp);p.userData.lk=k;p.userData.kind=id=='me'?'me':'npc';p.userData.id=id;PP[id]=p}return p}
+function P(id,lk){const mk=modelFor(id,lk);if(!(mk&&MD[mk])&&S&&S.wear)lk=wearLook(id,lk);const k=JSON.stringify(lk)+Q+(mk&&MD[mk]?mk:'');let p=PP[id];if(!p||p.userData.lk!==k){if(p&&p.parent)p.parent.remove(p);p=makeAny(lk,id);if(!HITM)HITM=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});const hp=new THREE.Mesh(G('hitp',()=>new THREE.CylinderGeometry(.34,.34,1.75,10)),HITM);hp.position.y=.88;hp.castShadow=hp.receiveShadow=false;hp.userData.hit=1;p.add(hp);p.userData.lk=k;p.userData.kind=id=='me'?'me':'npc';p.userData.id=id;PP[id]=p}if(p.userData.wu||(S&&S.wear&&S.wear[id]))dress(p,wearNow(id));return p}
 function pose(g,{walk=false,dir='down',sit=false,lie=false,t=0,happy=true,talk=false}={}){const u=g.userData;if(u.rig)return poseRig(g,arguments[1]||{});const s=u.seed||0;if(!u.K)u.K=initKin(g,u.b,{head:u.hd,upL:u.R,upR:u.L,lgL:u.RK,lgR:u.LK,arL:u.AR,arR:u.AL,faL:u.ER,faR:u.EL},1.85,{ex:{hdL:new THREE.Vector3(.13,.475,0),hdR:new THREE.Vector3(-.13,.475,0)}});poseRig(g,arguments[1]||{});
  const bl=lie||((t+s)%4.3)<.13;for(const e of u.eyes)e.scale.y=bl?.15:1;
  u.mouth.rotation.z=happy?Math.PI:0;u.mouth.position.y=happy?-.15:-.175;u.mouth.scale.x=talk?1+Math.abs(Math.sin(t*9))*.25:1;
@@ -7813,6 +7824,7 @@ function makeItem(type){const d=CAT[type],g=grp(),w=d.w,D=d.h,an={};g.userData.a
  }
  g.traverse(o=>{if(o.isMesh&&!d.walk)o.castShadow=true});if(!d.walk&&!['rug','rug2'].includes(type))blob(g,w*1.05,D*.95,w/2,D/2,.32);return g}
 function animItem(g,active,t,night){const a=g.userData.an;if(!a)return;
+ if(a.doors){a.dk+=((active?1:0)-a.dk)*.14;for(const p of a.doors)p.rotation.y=p.userData.s*a.dk*1.75}
  if(a.fl)a.fl.forEach((f,i)=>{f.visible=active;f.scale.setScalar(.8+.3*Math.sin(t*20+i))});
  if(a.water)a.water.forEach((m,i)=>{m.visible=active;m.position.y=.9-((t*2+i*.3)%1)*.1});
  if(a.scrM)a.scrM.visible=active;if(a.scr)setC(a.scr.color,active?['#6fd6ff','#ffb36b','#9be37e','#d79bff'][Math.floor(t*1.5)%4]:'#2e3a46');
@@ -7843,7 +7855,8 @@ const V3=()=>new THREE.Vector3();
 // a few vertices of this model are tied to the other leg, or to a shin while they sit at the belt, which pulls a spike: give them back
 function fixSides(root){root.updateMatrixWorld(true);const v=new THREE.Vector3();root.traverse(o=>{if(!o.isSkinnedMesh)return;o.skeleton.update();const B=o.skeleton.bones,S=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight,p=o.geometry.attributes.position,leg=b=>/(Left|Right)(UpLeg|Leg|Foot|Toe)/.test(b.name),hip=B.findIndex(b=>/Hips/.test(b.name)),root2=n=>n.replace(/_\d+$/,''),mir=B.map(b=>leg(b)?B.findIndex(c=>root2(c.name)==root2(b.name).replace(/Left|Right/,x=>x=='Left'?'Right':'Left')):-1);
  for(let i=0;i<p.count;i++){const a=[S.getX(i),S.getY(i),S.getZ(i),S.getW(i)],w=[W.getX(i),W.getY(i),W.getZ(i),W.getW(i)];if(!a.some((x,q)=>w[q]>.3&&mir[x]>=0))continue;v.fromBufferAttribute(p,i);o.boneTransform(i,v);v.applyMatrix4(o.matrixWorld);if(Math.abs(v.x)<.045)continue;const good=v.x>0?'Left':'Right';let ch=0;const n=a.map((x,q)=>{if(w[q]>0&&v.y>.8&&/(Leg|Foot|Toe)/.test(B[x].name)&&!/UpLeg/.test(B[x].name)){ch=1;return hip}if(w[q]>0&&mir[x]>=0&&!B[x].name.includes(good)){ch=1;return mir[x]}return x});if(ch)S.setXYZW(i,...n)}S.needsUpdate=true})}
-function prepModel(src,H,rg,k){const root=new THREE.Group(),norm=new THREE.Group();root.add(norm);norm.add(src);src.updateMatrixWorld(true);
+function prepModel(src,H,rg,k){const wk=wearKeys(src),M=prepModel2(src,H,rg,k);M.wk=wk;return M}
+function prepModel2(src,H,rg,k){const root=new THREE.Group(),norm=new THREE.Group();root.add(norm);norm.add(src);src.updateMatrixWorld(true);
  let skinned=false;src.traverse(o=>{if(o.isSkinnedMesh)skinned=true});
  // size from vertices (skinned bbox is unreliable)
  const bb=new THREE.Box3(),v=V3();src.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position;for(let i=0;i<p.count;i+=3){v.fromBufferAttribute(p,i);if(o.isSkinnedMesh)o.boneTransform(i,v);v.applyMatrix4(o.matrixWorld);bb.expandByPoint(v)}});
@@ -8149,7 +8162,7 @@ function rig(sc){sc.add(new THREE.HemisphereLight(LC('#fff6ea'),LC('#a89878'),1.
 const TH={};
 function thumb(type){if(TH[type])return TH[type];const r=snapR(180,130);if(!r)return'';const sc=new THREE.Scene();rig(sc);const d=CAT[type],m=makeItem(type);m.userData.w=d.w;m.position.set(-d.w/2,0,-d.h/2);sc.add(m);const s=Math.max(d.w,d.h,1.5),c=new THREE.PerspectiveCamera(30,180/130,.1,50);c.position.set(s*1.1,s*1.45,s*2.4);c.lookAt(0,.55,0);r.setClearColor(0,0);r.render(sc,c);return TH[type]=r.domElement.toDataURL()}
 const PC={};
-function portrait(lk,id){const mk=modelFor(id,lk),k=JSON.stringify(lk)+(id||'')+(mk&&MD[mk]?'m':'');if(PC[k])return PC[k];const r=snapR(104,104);if(!r)return'';const sc=new THREE.Scene();rig(sc);sc.background=LC('#9fd3d0');const p=makeAny(lk,id);pose(p,{t:1});sc.add(p);const hh=p.userData.H||1.85,c=new THREE.PerspectiveCamera(30,1,.1,20);c.position.set(.2,hh-.1,1.3);c.lookAt(0,hh-.17,0);r.render(sc,c);return PC[k]=r.domElement.toDataURL()}
+function portrait(lk,id){const mk=modelFor(id,lk),wf=id&&S?wearNow(id):null,k=JSON.stringify(lk)+(id||'')+(mk&&MD[mk]?'m':'')+(wf&&WMAP?JSON.stringify(wf):'');if(PC[k])return PC[k];const r=snapR(104,104);if(!r)return'';const sc=new THREE.Scene();rig(sc);sc.background=LC('#9fd3d0');const p=makeAny(wf&&!(mk&&MD[mk])?wearLook(id,lk):lk,id);if(wf&&p.userData.mk)dress(p,wf);pose(p,{t:1});sc.add(p);const hh=p.userData.H||1.85,c=new THREE.PerspectiveCamera(30,1,.1,20);c.position.set(.2,hh-.1,1.3);c.lookAt(0,hh-.17,0);r.render(sc,c);return PC[k]=r.domElement.toDataURL()}
 function snapPerson(cnv,lk){const r=snapR(400,400);if(!r)return;const sc=new THREE.Scene();rig(sc);const p=makeAny(lk,'me');pose(p,{t:1});p.rotation.y=.35;sc.add(p);const sh=new THREE.Mesh(new THREE.CircleGeometry(.5,32),new THREE.MeshBasicMaterial({color:'#127a7a',transparent:true,opacity:.18}));sh.rotation.x=-Math.PI/2;sc.add(sh);const c=new THREE.PerspectiveCamera(30,1,.1,20);c.position.set(0,1.35,4.3);c.lookAt(0,.92,0);r.setClearColor(0,0);r.render(sc,c);const x=cnv.getContext('2d');x.clearRect(0,0,400,400);x.drawImage(r.domElement,0,0)}
 function snapTitle(cnv){const r=snapR(960,640);if(!r)return;const sv=S;S={t:17.6*60,rel:{},loc:'beach',house:{size:0}};const sc=buildVenue('beach');S=sv;const L=sc.userData.L;sc.background=LC('#f7a86a');setC(L.d.color,'#ffc890');
  [['pim',-3.2,1.2],['jay',-1,1.8],['mali',1.2,1.1],['wayo',3.3,2],['chai',-5,2.4],['darin',5,2.6]].forEach(([id,x,z],i)=>{const n=NPCS.find(q=>q.id==id),p=makeAny(n.look,id);pose(p,{t:1+i,talk:i%2==0});p.position.set(x,0,z);p.rotation.y=(x>0?-.4:.4);sc.add(p)});
@@ -9206,6 +9219,136 @@ const VOUT={
   for(let i=0;i<34;i++){const k=i/33;B.sph('glow','#ffe6b8',.04,-8+k*16,3.05-Math.abs(Math.sin(k*Math.PI*4))*.28,-3.45)}for(const x of[-8,8]){B.cyl('ven','#6d4a30',.05,.06,3.1,x,0,-3.45,{sg:8,ao:0})}B.flush(sc)},
  beach(sc){const B=BX(BK());vUmb(B,-5,1,'#d9603f','#f7efe0',.2);vUmb(B,5.8,1.6,'#2a7f7c','#f7efe0',.5);vLounger(B,-4.15,1.7,.25,'#e8c98a');vLounger(B,6.75,2.35,-.2,'#a9d0cc');vLounger(B,-6.3,1.9,.1,'#e8c98a');for(const[x,z,c]of[[-5.3,2.5,'#7a5236'],[5.6,3,'#7a5236']]){B.cyl('ven',c,.2,.2,.03,x,.36,z,{sg:20});B.cyl('ven',c,.03,.05,.36,x,0,z,{sg:8});B.lathe('gloss','#f0a23a',[[0,0],[.035,0],[.05,.14],[.045,.14],[0,.12]],x,.39,z,{sg:14})}const rn=kRnd(12);for(let i=0;i<40;i++)B.sph('rock',['#b9ab93','#8f877a','#d8cbb2'][rn()*3|0],.02+rn()*.05,rn()*20-10,0,rn()*6+.6,{h:.015+rn()*.03});B.flush(sc)}};
 
+// ================= outfits: recolour the clothes of a scanned character, wardrobe furniture, wardrobe window =================
+// assets/chars/wear.png says, for every vertex of every model, which piece of clothing it belongs to (made by tools/wear):
+// (where two pieces meet inside one triangle the shader decides by the colour of the scan)
+// 0 nothing, 1 top, 2 bottom, 3 shoes, 4 outer layer, 5 bare leg, 6 bare arm. The face, hair and body stay as scanned.
+const WPART=[['t','เสื้อ'],['o','เสื้อคลุม'],['b','กางเกง / กระโปรง'],['f','รองเท้า'],['l','ถุงน่อง / เลกกิ้ง'],['a','แขนเสื้อยาว']],WIX={t:0,b:1,f:2,o:3,l:4,a:5};
+const WPAT=[[0,'สีพื้น'],[1,'ลายขวาง'],[2,'ลายริ้วตั้ง'],[3,'ลายสก็อต'],[4,'ลายจุด'],[5,'ลายตาราง'],[6,'ลายดอกไม้'],[7,'ลายพราง'],[8,'ผ้ายีนส์']];
+const WCOL=['#f7f5f0','#d8d3c8','#9a9a98','#4b4e52','#17181b','#efe0c2','#c69c6d','#7a5237','#4a2f23','#8c1f28','#d3303a','#f0705a','#f59a3c','#f4cf4e','#b7c95a','#4f8a4a','#1f4d3a','#2a9d97','#8fd0e6','#3f7fd0','#24407a','#1b2340','#6b4fa3','#b99ae0','#f2a7c0','#d9477f'];
+const WSET=[['day','ลำลอง','👕'],['work','ทำงาน','💼'],['sport','กีฬา','🏃'],['sleep','ชุดนอน','🌙'],['party','ปาร์ตี้','✨']];
+// ready made outfits: [name, set, {piece:[colour, pattern, second colour]}]
+const WFIT=[
+ ['มินิมอลขาวดำ','day',{t:['#f7f5f0'],o:['#17181b'],b:['#17181b'],f:['#f7f5f0']}],
+ ['ยีนส์ตัวโปรด','day',{t:['#f7f5f0',1,'#24407a'],o:['#3f6ea8',8,'#24406e'],b:['#33598f',8,'#1f3a66'],f:['#d8d3c8']}],
+ ['สดใสหน้าร้อน','day',{t:['#f4cf4e',6,'#ffffff'],o:['#f7f5f0'],b:['#8fd0e6'],f:['#f7f5f0']}],
+ ['ลายสก็อตอบอุ่น','day',{t:['#8c1f28',3,'#17181b'],o:['#7a5237'],b:['#24407a',8,'#1b2340'],f:['#7a5237']}],
+ ['พาสเทลหวาน','day',{t:['#f2a7c0'],o:['#b99ae0'],b:['#f7f5f0'],f:['#f2a7c0']}],
+ ['เอิร์ธโทน','day',{t:['#efe0c2'],o:['#7a5237'],b:['#6f6a45'],f:['#4a2f23']}],
+ ['ดอกไม้วินเทจ','day',{t:['#1f4d3a',6,'#f2a7c0'],o:['#efe0c2'],b:['#efe0c2'],f:['#7a5237']}],
+ ['ลายจุดเรโทร','day',{t:['#d3303a',4,'#ffffff'],o:['#17181b'],b:['#17181b'],f:['#d3303a']}],
+ ['สายลุย','day',{t:['#4b4e52'],o:['#5c6440',7,'#2f3524'],b:['#6b7048',7,'#33382a'],f:['#4a2f23']}],
+ ['สูทกรมท่า','work',{t:['#f7f5f0'],o:['#1b2340'],b:['#1b2340'],f:['#4a2f23']}],
+ ['สูทเทาริ้ว','work',{t:['#d9e6f2'],o:['#4b4e52',2,'#8d9196'],b:['#4b4e52',2,'#8d9196'],f:['#17181b']}],
+ ['ออฟฟิศครีมน้ำตาล','work',{t:['#efe0c2'],o:['#c69c6d'],b:['#7a5237'],f:['#4a2f23']}],
+ ['เชิ้ตฟ้ากางเกงดำ','work',{t:['#a9cbe8',2,'#ffffff'],o:['#24407a'],b:['#17181b'],f:['#17181b']}],
+ ['นักวิ่งนีออน','sport',{t:['#b6e34a'],o:['#17181b'],b:['#17181b'],f:['#b6e34a'],l:['#2b2e33']}],
+ ['ทีมสีน้ำเงิน','sport',{t:['#3f7fd0',1,'#f7f5f0'],o:['#1b2340'],b:['#1b2340'],f:['#f7f5f0'],l:['#1b2340']}],
+ ['โยคะชมพู','sport',{t:['#d9477f'],o:['#4b4e52'],b:['#4b4e52'],f:['#f2a7c0'],l:['#4b4e52']}],
+ ['ชุดนอนริ้วฟ้า','sleep',{t:['#a9c4ef',2,'#ffffff'],o:['#a9c4ef',2,'#ffffff'],b:['#a9c4ef',2,'#ffffff'],f:['#f7f5f0'],l:['#a9c4ef',2,'#ffffff'],a:['#a9c4ef',2,'#ffffff']}],
+ ['ชุดนอนจุดชมพู','sleep',{t:['#f6c3d3',4,'#ffffff'],o:['#f6c3d3',4,'#ffffff'],b:['#f6c3d3',4,'#ffffff'],f:['#ffffff'],l:['#f6c3d3',4,'#ffffff'],a:['#f6c3d3',4,'#ffffff']}],
+ ['ชุดนอนสก็อต','sleep',{t:['#b13a3a',3,'#1b2340'],o:['#b13a3a',3,'#1b2340'],b:['#b13a3a',3,'#1b2340'],f:['#4b4e52'],l:['#b13a3a',3,'#1b2340'],a:['#b13a3a',3,'#1b2340']}],
+ ['ราตรีแดงดำ','party',{t:['#a3142a'],o:['#17181b'],b:['#17181b'],f:['#a3142a']}],
+ ['ทองหรู','party',{t:['#cfa349'],o:['#17181b'],b:['#17181b'],f:['#cfa349']}],
+ ['ม่วงกำมะหยี่','party',{t:['#6b4fa3'],o:['#3a2a63'],b:['#241a42'],f:['#17181b']}],
+ ['ขาวล้วน','party',{t:['#fdfcf8'],o:['#fdfcf8'],b:['#fdfcf8'],f:['#fdfcf8']}]];
+const wfit=n=>JSON.parse(JSON.stringify(WFIT.find(x=>x[0]==n)[2]));
+
+// ---------- clothing map ----------
+let WMAP=null,WMP=null;
+function wearLoad(){return WMP||(WMP=glPack('assets/chars/wear.json').then(readRig).then(h=>{WMAP=h;for(const k in PC)delete PC[k];wdDraw()}).catch(e=>{console.warn('wear',e);WMP=null}))}
+// names a mesh part by its vertices, because the parts of a model load in any order; wid carries part and vertex number through the rigging
+function wearKeys(src){const L=[];src.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,n=p.count;let h=2166136261;const w=new Uint16Array(n*2);for(let i=0;i<n;i++){for(const v of[p.getX(i),p.getY(i),p.getZ(i)])h=Math.imul(h^(Math.round(v*1e4)|0),16777619);w[i*2]=L.length;w[i*2+1]=i}L.push(n+'_'+(h>>>0).toString(36));o.geometry.setAttribute('wid',new THREE.BufferAttribute(w,2))});return L}
+function wearReady(k){const M=MD[k];if(!M||!WMAP||M.wok===false)return false;if(M.wok)return true;const T=WMAP.m[k];if(!T||!M.wk){M.wok=false;return false}
+ const v=V3(),q=V3(),r=V3();M.root.updateMatrixWorld(true);let any=0;M.root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,id=g.attributes.wid;if(!id)return;const n=id.count,A=new Uint8Array(n*4),B=new Uint8Array(n*4),W=new Float32Array(n*3),N=new Int8Array(n*4),p=g.attributes.position,nm=g.attributes.normal;if(o.isSkinnedMesh)o.skeleton.update();
+  for(let i=0;i<n;i++){const t=T.p[M.wk[id.getX(i)]];if(t!=null){const l=WMAP.d[t+id.getY(i)];if(l){any=1;if(l<5)A[i*4+l-1]=255;else B[i*4+l-5]=255}}
+   v.fromBufferAttribute(p,i);r.copy(v);if(nm)r.add(q.fromBufferAttribute(nm,i).multiplyScalar(.01/(o.matrixWorld.getMaxScaleOnAxis()||1)));if(o.isSkinnedMesh){o.boneTransform(i,v);q.copy(v);const z=p.getX(i),y=p.getY(i),x=p.getZ(i);p.setXYZ(i,r.x,r.y,r.z);o.boneTransform(i,r);p.setXYZ(i,z,y,x)}
+   v.applyMatrix4(o.matrixWorld);r.applyMatrix4(o.matrixWorld).sub(v).normalize();W.set([v.x,v.y,v.z],i*3);N.set([r.x*127,r.y*127,r.z*127],i*4)}
+  g.setAttribute('wA',new THREE.BufferAttribute(A,4,true));g.setAttribute('wB',new THREE.BufferAttribute(B,4,true));g.setAttribute('wP',new THREE.BufferAttribute(W,3));g.setAttribute('wN',new THREE.BufferAttribute(N,4,true));g.deleteAttribute('wid')});
+ return M.wok=!!any}
+const wearHas=k=>WMAP&&WMAP.m[k]?WMAP.m[k].h:null;
+
+// ---------- cloth shader ----------
+const WGL=`varying vec4 vWA;varying vec2 vWB;varying vec3 vWP;varying vec3 vWN;uniform vec3 wC[12];uniform vec4 wI[6];uniform vec3 wM[8];
+float wd(vec3 a,vec3 b){a-=b;return exp(-dot(a,a)*38.)+.0004;}
+float wq(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wq(i),wq(i+vec2(1.,0.)),f.x),mix(wq(i+vec2(0.,1.)),wq(i+vec2(1.,1.)),f.x),f.y);}
+float wb(float x,float a,float e){return smoothstep(a+e,a-e,abs(fract(x)-.5));}
+float wpat(float id,vec2 p,float e){
+ if(id<1.5)return wb(p.y/.075,.25,e/.075);
+ if(id<2.5)return wb(p.x/.042,.12,e/.042);
+ if(id<3.5){float a=wb(p.x/.11,.22,e/.11),b=wb(p.y/.11,.22,e/.11),c=wb(p.x/.11+.5,.03,e/.11),d=wb(p.y/.11+.5,.03,e/.11);return clamp(a*.5+b*.5+max(c,d)*.35,0.,1.);}
+ if(id<4.5){vec2 q=p/.058;q.x+=mod(floor(q.y),2.)*.5;float r=e/.058;return smoothstep(.24+r,.24-r,length(fract(q)-.5));}
+ if(id<5.5){float a=wb(p.x/.05,.25,e/.05),b=wb(p.y/.05,.25,e/.05);return (a+b)*.5;}
+ if(id<6.5){vec2 q=p/.085;q.x+=mod(floor(q.y),2.)*.5;vec2 c=floor(q),f=fract(q)-.5;f+=vec2(wq(c)-.5,wq(c+7.)-.5)*.35;float t=atan(f.y,f.x)+wq(c+3.)*6.,r=length(f),s=e/.085;float fl=smoothstep(s,-s,r-(.2+.075*cos(t*5.)));return fl*(1.-.75*smoothstep(.075+s,.075-s,r));}
+ if(id<7.5){float a=wn(p*13.)*.65+wn(p*27.+9.)*.35;return smoothstep(.5-e*8.,.5+e*8.,a);}
+ return clamp(.35+.35*(wn(p*vec2(46.,9.))-.5)+.55*(wn(p*5.)-.5)+.25*(wq(floor(p*420.))-.5)*smoothstep(.004,.001,e),0.,1.);}
+float wtri(float id){vec3 w=pow(abs(normalize(vWN+1e-4)),vec3(6.));w/=w.x+w.y+w.z;
+#if __VERSION__>=300
+ float e=clamp(length(fwidth(vWP))*.7,.0004,.05);
+#else
+ float e=.003;
+#endif
+ return wpat(id,vWP.xy,e)*w.z+wpat(id,vWP.zy,e)*w.x+wpat(id,vWP.xz,e)*w.y;}
+`,WRG=(i,a)=>`{float m=smoothstep(.34,.66,${a}/wt)*wI[${i}].x;if(m>.002){float k=pow(clamp(wl/wI[${i}].z,.04,3.5),wI[${i}].w);vec3 c=wI[${i}].y>.5?mix(wC[${i*2}],wC[${i*2+1}],wtri(wI[${i}].y)):wC[${i*2}];diffuseColor.rgb=mix(diffuseColor.rgb,min(c*clamp(k,.22,1.7),vec3(1.)),m);}}`;
+function wearMat(m0,u){const m=m0.clone();m.skinning=m0.skinning;m.onBeforeCompile=s=>{s.uniforms.wC=u.wC;s.uniforms.wI=u.wI;s.uniforms.wM=u.wM;s.vertexShader='attribute vec4 wA;attribute vec4 wB;attribute vec3 wP;attribute vec4 wN;varying vec4 vWA;varying vec2 vWB;varying vec3 vWP;varying vec3 vWN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWA=wA;vWB=wB.xy;vWP=wP;vWN=wN.xyz;');
+  s.fragmentShader=WGL+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float wl=max(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)),.0002);'+'vec3 ws=sqrt(diffuseColor.rgb);vec4 qa=max(vWA,0.)*vec4(wd(ws,wM[0]),wd(ws,wM[1]),wd(ws,wM[2]),wd(ws,wM[3]));float wk=max(wd(ws,wM[6]),wd(ws,wM[7])*.8);vec2 qb=max(vWB,0.)*wk;float wt=max(1.-dot(vWA,vec4(1.))-vWB.x-vWB.y,0.)*wk+dot(qa,vec4(1.))+qb.x+qb.y+1e-7;'+WRG(4,'qb.x')+WRG(5,'qb.y')+WRG(0,'qa.x')+WRG(1,'qa.y')+WRG(2,'qa.z')+WRG(3,'qa.w')+'}')};
+ m.customProgramCacheKey=()=>'wear';return m}
+// ---------- putting an outfit on a figure ----------
+// ft = {piece:[colour,pattern,second colour]} or null for the clothes of the scan
+function dress(g,ft){const u=g.userData,k=u.mk;if(!k)return;const on=ft&&Object.keys(ft).length;if(!on&&!u.wu)return;if(on&&!WMAP){wearLoad();return}
+ const key=on?JSON.stringify(ft):'';if(u.wkey===key)return;if(on&&!wearReady(k)){u.wkey=key;return}u.wkey=key;
+ if(!u.wu){const U2=u.wu={wC:{value:Array.from({length:12},()=>new THREE.Color(1,1,1))},wI:{value:Array.from({length:6},()=>new THREE.Vector4(0,0,.2,1))},wM:{value:WMAP.m[k].c.map(c=>new THREE.Vector3(...c))}},mp=new Map();u.wm=[];g.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.wA)return;const f=m=>{if(!mp.has(m))mp.set(m,wearMat(m,U2));return mp.get(m)};u.wm.push([o,o.material,Array.isArray(o.material)?o.material.map(f):f(o.material)])})}
+ u.wm.forEach(([o,a,b])=>{o.material=on?b:a});if(!on)return;const L=WMAP.m[k].l;
+ for(const p in WIX){const i=WIX[p],q=ft[p],I=u.wu.wI.value[i];if(!q){I.x=0;continue}const c=u.wu.wC.value;c[i*2].copy(LC(q[0]));c[i*2+1].copy(LC(q[2]||'#ffffff'));const l=Math.max(.0006,L[i]||.2);I.set(1,q[1]||0,l,l<.012?.22:l<.05?.4:l<.18?.6:.85)}}
+// ---------- who wears what ----------
+function wearRec(id,make){if(!S)return null;if(!S.wear){if(!make)return null;S.wear={}}if(!S.wear[id]&&make)S.wear[id]={cur:'day',auto:1,sets:{sport:wfit('ทีมสีน้ำเงิน'),sleep:wfit(id=='me'?'ชุดนอนริ้วฟ้า':'ชุดนอนจุดชมพู')}};return S.wear[id]||null}
+const WSPORT={run:1,jog:1,lift:1,yoga:1,tgym:1};
+function wearCtx(id){if(id=='me'){const c=S.cur;if(c&&c.phase=='do'&&c.a){if(c.a.sleep)return'sleep';if(WSPORT[c.a.id])return'sport'}return S.loc=='gym'?'sport':S.loc=='work'?'work':S.loc=='bar'||S.loc=='club'?'party':''}
+ const kd=(S.kids||[]).find(x=>x.id==id);if(kd)return kidSleeping(kd)?'sleep':'';const r=S.rel[id];if(r&&r.st=='spouse'){if(S.loc=='home'){const s=spouseInBed();return s&&(s.id||s)==id||(s&&s.n&&s.n.id==id)?'sleep':''}return S.loc=='gym'?'sport':S.loc=='bar'||S.loc=='club'?'party':''}return''}
+function wearNow(id){const w=wearRec(id);if(!w)return null;if(w.auto!==0){const c=wearCtx(id);if(c&&w.sets[c])return w.sets[c]}return w.sets[w.cur]||null}
+// the simple figure (3D scans turned off) only has a shirt and trousers to colour
+function wearLook(id,lk){const f=wearNow(id);if(!f||!(f.t||f.o||f.b))return lk;const o={...lk};if(f.o||f.t)o.shirt=(f.t||f.o)[0];if(f.b)o.pants=f.b[0];return o}
+function wearWho(){const L=[['me',S.name,S.look]];for(const n of NPCS){const r=S.rel[n.id];if(r&&r.st=='spouse')L.push([n.id,n.n,n.look])}for(const k of kids()){const s=kstage(k)[0];if(s!='baby'&&s!='toddler')L.push([k.id,k.n,kidLook(k)])}return L}
+
+// ---------- wardrobe furniture ----------
+CAT.ward={n:'ตู้เสื้อผ้าบานเปิด',c:'ตกแต่ง',p:750,w:2,h:1,decor:2,acts:[A('dress','เปิดตู้ เลือกชุดและแต่งตัว',2,{fun:.4})].concat(WSET.map(([k,n])=>A('wear_'+k,'เปลี่ยนเป็นชุด'+n.replace('ชุด',''),2,{fun:.2},{done:'wear',set:k})))};
+TALL.ward=1;OBJA.dress='browse';for(const[k]of WSET)OBJA['wear_'+k]='browse';
+DONE.wear=a=>{const w=wearRec('me',1);w.cur=a.set;addMl('ใส่ชุดที่ใช่',5,240);toast('เปลี่ยนเป็นชุด'+WSET.find(x=>x[0]==a.set)[1].replace('ชุด','')+'แล้ว','good')};
+HITEM.ward=(B,w)=>{const c='#c9a27a',d='#a97e56',W=w-.12,H=1.98,D=.56,x0=w/2,zc=.36;B.box('ven',d,W,.09,D-.04,x0,0,zc,{ao:0});for(const s of[-1,1])B.box('ven',c,.04,H-.09,D,x0+s*(W/2-.02),.09,zc,{ao:0});B.box('ven',c,W-.06,H-.12,.02,x0,.09,.09,{ao:0});B.box('ven',c,W,.04,D,x0,H-.04,zc,{ao:0});B.box('ven',d,W+.08,.05,D+.07,x0,H,zc+.01,{ao:0});B.box('ven',c,W-.06,.03,D-.04,x0,.42,zc,{ao:0});B.box('ven',c,W-.06,.03,D-.04,x0,1.68,zc,{ao:0});
+ B.cyl('metal','#cfd4d8',.012,.012,W-.08,x0,1.58,zc,{rz:Math.PI/2,sg:8});const cl=['#f7f5f0','#a3142a','#24407a','#efe0c2','#2a9d97','#17181b','#f2a7c0','#6b7048','#f4cf4e','#4b4e52','#8fd0e6','#7a5237'];for(let i=0;i<12;i++){const x=.24+i*(w-.48)/11,h=.62+(i*7%5)*.06;B.box('metal','#8d9398',.006,.07,.3,x,1.5,zc,{ao:0});B.rb('fabric',cl[i],.055,h,.36,.02,x,1.5-h,zc)}
+ for(let i=0;i<5;i++)B.rb('fabric',cl[(i*5+2)%12],.27,.05,.32,.02,.38+(i>2?.62:0)+(i>2?0:0),.455+(i%3)*.055,zc);for(const[x,k]of[[1.45,'#7a5237'],[1.62,'#7a5237'],[.36,'#17181b'],[.52,'#17181b']])B.rb('plain',k,.09,.08,.25,.03,x,.1,zc);for(let i=0;i<3;i++)B.rb('plain',['#e7dcc6','#c9b79a','#8fb3b0'][i],.42,.2,.36,.02,.42+i*.56,1.715,zc);
+ return(an,g2)=>{const dw=(W-.02)/2;an.doors=[-1,1].map(s=>{const p=grp(),Q2=BX(BK()),m=-s*dw/2;Q2.box('ven',c,dw-.008,H-.13,.03,m,0,0,{ao:0});for(const[y,h]of[[.08,.5],[.66,1.1]]){Q2.box('ven',d,dw-.16,h,.012,m,y,.018,{ao:0});Q2.box('ven',c,dw-.2,h-.04,.014,m,y+.02,.02,{ao:0})}Q2.cyl('metal','#b9975a',.011,.011,.24,-s*(dw-.07),.9,.05,{sg:8});for(const y of[.8,1.0])Q2.box('metal','#b9975a',.012,.012,.03,-s*(dw-.07),y,.035);Q2.flush(p);
+   if(s>0){const mr=new THREE.Mesh(G('wmir',()=>new THREE.PlaneGeometry(.5,1.4)),hMat('mirror'));mr.position.set(m,.95,-.018);mr.rotation.y=Math.PI;p.add(mr)}p.position.set(x0+s*(W/2-.004),.095,zc+D/2+.015);p.userData.s=s;g2.add(p);return p});an.dk=0}};
+// ---------- wardrobe window ----------
+const wd={id:'me',set:'day',pc:'t',ry:.35,g:null,gk:''};
+const wdName=k=>WSET.find(x=>x[0]==k)[1];
+function wardModal(o){const W=wearWho();if(o&&o.id)wd.id=o.id;if(!W.find(x=>x[0]==wd.id))wd.id='me';const r=wearRec(wd.id,1);wd.set=r.cur;wearLoad();wd.g=null;wd.gk='';
+ openModal(`<div class="wd"><div class="wdL"><canvas id="wdc" width="380" height="620" aria-label="ตัวอย่างชุด ลากเพื่อหมุนดู"></canvas><small>ลากเพื่อหมุนดูรอบตัว</small></div><div class="wdR"><h2>👗 ตู้เสื้อผ้า</h2><div id="wdA"></div></div></div>`);
+ const c=$('#wdc');let px=null;c.addEventListener('pointerdown',e=>{px=e.clientX;try{c.setPointerCapture(e.pointerId)}catch(_){}});c.addEventListener('pointermove',e=>{if(px==null)return;wd.ry+=(e.clientX-px)*.012;px=e.clientX;wdDraw()});c.addEventListener('pointerup',()=>{px=null});c.addEventListener('pointercancel',()=>{px=null});wdUI();wdDraw()}
+function wdPieces(){const W=wearWho().find(x=>x[0]==wd.id),k=useModels?modelFor(wd.id,W[2]):null,h=k?wearHas(k):'tb';return WPART.filter(([p])=>!h||h.includes(p))}
+function wdUI(){const A=$('#wdA');if(!A)return;const W=wearWho(),r=wearRec(wd.id,1),st=r.sets[wd.set]||{},ps=wdPieces();if(!ps.find(x=>x[0]==wd.pc))wd.pc=(ps[0]||['t'])[0];const q=st[wd.pc],esb=(a,v,on,t,x='')=>`<button class="${on?'on':''}" data-a="${a}" data-v="${v}" ${x}>${t}</button>`;
+ const sw=(cs,cur,a)=>`<div class="wsw">${cs.map(c=>`<button class="${cur==c?'on':''}" style="background:${c}" aria-label="สี ${c}" data-a="${a}" data-v="${c}"></button>`).join('')}<label class="wpk" title="เลือกสีเอง"><input type="color" data-w="${a}" value="${cur||'#ffffff'}">🎨</label></div>`;
+ let h='';if(W.length>1)h+='<div class="cat">'+W.map(x=>esb('wwho',x[0],x[0]==wd.id,esc(x[1]))).join('')+'</div>';
+ h+='<div class="cat">'+WSET.map(([k,n,e])=>esb('wtab',k,k==wd.set,e+' '+n+(r.cur==k?' ✓':''))).join('')+'</div>';
+ h+=`<h3>ชุดสำเร็จ</h3><div class="wfs">${WFIT.filter(f=>f[1]==wd.set).map(f=>`<button data-a="wfit" data-v="${f[0]}"><i>${['t','o','b','f'].filter(p=>f[2][p]).map(p=>`<em style="background:${f[2][p][0]}"></em>`).join('')}</i>${f[0]}</button>`).join('')}${esb('wrnd','',0,'🎲 สุ่มชุด')}${esb('wclr','',!Object.keys(st).length,'ชุดเดิมของตัวละคร')}</div>`;
+ h+='<h3>แต่งทีละชิ้น</h3><div class="cat">'+ps.map(([p,n])=>esb('wpc',p,p==wd.pc,(st[p]?`<em style="background:${st[p][0]}"></em>`:'')+n)).join('')+'</div>'+sw(WCOL,q&&q[0],'wcol')+'<div class="cat">'+WPAT.map(([i,n])=>esb('wpat',i,q&&(q[1]||0)==i,n)).join('')+'</div>'+(q&&q[1]?'<small>สีของลาย</small>'+sw(WCOL,q[2]||'#ffffff','wcol2'):'')+(q?`<div>${esb('wpx','',0,'คืนสีเดิมของชิ้นนี้')}</div>`:'');
+ h+=`<label class="wau"><input type="checkbox" data-w="auto" ${r.auto!==0?'checked':''}> เปลี่ยนชุดเองตามกิจกรรม (นอน ออกกำลังกาย ทำงาน เที่ยวกลางคืน)</label>`;
+ if(wd.id=='me')h+='<details><summary>เครื่องประดับ</summary><div class="cat">'+ACCS.map(([k,n])=>esb('wacc',k,(S.look.acc||'')==k,n)).join('')+'</div></details>'+(useModels?'<details><summary>เปลี่ยนเป็นตัวละครแบบอื่น (หน้าตาและทรงผมเปลี่ยนด้วย)</summary><div class="opt">'+ADULTM().map(k=>`<button class="${S.look.model==k?'on':''}" data-a="wset" data-v="${k}"><b>${MODELS[k].n}</b><small>${MODELS[k].g=='f'?'หญิง':'ชาย'}</small></button>`).join('')+'</div></details>':'');h+=`<div class="btns"><button class="pri" data-a="wuse">ใส่ชุด${wdName(wd.set).replace('ชุด','')}ตอนนี้</button><button data-a="close">ปิด</button></div>`;
+ const op=[...A.querySelectorAll('details')].map(d=>d.open);A.innerHTML=h;A.querySelectorAll('details').forEach((d,i)=>{if(op[i])d.open=true});
+ A.querySelectorAll('input[type=color]').forEach(i=>i.addEventListener('input',()=>{wdCol(i.dataset.w,i.value);wdDraw()}));A.querySelectorAll('input[type=color]').forEach(i=>i.addEventListener('change',wdUI));const au=A.querySelector('[data-w=auto]');au.addEventListener('change',()=>{r.auto=au.checked?1:0})}
+function wdSet(){const r=wearRec(wd.id,1);return r.sets[wd.set]||(r.sets[wd.set]={})}
+function wdCol(a,v){const s=wdSet(),q=s[wd.pc];if(a=='wcol')s[wd.pc]=q?[v,q[1]||0,q[2]||'#ffffff']:[v];else if(q)q[2]=v}
+function wdDraw(){const c=$('#wdc');if(!c||!ui.modal||!HAS3)return;const W=wearWho().find(x=>x[0]==wd.id);if(!W)return;const mk=modelFor(wd.id,W[2]);if(mk)loadModel(mk);const st=(wearRec(wd.id,1).sets[wd.set])||null,lk=mk&&MD[mk]?W[2]:(()=>{const o={...W[2]};if(st&&(st.t||st.o))o.shirt=(st.t||st.o)[0];if(st&&st.b)o.pants=st.b[0];return o})();
+ const k=[mk&&MD[mk]?mk:'',JSON.stringify(lk),wd.id].join();if(wd.gk!==k){wd.g=makeAny(lk,wd.id);wd.gk=k}const g=wd.g;if(g.userData.mk)dress(g,st);pose(g,{t:1});if(g.userData.acc)updAcc(g);
+ const r=snapR(380,620);if(!r)return;const sc=new THREE.Scene();rig(sc);g.rotation.y=wd.ry;sc.add(g);const H=g.userData.H||1.85,sh=new THREE.Mesh(G('wdsh',()=>new THREE.CircleGeometry(.5,32)),new THREE.MeshBasicMaterial({color:'#0b4a4a',transparent:true,opacity:.2}));sh.rotation.x=-Math.PI/2;sh.position.y=.002;sc.add(sh);const q=new THREE.PerspectiveCamera(24,380/620,.1,20);q.position.set(0,H*.62,H*2.75);q.lookAt(0,H*.49,0);r.setClearColor(0,0);r.render(sc,q);const x=c.getContext('2d');x.clearRect(0,0,380,620);x.drawImage(r.domElement,0,0)}
+const wdGo=()=>{for(const k in PC)delete PC[k];wdUI();wdDraw()};
+const WARD_ACT={ward:()=>wardModal(),wwho:d=>{wd.id=d.v;wd.set=wearRec(d.v,1).cur;wdGo()},wtab:d=>{wd.set=d.v;wdGo()},wpc:d=>{wd.pc=d.v;wdGo()},wcol:d=>{wdCol('wcol',d.v);wdGo()},wcol2:d=>{wdCol('wcol2',d.v);wdGo()},wpat:d=>{const s=wdSet(),q=s[wd.pc]||['#f7f5f0'];s[wd.pc]=[q[0],+d.v,q[2]||(q[0]=='#f7f5f0'?'#24407a':'#ffffff')];wdGo()},wpx:()=>{delete wdSet()[wd.pc];wdGo()},
+ wfit:d=>{wearRec(wd.id,1).sets[wd.set]=wfit(d.v);wdGo()},wclr:()=>{delete wearRec(wd.id,1).sets[wd.set];wdGo()},
+ wrnd:()=>{const p=()=>pick(WCOL),a=p(),b=pick(WCOL.filter(x=>x!=a)),pt=()=>Math.random()<.5?0:1+Math.floor(Math.random()*8),s=wearRec(wd.id,1).sets[wd.set]={t:[a,pt(),b],o:[p(),0,b],b:[b,Math.random()<.3?8:0,a],f:[pick([a,b,'#f7f5f0','#17181b'])]};if(wd.set=='sleep'){s.b=s.l=s.a=s.o=s.t}wdGo()},
+ wuse:()=>{const r=wearRec(wd.id,1);r.cur=wd.set;closeModal();const n=wearWho().find(x=>x[0]==wd.id);toast(n[1]+' ใส่ชุด'+wdName(wd.set).replace('ชุด','')+'แล้ว','good')},
+ wset:d=>{const old=S.look.model;if(old==d.v)return;if(S.npcM){const nid=Object.keys(S.npcM).find(i=>S.npcM[i]==d.v);if(nid&&old&&MODELS[old].g==MODELS[d.v].g)S.npcM[nid]=old}S.look.model=d.v;loadModel(d.v);toast('เปลี่ยนเป็น '+MODELS[d.v].n);wdGo()},wacc:d=>{S.look.acc=d.v;wdGo()}};
+
 // ================= stock market =================
 const STK=[
  {k:'FSTE',n:'ฟ้าใสเทค',s:'เทคโนโลยี',p0:85,mu:.16,sg:.42,dy:0,b:1.3},
@@ -9474,12 +9617,8 @@ function phoneModal(){const fr=NPCS.filter(n=>S.rel[n.id]&&S.rel[n.id].met);let 
  if(!fr.length)h+='<p class="mut">ยังไม่มีเบอร์ใครเลย ไปทำความรู้จักผู้คนในเมืองก่อนนะ</p>';
  for(const n of fr){const r=S.rel[n.id];h+=`<div class="card person"><img alt="" src="${portrait(n.look,n.id)}"><div style="flex:1"><b>${esc(n.n)}</b> <span class="tag">${relLabel(r)}</span><div class="btns" style="margin-top:6px"><button data-a="call" data-v="${n.id}" ${r.f<15?'disabled':''}>โทรคุย</button>${S.loc=='home'?`<button data-a="invitep" data-v="${n.id}" ${r.f<30?'disabled':''}>ชวนมาบ้าน</button>`:''}</div>${r.f<15?'<small>ต้องสนิทกันมากกว่านี้ก่อนจึงจะโทรหาได้</small>':''}</div></div>`}
  openModal(h+'<div class="btns"><button data-a="close">ปิด</button></div>')}
-function wardModal(){const lk=S.look,g=MODELS[lk.model]&&MODELS[lk.model].g;let h='<h2>👗 ตู้เสื้อผ้า</h2><p class="mut">เลือกชุดจากไฟล์ตัวละคร (ชุด ทรงผม และหน้าตามาด้วยกันในแต่ละไฟล์) แล้วเพิ่ม Accessory ได้ตามใจ</p><h3>ชุด</h3><div class="opt">';
- for(const k of ADULTM()){const m=MODELS[k];h+=`<button class="${lk.model==k?'on':''}" data-a="wset" data-v="${k}"><b>${m.n}</b><small>${m.g=='f'?'หญิง':'ชาย'}</small></button>`}
- h+='</div><h3>Accessory</h3><div class="opt">'+ACCS.map(([k,n])=>`<button class="${(lk.acc||'')==k?'on':''}" data-a="wacc" data-v="${k}"><b>${n}</b></button>`).join('')+'</div>';
- openModal(h+'<div class="btns"><button class="pri" data-a="close">เสร็จแล้ว</button></div>')}
-function menuModal(){openModal(`<h2>เมนู</h2><div class="btns" style="flex-direction:column"><button class="pri" data-a="save">บันทึกเกม</button><button data-a="cloud" id="cloudMsg">${esc(cloudLine())}</button>${window.trsApp?`<button data-a="appupd">🔄 ตรวจหาอัปเดต${(()=>{try{const v=trsApp.version();return v&&v.label?' (ตอนนี้ '+esc(v.label)+')':''}catch(e){return''}})()}</button>`:''}<button data-a="ward">👗 แต่งตัว เปลี่ยนชุดและ Accessory</button><button data-a="free">ชีวิตอัตโนมัติ: ${S.free?'เปิด':'ปิด'}</button><button data-a="qual">คุณภาพกราฟิก: ${QA?'อัตโนมัติ ('+DEV.name+' · '+['ต่ำ','กลาง','สูง'][Q]+' · '+Math.round(pxr()*100)/100+'x)':['ต่ำ','กลาง','สูง'][Q]}</button><button data-a="models">ตัวละครโมเดลสมจริง: ${useModels?'เปิด':'ปิด'}</button><button data-a="adult">ฉากโรแมนติกผู้ใหญ่: ${S.adult===false?'ปิด':'เปิด'}</button><button data-a="help">วิธีเล่น</button><button data-a="totitle">กลับหน้าแรก (บันทึกให้อัตโนมัติ)</button><button data-a="close">กลับไปเล่น</button></div><p class="mut">ชีวิตอัตโนมัติ: เมื่อว่างนานๆ ตัวละครจะไปกิน นอน หรืออาบน้ำเองเมื่อความต้องการต่ำ เกมบันทึกอัตโนมัติทุก 2 นาที</p><p class="mut">ถ้าเกมกระตุก ให้ลดคุณภาพกราฟิกลง ฉากโรแมนติกผู้ใหญ่ (ใช้เวลาด้วยกันทั้งคืน) มีเฉพาะกับแฟนหรือคู่สมรส ที่บ้านซึ่งมีเตียงคู่ และจะตัดเป็นจอมืดอย่างสุภาพ</p>`)}
-function helpModal(){openModal(`<h2>วิธีเล่น The real sim</h2><p><b>กล้อง 3D</b> ลากบนจอเพื่อหมุนมุมมอง ใช้ล้อเมาส์หรือถ่างสองนิ้วเพื่อซูม หรือกดปุ่มหมุน/ซูมที่มุมขวาล่าง</p><p><b>ดูแลความต้องการ</b> แตะเฟอร์นิเจอร์ในบ้านเพื่อกิน นอน อาบน้ำ หรือหาความบันเทิง ถ้าความต้องการต่ำ อารมณ์จะแย่และทำงานได้ไม่ดี</p><p><b>ตกแต่งบ้าน</b> กด "ตกแต่งบ้าน" เพื่อซื้อและจัดวางเฟอร์นิเจอร์ เปลี่ยนพื้น สีผนัง หรือต่อเติมบ้านให้ใหญ่ขึ้น ของตกแต่งทำให้อารมณ์ดีขึ้น กด "🏠 เปลี่ยนสไตล์บ้านและหลังคา" เพื่อลองสไตล์บ้าน ทรง วัสดุ และสีหลังคาก่อนจ่ายเงิน</p><p><b>ทำงาน</b> หางานผ่านโทรศัพท์ ไปทำงานให้ตรงเวลา ฝึกทักษะให้ถึงเกณฑ์แล้วผลงานเต็มเพื่อเลื่อนตำแหน่ง</p><p><b>พบผู้คน</b> กด "ออกไปในเมือง" ไปคาเฟ่ สวน ทะเล ห้องสมุด ตลาด หรือยิม แตะที่ผู้คนเพื่อคุย แต่ละคนมีนิสัยและตารางชีวิตต่างกัน สนิทกันมากพอจะจีบ เดท เป็นแฟน และแต่งงานได้</p><p><b>เวลา</b> ใช้ปุ่มหยุด 1x 2x 3x ด้านบน หรือกดปุ่มเว้นวรรคเพื่อหยุดเวลา ทุกวันจันทร์ต้องจ่ายบิล</p><div class="btns"><button class="pri" data-a="close">เริ่มเลย</button></div><p class="mut">เครดิต: พื้นผิวและเฟอร์นิเจอร์สแกนจาก Poly Haven และ ambientCG (CC0) · หญ้าและใบไม้จาก ez-tree โดย Daniel Greenheck (MIT) · โมเดลโซฟา "Glam Velvet Sofa" โดย Wayfair จาก Khronos glTF Sample Assets (CC BY 4.0) · โมเดลตัวละครและเฟอร์นิเจอร์อื่นๆ จากไฟล์ที่เจ้าของเกมจัดหามา</p>`)}
+function menuModal(){openModal(`<h2>เมนู</h2><div class="btns" style="flex-direction:column"><button class="pri" data-a="save">บันทึกเกม</button><button data-a="cloud" id="cloudMsg">${esc(cloudLine())}</button>${window.trsApp?`<button data-a="appupd">🔄 ตรวจหาอัปเดต${(()=>{try{const v=trsApp.version();return v&&v.label?' (ตอนนี้ '+esc(v.label)+')':''}catch(e){return''}})()}</button>`:''}<button data-a="ward">👗 ตู้เสื้อผ้า เปลี่ยนชุดและเครื่องประดับ</button><button data-a="free">ชีวิตอัตโนมัติ: ${S.free?'เปิด':'ปิด'}</button><button data-a="qual">คุณภาพกราฟิก: ${QA?'อัตโนมัติ ('+DEV.name+' · '+['ต่ำ','กลาง','สูง'][Q]+' · '+Math.round(pxr()*100)/100+'x)':['ต่ำ','กลาง','สูง'][Q]}</button><button data-a="models">ตัวละครโมเดลสมจริง: ${useModels?'เปิด':'ปิด'}</button><button data-a="adult">ฉากโรแมนติกผู้ใหญ่: ${S.adult===false?'ปิด':'เปิด'}</button><button data-a="help">วิธีเล่น</button><button data-a="totitle">กลับหน้าแรก (บันทึกให้อัตโนมัติ)</button><button data-a="close">กลับไปเล่น</button></div><p class="mut">ชีวิตอัตโนมัติ: เมื่อว่างนานๆ ตัวละครจะไปกิน นอน หรืออาบน้ำเองเมื่อความต้องการต่ำ เกมบันทึกอัตโนมัติทุก 2 นาที</p><p class="mut">ถ้าเกมกระตุก ให้ลดคุณภาพกราฟิกลง ฉากโรแมนติกผู้ใหญ่ (ใช้เวลาด้วยกันทั้งคืน) มีเฉพาะกับแฟนหรือคู่สมรส ที่บ้านซึ่งมีเตียงคู่ และจะตัดเป็นจอมืดอย่างสุภาพ</p>`)}
+function helpModal(){openModal(`<h2>วิธีเล่น The real sim</h2><p><b>กล้อง 3D</b> ลากบนจอเพื่อหมุนมุมมอง ใช้ล้อเมาส์หรือถ่างสองนิ้วเพื่อซูม หรือกดปุ่มหมุน/ซูมที่มุมขวาล่าง</p><p><b>ดูแลความต้องการ</b> แตะเฟอร์นิเจอร์ในบ้านเพื่อกิน นอน อาบน้ำ หรือหาความบันเทิง ถ้าความต้องการต่ำ อารมณ์จะแย่และทำงานได้ไม่ดี</p><p><b>ตกแต่งบ้าน</b> กด "ตกแต่งบ้าน" เพื่อซื้อและจัดวางเฟอร์นิเจอร์ เปลี่ยนพื้น สีผนัง หรือต่อเติมบ้านให้ใหญ่ขึ้น ของตกแต่งทำให้อารมณ์ดีขึ้น กด "🏠 เปลี่ยนสไตล์บ้านและหลังคา" เพื่อลองสไตล์บ้าน ทรง วัสดุ และสีหลังคาก่อนจ่ายเงิน</p><p><b>เปลี่ยนชุด</b> วางตู้เสื้อผ้าในบ้าน แล้วแตะตู้เพื่อเลือกชุด สี และลายผ้า หรือเปิดจากเมนู ตั้งชุดนอนกับชุดกีฬาแยกไว้ ตัวละครจะเปลี่ยนชุดเองตามกิจกรรม</p><p><b>ทำงาน</b> หางานผ่านโทรศัพท์ ไปทำงานให้ตรงเวลา ฝึกทักษะให้ถึงเกณฑ์แล้วผลงานเต็มเพื่อเลื่อนตำแหน่ง</p><p><b>พบผู้คน</b> กด "ออกไปในเมือง" ไปคาเฟ่ สวน ทะเล ห้องสมุด ตลาด หรือยิม แตะที่ผู้คนเพื่อคุย แต่ละคนมีนิสัยและตารางชีวิตต่างกัน สนิทกันมากพอจะจีบ เดท เป็นแฟน และแต่งงานได้</p><p><b>เวลา</b> ใช้ปุ่มหยุด 1x 2x 3x ด้านบน หรือกดปุ่มเว้นวรรคเพื่อหยุดเวลา ทุกวันจันทร์ต้องจ่ายบิล</p><div class="btns"><button class="pri" data-a="close">เริ่มเลย</button></div><p class="mut">เครดิต: พื้นผิวและเฟอร์นิเจอร์สแกนจาก Poly Haven และ ambientCG (CC0) · หญ้าและใบไม้จาก ez-tree โดย Daniel Greenheck (MIT) · โมเดลโซฟา "Glam Velvet Sofa" โดย Wayfair จาก Khronos glTF Sample Assets (CC BY 4.0) · โมเดลตัวละครและเฟอร์นิเจอร์อื่นๆ จากไฟล์ที่เจ้าของเกมจัดหามา</p>`)}
 function aspModal(){openModal(`<h2>ความฝันเป็นจริงแล้ว!</h2><p>${esc(S.name)} ทำความฝัน "${ASPS[S.asp].n}" สำเร็จ ได้รับรางวัล ${fm(ASPS[S.asp].rw||10000)} ฿</p><h3>เลือกความฝันใหม่</h3><div class="opt">${Object.entries(ASPS).map(([k,a])=>`<button data-a="newasp" data-v="${k}"><b>${a.hard?'🔥 ':''}${a.n}</b><small>${a.d}${a.hard?' · ยาก รางวัล '+fm(a.rw)+' ฿':''}</small></button>`).join('')}</div>`)}
 
 // ================= save =================
@@ -9511,7 +9650,7 @@ const ACT={
  call:d=>{const n=NPCS.find(x=>x.id==d.v),r=rel(n.id);closeModal();const h=hour();if(h>=23||h<7){toast(n.n+' ไม่รับสาย คงหลับไปแล้ว');return}r.f=clamp(r.f+3,-100,100);r.last=S.t;emit('social');enqueue({kind:'self',a:A('call','คุยโทรศัพท์กับ'+n.n,20,{social:1.3,fun:.3})});log('โทรคุยกับ'+n.n)},
  invitep:d=>{const n=NPCS.find(x=>x.id==d.v),r=rel(n.id);closeModal();const h=hour();if(h>=22||h<7){toast(n.n+' บอกว่าดึกแล้ว ไว้วันหลังนะ');return}if(Math.random()<.75+r.f/300){r.vf=S.t+30;r.vu=S.t+210;toast(n.n+' จะมาถึงในอีกครึ่งชั่วโมง','good');log('ชวน'+n.n+'มาบ้าน')}else toast(n.n+' ไม่ว่างวันนี้')},
  pizza:()=>{closeModal();enqueue({kind:'self',a:A('pizza','กินพิซซ่าเดลิเวอรี่',20,{hunger:3.2,fun:.3},{cost:120})})},
- close:closeModal,tog:d=>doTog(d.id),ward:()=>wardModal(),wset:d=>{const old=S.look.model;if(old==d.v)return;if(S.npcM){const nid=Object.keys(S.npcM).find(i=>S.npcM[i]==d.v);if(nid&&old&&MODELS[old].g==MODELS[d.v].g)S.npcM[nid]=old}S.look.model=d.v;loadModel(d.v);toast('เปลี่ยนชุดเป็น '+MODELS[d.v].n);wardModal()},wacc:d=>{S.look.acc=d.v;wardModal()},nbk:d=>nbkAnswer(d.y=='1'),pinv:d=>pinvAnswer(d.y=='1'),save:()=>{save();closeModal()},free:()=>{S.free=!S.free;menuModal()},adult:()=>{S.adult=S.adult===false;menuModal()},models:()=>{useModels=!useModels;try{localStorage.setItem('trs-models',useModels?'1':'0')}catch(e){}for(const k in PP){const p=PP[k];if(p.parent)p.parent.remove(p)}PP={};for(const k in PC)delete PC[k];menuModal()},qual:()=>{if(QA)setQ(0);else if(Q<2)setQ(Q+1);else setQ('a');menuModal()},help:helpModal,
+ close:closeModal,tog:d=>doTog(d.id),nbk:d=>nbkAnswer(d.y=='1'),pinv:d=>pinvAnswer(d.y=='1'),save:()=>{save();closeModal()},free:()=>{S.free=!S.free;menuModal()},adult:()=>{S.adult=S.adult===false;menuModal()},models:()=>{useModels=!useModels;try{localStorage.setItem('trs-models',useModels?'1':'0')}catch(e){}for(const k in PP){const p=PP[k];if(p.parent)p.parent.remove(p)}PP={};for(const k in PC)delete PC[k];menuModal()},qual:()=>{if(QA)setQ(0);else if(Q<2)setQ(Q+1);else setQ('a');menuModal()},help:helpModal,
  totitle:()=>{if(S&&mode=='play')save(true);closeModal();mode='title';build=null;ui.map=false;$('#contBtn').hidden=!loadSave();showScreen('title');drawTitle()},
  newgame:()=>{showScreen('create');ACT.rname();drawCreate()},
  cont:()=>{const s=loadSave();if(!s)return;S=s;S.q=S.q||[];startPlay();if(S.designing)enterBuild();toast('ยินดีต้อนรับกลับสู่เมืองฟ้าใส')},
@@ -9520,7 +9659,7 @@ const ACT={
   S.money=8000;S.designing=true;S.wants=pickWants();log(S.name+' ได้ที่ดินเปล่าในเมืองฟ้าใส');startPlay();enterBuild();openModal(`<h2>ออกแบบบ้านหลังแรก</h2><p>${esc(S.name)} ได้ที่ดินเปล่าและงบ 8,000 ฿ ออกแบบบ้านให้เสร็จก่อนเริ่มใช้ชีวิตนะ</p><p>1. เลือกขนาดบ้าน สีผนัง และพื้น ที่แถบด้านข้าง<br>2. แตะเฟอร์นิเจอร์ แล้วแตะพื้นเพื่อวาง แตะของที่วางแล้วเพื่อย้ายหรือขายคืนเต็มราคา<br>3. ต้องมีเตียง ตู้เย็น และที่อาบน้ำ จึงจะกด "ย้ายเข้าอยู่" ได้</p><p class="mut">ลากจอเพื่อหมุนกล้องดูบ้านได้ เงินที่เหลือจะติดตัวไปใช้ต่อ</p><div class="btns"><button class="pri" data-a="close">เริ่มออกแบบ</button></div>`)},
  wev:d=>{const e=ui.wev,o=e.a[+d.i][1];closeModal();const ok=!o.chance||Math.random()<o.chance;for(const k in o){if(k=='chance')continue;let v=o[k];if(k=='perf'){if(!ok)v=-Math.abs(v)/2;S.job.perf=clamp(S.job.perf+v,-50,100)}else S.needs[k]=clamp(S.needs[k]+v,0,100)}toast(ok?'ผลลัพธ์ออกมาดี':'ผลลัพธ์ไม่ค่อยดีนัก',ok?'good':'bad')},
  newasp:d=>{S.asp=d.v;S.aspDone=false;closeModal();toast('ความฝันใหม่: '+ASPS[d.v].n)}
-};Object.assign(ACT,STOCK_ACT,KID_ACT,CLOUD_ACT);
+};Object.assign(ACT,STOCK_ACT,KID_ACT,CLOUD_ACT,WARD_ACT);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled){const f=ACT[b.dataset.a];if(f){ui.popAt=[e.clientX,e.clientY];f(b.dataset);updateDOM(true)}}if(e.target!==cv&&!e.target.closest('#pop'))hidePop()});
 document.addEventListener('pointerdown',()=>{ui.pd=true});
 document.addEventListener('pointerup',()=>setTimeout(()=>{ui.pd=false},60));
@@ -9561,7 +9700,7 @@ function walkStep(dt){const c=S.cur;if(!c||c.phase!='walk')return;let rem=[0,2.1
  while(rem>0&&c.path.length){const t=c.path[0],dx=t.x-S.pos.x,dy=t.y-S.pos.y,d=Math.hypot(dx,dy);S.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');if(d<=rem){S.pos.x=t.x;S.pos.y=t.y;c.path.shift();rem-=d}else{S.pos.x+=dx/d*rem;S.pos.y+=dy/d*rem;rem=0}}
  if(!c.path.length){if(c.kind=='goto'){S.cur=null;startNext();return}if(c.a.cost&&!payFor(c.a)){S.cur=null;return}
   const it=S.house.items.find(i=>i.uid==c.uid);if(it){const d=CAT[it.type],dx=it.x+d.w/2-.5-S.pos.x,dy=it.y+d.h/2-.5-S.pos.y;S.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')}
-  c.phase='do'}}
+  c.phase='do';if(c.a.id=='dress')wardModal({id:'me'})}}
 function frame(ts){const dt=Math.min(.1,(ts-(ui.lastT||ts))/1000);ui.lastT=ts;
  if(mode=='play'){const r=rate();ui.acc+=dt*r;let n=0;while(ui.acc>=1&&n<300){tick();ui.acc-=1;n++}if(ui.acc>5)ui.acc=0;
   if(!build&&!ui.modal&&S.loc=='home')walkStep(dt);if(S.loc=='home'&&!build)guestStep(dt);
