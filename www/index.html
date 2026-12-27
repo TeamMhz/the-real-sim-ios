@@ -7391,7 +7391,7 @@ function startNext(){
  else if(j.kind=='social')doSocial(j.npc,j.iid,j.auto);
  else if(j.kind=='self'){if(!payFor(j.a))return;S.cur={kind:'self',a:j.a,phase:'do',el:0,auto:j.auto}}
 }
-function actMinute(){const c=S.cur,a=c.a;for(const k in a.per){let v=a.per[k];if(k=='hygiene'&&v>0&&S.trait=='neat')v*=1.5;S.needs[k]+=v}if(a.xp)for(const k in a.xp)addXp(k,a.xp[k]);c.el++;
+function actMinute(){const c=S.cur,a=c.a;if(famHold(c))return;for(const k in a.per){let v=a.per[k];if(k=='hygiene'&&v>0&&S.trait=='neat')v*=1.5;S.needs[k]+=v}if(a.xp)for(const k in a.xp)addXp(k,a.xp[k]);c.el++;
  if(a.until?S.needs[a.until]>=99.5:c.el>=a.dur)finishAct()}
 const TOG={club:[['tdance','เต้นคู่กับ',45,{fun:1.4,social:1.2,energy:-.25},'dance'],['tshot','ชนแก้วช็อตกับ',15,{fun:.9,social:1},'drink']],
  bar:[['tcheers','ชนแก้วค็อกเทลกับ',30,{fun:.8,social:1.2},'drink'],['tsway','โยกตามดนตรีสดกับ',40,{fun:1,social:1},'sway']],
@@ -7438,18 +7438,18 @@ function tick(){
  if(S.loc=='home'&&!S.cur&&!S.q.length){S.idle++;if(S.free&&S.idle>=25){S.idle=0;autonomy()}}else S.idle=0;
  if(S.t%10==0){S.ml=S.ml.filter(m=>m.u>S.t);for(const n of NPCS){const r=S.rel[n.id];if(r&&r.vu&&S.t>=r.vu){r.vu=0;if(S.loc=='home'&&r.st!='spouse'){toast(n.n+' ขอตัวกลับบ้านแล้ว');log(n.n+' กลับบ้านไปแล้ว')}}}}
  if(S.t%20==0)partnerInvite();
- kidsTick();kidsRoomTick();careTick();careReport();
+ kidsTick();famTick();kidsLife();kidsRoomTick();careTick();careReport();
  if(S.t%60==0)hourly();
  if(sl&&!c.sp&&S.t%5==0){const it=S.house.items.find(i=>i.uid==(c.seat||c.uid)),sp=spouseInBed();if(it&&it.type=='bed2'&&sp){c.sp=1;const r=rel(sp.id);r.r=clamp(r.r+2,0,100);r.f=clamp(r.f+1,-100,100);addMl('นอนข้างคนที่รัก',8,600);log('เข้านอนพร้อม'+sp.n)}}
  if(S.t%1440==0)newDay();
  if(!S.cur)startNext();
 }
 const PINV={dinner:['กินข้าวด้วยกัน','หิวหรือยัง มากินข้าวด้วยกันนะ มื้อนี้เราเลี้ยงเอง'],hug:['กอดกัน','มากอดกันหน่อยสิ คิดถึงจัง'],kiss:['จูบ','มานี่หน่อย ขอจูบทีนะ'],deep:['คุยเรื่องลึกซึ้ง','ว่างไหม อยากคุยเรื่องเราสองคนหน่อย'],chat:['นั่งคุยกัน','มานั่งคุยกันหน่อยไหม วันนี้มีเรื่องจะเล่าเยอะเลย'],night:['ใช้เวลาด้วยกันทั้งคืน','คืนนี้อยู่ด้วยกันทั้งคืนนะ']};
-function spouseInBed(){if(S.loc!='home')return null;const n=NPCS.find(x=>S.rel[x.id]&&S.rel[x.id].st=='spouse');if(!n||where(n)!='home'||!S.house.items.some(i=>i.type=='bed2'))return null;const c=S.cur;if(c&&c.kind=='social'&&c.npc==n.id)return null;
+function spouseInBed(){if(S.loc!='home')return null;const n=NPCS.find(x=>S.rel[x.id]&&S.rel[x.id].st=='spouse');if(!n||where(n)!='home'||!S.house.items.some(i=>i.type=='bed2'))return null;const c=S.cur;if((c&&c.kind=='social'&&c.npc==n.id)||famIn(n.id))return null;
  const h=hour(),ps=c&&c.phase=='do'&&c.a.sleep&&(S.house.items.find(i=>i.uid==(c.seat||c.uid))||{}).type=='bed2';return ps||h>=23||h<6?n:null}
 function partner(){for(const n of NPCS){const r=S.rel[n.id];if(r&&(r.st=='partner'||r.st=='spouse'))return n}return null}
 function partnerInvite(){if(mode!='play'||build||ui.modal||S.designing||S.loc=='work'||S.loc=='travel')return;let n=partner();if(!n||Math.random()<.4){const fr=NPCS.filter(x=>{const q=S.rel[x.id];return q&&q.met&&!x.kid&&q.f>=40&&!q.st});if(fr.length)n=pick(fr)}if(!n)return;const r=rel(n.id),c=S.cur;
- if(S.t<(r.pinv||0))return;if(c&&(c.a.sleep||c.kind=='social'||c.a.fast||c.a.ev=='shower'))return;if(S.needs.energy<12||Math.random()>.3)return;
+ if(S.t<(r.pinv||0))return;if(c&&(c.a.sleep||c.kind=='social'||c.kind=='fam'||c.a.fast||c.a.ev=='shower'))return;if(S.needs.energy<12||Math.random()>.3)return;
  const h=hour(),here=where(n)==S.loc,o=[];
  if(here&&r.st){o.push('hug','chat');if(r.f>=25)o.push('deep');o.push('kiss');
   if(S.loc=='home'){if(S.house.items.some(i=>i.type=='table')&&S.needs.hunger<75&&h>=11&&h<22)o.push('dinner','dinner');if(S.adult!==false&&r.r>=50&&S.house.items.some(i=>i.type=='bed2')&&(h>=21||h<1))o.push('night')}}
@@ -7464,7 +7464,7 @@ function pinvAnswer(y){const p=ui.pinv;ui.pinv=null;closeModal();if(!p)return;co
  if(p.k.startsWith('v:')){const v=p.k.slice(2);r.mt={l:v,f:S.t,u:S.t+240};travel(v);toast('กำลังไป'+VEN[v].n+' '+n.n+' จะรออยู่ที่นั่น กดปุ่ม 💞 เพื่อทำกิจกรรมด้วยกัน','good');return}
  S.q=[];S.cur=null;doSocial(n.id,p.k,false,true)}
 const NBG=[['พายแอปเปิ้ลอบใหม่',{hunger:25}],['คุกกี้ช็อกโกแลต',{hunger:12,fun:8}],['ดอกกุหลาบช่อเล็ก',{fun:12}],['ผลไม้สดจากตลาด',{hunger:18}],['ชาร้อนกับเรื่องเม้าท์ในซอย',{social:15,fun:6}]];
-function neighborKnock(){if(mode!='play'||build||ui.modal||S.designing||S.loc!='home')return;const h=hour(),c=S.cur;if(h<9||h>=20||(c&&(c.a.sleep||c.kind=='social'||c.a.ev=='shower'||c.a.fast)))return;
+function neighborKnock(){if(mode!='play'||build||ui.modal||S.designing||S.loc!='home')return;const h=hour(),c=S.cur;if(h<9||h>=20||(c&&(c.a.sleep||c.kind=='social'||c.kind=='fam'||c.a.ev=='shower'||c.a.fast)))return;
  if(S.t<(S.nbk||0)||Math.random()>.35)return;const cand=NPCS.filter(n=>n.nb&&where(n)!='home'&&!(S.rel[n.id]&&S.rel[n.id].f<-20));if(!cand.length)return;
  const n=pick(cand),r=rel(n.id),gf=pick(NBG);S.nbk=S.t+300+Math.floor(Math.random()*300);ui.nbk={id:n.id,gf};
  openModal(`<h2>🚪 ${esc(r.met?n.n:'เพื่อนบ้านคนใหม่')} มาเคาะประตู</h2><p>“สวัสดี${esc(n.pt)} ${r.met?'แวะมาหา':'ฉันชื่อ'+n.n+' อยู่บ้านแถวนี้เอง'} เอา${esc(gf[0])}มาฝาก${esc(n.pt)} ขอเข้าไปนั่งคุยหน่อยได้ไหม”</p><p style="font-size:.85em;opacity:.7">${esc(n.job)}</p><div class="btns"><button class="pri" data-a="nbk" data-y="1">ยินยอม ให้เข้าบ้าน</button><button data-a="nbk" data-y="0">ปฏิเสธ</button></div>`)}
@@ -7506,15 +7506,15 @@ function promoCheck(){const j=S.job;if(!j||j.perf<100)return;const C=CAREERS[j.c
 function workEvent(){const ce=S.job&&CEV[S.job.c];const e=ce&&Math.random()<.7?pick(ce):pick(WORKEV);ui.wev=e;openModal(`<h2>เรื่องที่ทำงาน</h2><p>${esc(e.q)}</p><div class="btns">${e.a.map((x,i)=>`<button class="${i?'':'pri'}" data-a="wev" data-i="${i}">${esc(x[0])}</button>`).join('')}</div>`)}
 
 // ================= travel / people =================
-function travel(to){if(S.loc==to)return;const from=S.loc;hidePop();ui.map=false;S.q=[];S.cur=null;
+function travel(to){if(S.loc==to)return;if((to=='bar'||to=='club')&&famMinor()){toast('พาเด็กไป'+VEN[to].n+'ไม่ได้ พาลูกกลับบ้านก่อนนะ','bad');return}const from=S.loc;hidePop();ui.map=false;S.q=[];S.cur=null;
  if(from=='home')for(const n of guestsHere()){const r=S.rel[n.id];if(r.vu)r.vu=0}
  S.trav={to,u:S.t+(from=='home'||to=='home'?25:15),from,s:S.t};S.loc='travel'}
 function arrive(){const to=S.trav.to;S.loc=to;if(to=='home'){const d=door();S.pos={x:d.x,y:d.y};S.dir='up';ensureFree()}else{emit('visit_'+to);const V=VEN[to],h=hour();if(!isOpen(V,h))toast(V.n+' ปิดอยู่ตอนนี้ (เปิด '+V.o[0]+':00 ถึง '+V.o[1]+':00)')}}
 function isOpen(V,h){const[a,b]=V.o;return a<b?h>=a&&h<b:h>=a||h<b}
-function where(n){const r=S.rel[n.id];if(r&&r.mt&&r.mt.u>S.t&&r.mt.f<=S.t)return r.mt.l;if(r&&r.vu>S.t&&r.vf<=S.t)return'home';if(sitDuty(n))return'home';const w=wday(),h=hour(),wd=w>0&&w<6;if(r&&r.st=='spouse'&&(h>=22||h<7))return'home';
+function where(n){const r=S.rel[n.id];if(famTrip(n.id))return S.loc=='travel'?S.trav.to:S.loc;if(r&&r.mt&&r.mt.u>S.t&&r.mt.f<=S.t)return r.mt.l;if(r&&r.vu>S.t&&r.vf<=S.t)return'home';if(sitDuty(n))return'home';const w=wday(),h=hour(),wd=w>0&&w<6;if(r&&r.st=='spouse'&&(h>=22||h<7))return'home';
  for(const[d,a,b,l]of n.sch)if((d=='all'||(d=='wd')==wd)&&h>=a&&h<b)return l;if(r&&r.st=='spouse')return'home';return'away'}
 function guestsHere(){return S.loc=='home'?NPCS.filter(n=>where(n)=='home').concat(kidsHome()):[]}
-function peopleAt(l){return NPCS.filter(n=>where(n)==l)}
+function peopleAt(l){return NPCS.filter(n=>where(n)==l).concat(tripKids(l))}
 function rel(id){return S.rel[id]||(S.rel[id]={f:0,r:0,met:0,st:null,lastI:null,last:S.t,vu:0,vf:0})}
 function relLabel(r){if(r.st=='spouse')return'คู่ชีวิต';if(r.st=='partner')return'แฟน';if(r.f<=-30)return'ศัตรู';if(r.f<0)return'ไม่ถูกกัน';if(r.r>=30)return'แอบปลื้ม';if(r.f>=70)return'เพื่อนสนิท';if(r.f>=35)return'เพื่อน';if(r.f>=10)return'คนรู้จัก';return'เพิ่งรู้จัก'}
 function availInter(n){const r=rel(n.id);if(!r.met)return INTER.filter(i=>i.first);if(n.kid)return INTER.filter(i=>['chat','joke','compliment','gift'].includes(i.id));
@@ -8026,7 +8026,7 @@ function bedY(it){return it.type=='bed2'?(GLB.mbed?MBY:GLB.bed?.36:.55):.55}
 let MBY=.6;
 const HGS=[1,1,1.9,3.1]; // how much faster people move at each game speed
 function updHome(t){const U=SC.userData,s=sz(),na=nightA(hour())/.45,c=S.cur,doing=c&&c.phase=='do'&&c.kind=='obj',happy=mood()>-10,inti=isIntimate(),spN=!build&&!inti?spouseInBed():null,spB=spN&&(S.house.items.find(i=>i.uid==((doing&&c.a.sleep&&(c.seat||c.uid))))||{}).type=='bed2'?S.house.items.find(i=>i.uid==(c.seat||c.uid)):spN?S.house.items.find(i=>i.type=='bed2'):null;
- for(const uid in U.items)animItem(U.items[uid],doing&&c.uid==uid,t,na);
+ for(const uid in U.items)animItem(U.items[uid],(doing&&c.uid==uid)||famPlays(+uid),t,na);
  const rf=outV();lvFrame(U,t,rf);{const q=hMat('clear'),k=rf?0:na;q.opacity=.24+k*.62;q.color.set('#d4ecf6').convertSRGBToLinear().lerp(new THREE.Color(.012,.02,.05),k)}if(U.roof)U.roof.visible=rf;const cd=new THREE.Vector3(cam.position.x-orb.tx,0,cam.position.z-orb.tz).normalize();for(const w of U.walls){w.visible=rf||(w.userData.lv||0)<U.vlv||w.userData.n.dot(cd)<.25;if(w.userData.lit)w.userData.lit.visible=rf&&na>.3}
  for(const w of U.iws||[]){if((w.userData.lv||0)!=U.vlv){w.visible=rf;continue}w.visible=true;const cutw=!rf&&Math.abs(w.userData.n.dot(cd))>.6,P=w.userData.parts;P[0].visible=!cutw;P[1].visible=cutw;if(w.userData.dr)doorStep(w,cutw)}
  updSeaLife(t);
@@ -8043,23 +8043,24 @@ function updHome(t){const U=SC.userData,s=sz(),na=nightA(hour())/.45,c=S.cur,doi
  let yaw=0,gy=null;const toW=(it,lx,lz)=>{const d=CAT[it.type],f=fp(it.type,it.r),a=-(it.r||0)*Math.PI/2,x=lx-d.w/2,z=lz-d.h/2,cs=Math.cos(a),sn=Math.sin(a);return[it.x+f.w/2-s.c/2+x*cs+z*sn,ly(it.y)+f.h/2-s.r/2-x*sn+z*cs]};
  if(doing&&c.kind!='kid'){const it=S.house.items.find(i=>i.uid==(c.seat||c.uid));if(it){const d=CAT[it.type],ix=0,iz=0;yaw=-(it.r||0)*Math.PI/2;
   if(['bed1','bed2'].includes(it.type)){px=ix+(it.type=='bed2'&&spB?.55:d.w/2);pz=iz+.19+LH;py=bedY(it);o={lie:1,bed:1,t}}
-  else if(it.type=='sofa'||it.type=='kbean'){if(c.a.sleep){px=ix+d.w-.12;pz=iz+.55;py=.5;o={lie:1,sofa:1,t}}else{px=ix+d.w/2;pz=iz+.5;py=-.46+.92-HY;o={sit:1,relax:1,dir:'down',t,happy}}}
+  else if(it.type=='sofa'||it.type=='kbean'){if(c.a.sleep){px=ix+d.w-.12;pz=iz+.55;py=.5;o={lie:1,sofa:1,t}}else{px=ix+(it.type=='sofa'?famSofaX(it):d.w/2);pz=iz+.5;py=-.46+.92-HY;o={sit:1,relax:1,dir:'down',t,happy}}}
   else if(it.type=='bath'){px=ix+d.w/2;pz=iz+.5;py=-.55+.92-HY;o={sit:1,bath:1,dir:'right',t,happy}}
   else if(it.type=='shower'){px=ix+.5;pz=iz+.55;o={dir:'down',t,happy}}
   else if(it.type=='tread'){px=ix+.5;pz=iz+1.1;py=.16;o={walk:S.speed>0,dir:'up',t,v:3}}
   else if(it.type=='pc'){const gl=!!(GLB.desk&&GLB.laptop2);px=ix+d.w/2;pz=iz+(gl?1.0:.92);py=-.46+.92-HY+(gl?.02:.02);o={sit:1,dir:'up',t,happy,type:S.speed>0}}
-  else if(it.type=='table'){const gl=!!GLB.table;if(gl){px=ix+1.33;pz=iz+1.25;py=-.46+.92-HY;o={sit:1,dir:'left',t,happy}}else{px=ix+d.w/2;pz=iz+d.h-.05;py=-.46+.92-HY;o={sit:1,dir:'up',t,happy}}}
+  else if(it.type=='table'){const gl=!!GLB.table;if(gl){tSeat(U,it,0,toW);[px,pz]=famSeat(it,0);py=-.46+.92-HY;o={sit:1,dir:'left',t,happy}}else{px=ix+d.w/2;pz=iz+d.h-.05;py=-.46+.92-HY;o={sit:1,dir:'up',t,happy}}}
   else if(GYM[it.type]){gy=gymSpot(it,c.a.id,me,[px,pz]);px=gy.x;pz=gy.z;py=gy.y;yaw=gy.yaw;o={...gy.o,t,happy}}
   else yaw=0;if(!gy&&(yaw||['bed1','bed2','sofa','kbean','bath','shower','tread','pc','table'].includes(it.type)))[px,pz]=toW(it,px,pz)}}
  if(c&&c.a.lie)o={lie:1,t};
- const dine=c&&c.kind=='social'&&c.a.dine&&c.phase=='do',tb=dine&&S.house.items.find(i=>i.type=='table'),TS=(sd)=>GLB.table?[1+sd*.33,1.25,sd>0?'left':'right']:[1,sd>0?1.95:.05,sd>0?'up':'down'];
+ const dine=c&&c.kind=='social'&&c.a.dine&&c.phase=='do',tb=dine&&S.house.items.find(i=>i.type=='table'),TS=(sd)=>GLB.table?(tSeat(U,tb,sd>0?0:1,toW),[1+sd*.62,1.31,sd>0?'left':'right']):[1,sd>0?1.95:.05,sd>0?'up':'down'];
  if(tb){const[lx,lz,dd]=TS(1);[px,pz]=toW(tb,lx,lz);yaw=-(tb.r||0)*Math.PI/2;py=-.46+.92-HY;o={sit:1,dir:dd,t,happy,act:Math.floor(t/9)%2?'eat':'talk'}}
  let bed=null;if(inti){bed=S.house.items.find(i=>i.type=='bed2');if(bed){[px,pz]=toW(bed,.55,.19+LH);yaw=-(bed.r||0)*Math.PI/2;py=bedY(bed);o={lie:1,bed:1,t}}}
- if(!o.act)o.act=sAct(c);const kcar=kPicked(c);if(kcar)o.act='k_hold';const kd=bed||build?null:careMe(c,t,toW,HY,px,pz);if(kd){px=kd.x;pz=kd.z;py=kd.y;yaw=0;o=kd.o}{const kk=(kd||kcar)&&kids().find(x=>x.id==c.npc);if(kk){const K=me.userData.K,km=PP[c.npc],kh=km?(km.userData.H||.62)*(km.scale.y||1):1;if(K){K.kid=kidScale(kk);K.kt=kd&&kd.kt?[kd.kt[0]/K.H,kd.kt[1]/K.H,kd.kt[2]]:null;K.ky=kh*(kd&&kd.o.act=='k_spoon'?.53:kd&&kd.o.act=='k_plate'?.66:.77)/K.H}}}if(o.sit&&(o.act=='cook'))o.act='eat';o.tone=toneOf(c);const mate=c&&(c.kind=='social'||c.kind=='kid')&&c.phase=='do'&&PP[c.npc]&&PP[c.npc].parent===SC?PP[c.npc]:null;if(kd){if(['k_kneel','k_ball','k_plate'].includes(o.act)&&mate)o.look=headOf(mate)}else if(mate&&!kcar)o.look=headOf(mate);else if(!c||c.phase!='do'){let bd=2.6;for(const n of guestsHere()){const q=PP[n.id];if(!q||q.parent!==SC||n.baby||(ui.gp[n.id]&&lvOf(ui.gp[n.id].y)!=lvOf(S.pos.y)))continue;const dd=Math.hypot(q.position.x-px,q.position.z-pz);if(dd<bd&&hsh(Math.floor(t/3.5),4)>.35){bd=dd;o.look=headOf(q)}}}
+ if(!o.act)o.act=sAct(c);const kcar=kPicked(c);if(kcar)o.act='k_hold';const kd=bed||build?null:careMe(c,t,toW,HY,px,pz)||famMe(U,c,t,toW,HY);if(kd){px=kd.x;pz=kd.z;py=kd.y;yaw=0;o=kd.o}{const kk=(kd||kcar)&&kids().find(x=>x.id==c.npc);if(kk){const K=me.userData.K,km=PP[c.npc],kh=km?(km.userData.H||.62)*(km.scale.y||1):1;if(K){K.kid=kidScale(kk);K.kt=kd&&kd.kt?[kd.kt[0]/K.H,kd.kt[1]/K.H,kd.kt[2]]:null;K.ky=kh*(kd&&kd.o.act=='k_spoon'?.53:kd&&kd.o.act=='k_plate'?.66:.77)/K.H}}}if(o.sit&&(o.act=='cook'))o.act='eat';o.tone=toneOf(c);const mate=c&&(c.kind=='social'||c.kind=='kid')&&c.phase=='do'&&PP[c.npc]&&PP[c.npc].parent===SC?PP[c.npc]:null;if(kd){if(['k_kneel','k_ball','k_plate'].includes(o.act)&&mate)o.look=headOf(mate)}else if(mate&&!kcar)o.look=headOf(mate);else if(!c||c.phase!='do'){let bd=2.6;for(const n of guestsHere()){const q=PP[n.id];if(!q||q.parent!==SC||n.baby||(ui.gp[n.id]&&lvOf(ui.gp[n.id].y)!=lvOf(S.pos.y)))continue;const dd=Math.hypot(q.position.x-px,q.position.z-pz);if(dd<bd&&hsh(Math.floor(t/3.5),4)>.35){bd=dd;o.look=headOf(q)}}}
  o.gs=HGS[S.speed]||1;o.mood=mood()/70;pose(me,o);me.rotation.order='YXZ';if(o.sofa)me.rotation.set(0,0,Math.PI/2);me.rotation.y+=yaw;if(kd)me.rotation.y=kd.yaw;if(o.lie){me.position.set(px,py,pz);me.userData.gt=null}else{[px,pz]=glide(me,px,py,pz,t,c&&c.phase=='walk'?11:7);if(!mate||kd)settle(me,t,yaw)}U.me=[px,py,pz,!!o.lie];const meL=c&&(c.a.sleep||bed||tb)&&(bed||tb||doing)?baseY(lvOf((bed||tb||S.house.items.find(i=>i.uid==(c.seat||c.uid))||S.pos).y)):doing?baseY(lvOf(S.pos.y)):heightAt(px+s.c/2-.5,pz+s.r/2-.5+lvOf(S.pos.y)*UP),iL=i=>baseY(lvOf(i.y));
  const slp=doing&&c.a.sleep?(c.seat||c.uid):null;for(const[uid,bk]of U.blankets||[]){const ib=inti&&bed&&bed.uid==uid;bk.visible=!!(ib||uid==slp||(spB&&spB.uid==uid)||kidInBed(uid,c));if(ib){bk.scale.y=1+Math.sin(t*3)*.08;bk.position.y=bk.userData.y0+.1+Math.sin(t*2.3)*.02}else if(bk.visible){const kb=uid!=slp&&!(spB&&spB.uid==uid);bk.scale.y=(kb?.85:1)+Math.sin(t*1.4)*.03;bk.position.y=bk.userData.y0-(kb?.015:0)}}
  const gs=guestsHere(),sw=build?[]:NPCS.filter(n=>where(n)=='street'),ids=new Set(gs.concat(sw).map(n=>n.id));SC.children.filter(x=>x.userData.kind=='npc'&&!ids.has(x.userData.id)).forEach(x=>SC.remove(x));U.gp=[];
  if(U.btub)U.btub.visible=false;if(U.kp)for(const q of U.kp.g.children)q.visible=false;let i0=0;for(const n of gs){i0++;const p=ui.gp[n.id];if(!p)continue;const m=P(n.id,n.look);if(m.parent!==SC)SC.add(m);const r2=S.rel[n.id];m.scale.setScalar(n.sc||1);
+  if(!build&&(p.fa||p.fs)&&!(c&&c.npc==n.id)){const fa=famPose(U,m,n,p,t,toW,me);if(fa){U.gp.push([n,...fa]);continue}}
   if(n.kidOf){const k=kids().find(x=>x.id==n.id),kc=c&&c.kind=='kid'&&c.npc==n.id?c:null,H2=(m.userData.H||.62)*(n.sc||1),PI2=Math.PI/2;
    const cvm=!kc&&S.cgVis&&S.cgVis.k==n.id&&S.cgVis.u>S.t&&PP[S.cgVis.sp]&&PP[S.cgVis.sp].parent===SC?PP[S.cgVis.sp]:null;
    if((kPicked(kc)||cvm)&&carryKid(cvm||me,m,'k_hold',n,t)){const q=(cvm||me).position;p.x=kPicked(kc)?S.pos.x:p.x;p.y=kPicked(kc)?S.pos.y:p.y;U.gp.push([n,q.x,q.z,kPicked(kc)?meL:heightAt(q.x+s.c/2-.5,q.z+s.r/2-.5+lvOf((ui.gp[S.cgVis.sp]||S.pos).y)*UP)]);continue}
@@ -8074,7 +8075,7 @@ function updHome(t){const U=SC.userData,s=sz(),na=nightA(hour())/.45,c=S.cur,doi
   const pair0=c&&(c.kind=='social'||c.kind=='kid')&&c.npc==n.id&&c.phase=='do';if(pair0&&lvOf(p.y)!=lvOf(S.pos.y)){const q=freeNear(ptile());p.x=q.x;p.y=q.y;p.path=[]}const XZ=homeXZ(p.x,p.y),[x,z]=pair0?XZ:glide(m,XZ[0],0,XZ[1],t,9);const pair=c&&(c.kind=='social'||c.kind=='kid')&&c.npc==n.id&&c.phase=='do'&&!c.a.dine&&!c.a.intimate&&!c.a.fast;const hold=!pair&&S.cgVis&&S.cgVis.sp==n.id&&S.cgVis.u>S.t;pose(m,{tod:n.st=='toddler',gs:HGS[S.speed]||1,mood:r2&&r2.f>=60?.6:0,walk:!pair&&p.path&&p.path.length>0,dir:p.dir,t,happy:!r2||r2.f>=0,talk:pair,npc:1,tone:pair?toneOf(c):null,act:pair?sAct(c,1):hold?'k_hold':null,look:hold?null:pair||(lvOf(p.y)==lvOf(S.pos.y)&&Math.hypot(me.position.x-m.position.x,me.position.z-m.position.z)<3&&hsh(Math.floor(t/3+i0),i0)>.45)?headOf(me):null});
   if(pair0&&!pair)m.position.set(x,0,z);if(pair){m.position.set(x,0,z);const[nx,nz]=socialPair(me,m,px,pz,c);U.gp.push([n,nx,nz]);continue}U.gp.push([n,x,z])}
  {const zS=s.r/2+4+1.55,L=60;sw.forEach((n,i)=>{const m=P(n.id,n.look);if(m.parent!==SC)SC.add(m);const v=1.05+(i%3)*.14,fw=i%2==0,ph=((t*v+i*17.3)%L+L)%L,x=fw?-L/2+ph:L/2-ph,z=zS+(fw?-.4:.4);m.position.set(x,.13,z);pose(m,{walk:true,dir:fw?'right':'left',t,happy:true,act:i%4==2?'phone':null});U.gp.push([n,x,z,0])})}
- lvLift(U,me,meL,rf);
+ famThings(U,t);lvLift(U,me,meL,rf);
  const ty=build&&(build.held?build.held.type:build.sel);if(U.gt!==ty){if(U.ghost)SC.remove(U.ghost);U.ghost=null;U.gt=ty;if(ty){const gh=makeItem(ty,build.held);gh.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.6;m.castShadow=false;m.raycast=()=>{}}});const d=CAT[ty],pl=new THREE.Mesh(new THREE.PlaneGeometry(d.w,d.h),new THREE.MeshBasicMaterial({color:'#3cc86e',transparent:true,opacity:.35}));pl.rotation.x=-Math.PI/2;pl.position.set(d.w/2,.03,d.h/2);pl.raycast=()=>{};gh.add(pl);const gp=grp();gh.position.set(-d.w/2,0,-d.h/2);gp.add(gh);gp.userData.pl=pl;U.ghost=gp;SC.add(gp)}}
  if(U.ghost){if(ui.hover){const rr2=build.held?build.held.r||0:build.rot,f=fp(ty,rr2);U.ghost.visible=true;U.ghost.position.set(ui.hover.x+f.w/2-s.c/2,baseY(lvOf(ui.hover.y)),ly(ui.hover.y)+f.h/2-s.r/2);U.ghost.rotation.y=-rr2*Math.PI/2;U.ghost.userData.pl.material.color.set(canPlace(ty,ui.hover.x,ui.hover.y,build.held&&build.held.uid,rr2)?'#3cc86e':'#e63c32')}else U.ghost.visible=false}}
 
@@ -8108,16 +8109,17 @@ function updVenue(t){const V=VEN[S.loc];if(!V)return;const U=SC.userData,ps=peop
  if(!ui.vg||ui.vg.loc!=loc||t-ui.vg.t>20||t<ui.vg.t)ui.vg={loc,ag:{},t0:t};const VGs=ui.vg,A=VGs.ag;VGs.t=t;const gs=[0,1,1.7,2.4][S.speed]||0,dt=wdt*(gs?1:0);
  for(const id in A)if(id!='me'&&!ids.has(id))delete A[id];
  const me=A.me||(A.me={x:home[0],z:home[1],y:0,yaw:0,v:1.35,md:'at',k:1,mood:0});me.mood=mood()/70;
- const on=c0&&c0.phase=='do',tg=on&&c0.kind=='tog'?c0:null,TA=tg&&tg.a.tog,va=on&&c0.kind=='venue'?c0.a.id:'',soc=on&&c0.kind=='social'&&!c0.a.fast?c0:null,run=va=='jog',go=run||va=='walk'||TA=='walk',swim=va=='swim',lie=on&&c0.a.lie;
+ const on=c0&&c0.phase=='do',tg=on&&(c0.kind=='tog'||c0.kind=='fam')?c0:null,TA=tg&&tg.a.tog,va=on&&c0.kind=='venue'?c0.a.id:'',soc=on&&c0.kind=='social'&&!c0.a.fast?c0:null,run=va=='jog',go=run||va=='walk'||TA=='walk',swim=va=='swim',lie=on&&c0.a.lie;
  // the player: a seat or spot for the action, a loop for walks and runs, otherwise stays where they are
- const wet=swim||TA=='splash',want=go?'lp':va&&vs.me&&vs.me[va]!=null?vs.me[va]:va||tg?'home':soc?'up':'';if(want!==VGs.want){VGs.want=want;
+ const wet=swim||TA=='splash',want=go?'lp':tg&&tg.a.spot!=null?tg.a.spot:va&&vs.me&&vs.me[va]!=null?vs.me[va]:va||tg?'home':soc?'up':'';if(want!==VGs.want){VGs.want=want;
   if(want=='lp'){const k=vs.lp?run?0:1:null;if(k!=null)vLeave(loc,A,me,k,t)}
   else if(typeof want=='number'){const s=vSpots(loc)[want];if(me.sp!=s||me.md=='out')vLeave(loc,A,me,s,t)}
-  else if(want=='home'||(want=='up'&&(me.sp&&(me.sp.h!=null||me.sp.y)))||me.lp!=null)vLeave(loc,A,me,{to:want=='home'?home:me.sp?me.sp.ap||vAp(loc,me.sp):[me.x,me.z]},t)}
+  else if(want=='home'||(want=='up'&&(me.sp&&(me.sp.h!=null||me.sp.y)))||me.lp!=null)vLeave(loc,A,me,{to:want=='home'?famSpot(home):me.sp?me.sp.ap||vAp(loc,me.sp):[me.x,me.z]},t)}
  if(me.lp!=null)me.end=9;vStep(loc,A,me,dt,gs);
  let[mx,mz]=[me.x,me.z],my=me.y||0;if(wet&&me.md=='at'){mz=swim?-3.4:-2.1;my=swim?-.6*(me0.userData.H||1.75)+seaH(mx,mz,t):-.3}
  let pairN=null,wait=null;ps.forEach((n,i)=>{const m=P(n.id,n.look),k0=hsh(i*3.7+n.id.length,n.id.charCodeAt(0));if(m.parent!==SC)SC.add(m);let a=A[n.id];
-  if(!a){a=A[n.id]={x:0,z:0,y:0,yaw:0,v:1.12+k0*.3,k:1,mood:k0>.72?.7:0,up:m.userData.mk=='stroll',full:!!m.userData.K&&m.userData.K.hold=='LR'};if(t-VGs.t0<4){vStart(loc,A,a,vChoose(loc,A,a),t,1);}else{[a.x,a.z]=vgXZ(vgGrid(loc),vgFree(vgGrid(loc),vgGrid(loc).B,(k0>.5?1:-1)*(IND[loc]?.5:9),IND[loc]?4.5:3));vStart(loc,A,a,vChoose(loc,A,a),t,0)}}
+  if(!a){a=A[n.id]={x:0,z:0,y:0,yaw:0,v:1.12+k0*.3,k:1,mood:k0>.72?.7:0,up:m.userData.mk=='stroll',full:!!m.userData.K&&m.userData.K.hold=='LR'};if(famTrip(n.id)){const G=vgGrid(loc),q=vgXZ(G,vgFree(G,G.B,mx+(i%2?-.8:.8),mz+.5+(i%3)*.35));a.x=q[0];a.z=q[1];a.until=t+vRnd(2,6);a.sp=null;a.mood=.7}else if(t-VGs.t0<4){vStart(loc,A,a,vChoose(loc,A,a),t,1);}else{[a.x,a.z]=vgXZ(vgGrid(loc),vgFree(vgGrid(loc),vgGrid(loc).B,(k0>.5?1:-1)*(IND[loc]?.5:9),IND[loc]?4.5:3));vStart(loc,A,a,vChoose(loc,A,a),t,0)}}
+  if(!(soc&&soc.npc==n.id)){const q=famVenue({n,m,a,A,loc,me,me0,mx,mz,t,dt,gs,U});if(q){U.np.push([n,q[0],q[1]]);return}}
   const pr=soc&&soc.npc==n.id,tm=tg&&tg.npc==n.id;
   if(pr||tm){const d=Math.hypot(a.x-mx,a.z-mz),near=TA=='walk'&&go?me.md=='loop'&&d<1.6:d<1.35&&me.md=='at';
    if(!a.cm){a.cm=1;a.near=0;a.fast=1.45;vLeave(loc,A,a,{to:vBeside(loc,me,a)},t)}
@@ -8134,8 +8136,8 @@ function updVenue(t){const V=VEN[S.loc];if(!V)return;const U=SC.userData,ps=peop
   const[x,z]=vPose(A,m,a,t,dt,gs,{npc:1,look2:hsh(Math.floor(t/3.3+i),i)>.74&&Math.hypot(a.x-mx,a.z-mz)<4?headOf(me0):null});U.np.push([n,x,z])});
  if(pairN&&me.lp==null){const ry=me0.rotation.y;pose(me0,{t,act:sAct(c0),tone:toneOf(c0),look:headOf(pairN),mood:me.mood});faceTo(me0,mx,mz,pairN.position.x,pairN.position.z);glide(me0,mx,my,mz,t,14);me.yaw=me0.rotation.y}
  else if((lie||swim||TA=='splash')&&me.md=='at'){pose(me0,{lie,t,float:swim,dir:swim?'right':'down',act:sAct(c0)});if(lie){me0.position.set(mx,.1,mz);me0.userData.gt=null}else glide(me0,mx,my,mz,t,6);me.yaw=me0.rotation.y}
- else{const w=wait&&me.md=='at'?Math.atan2(wait.position.x-mx,wait.position.z-mz):null,s=VSIT(me);vPose(A,me0,me,t,dt,gs,{act:sAct(c0),ry:w!=null&&!s?w:me.md=='at'&&!me.sp?(typeof want=='number'||want=='home'?0:me.yaw):null,look:wait?headOf(wait):null});me0.userData.gt=null}
- U.me=[mx,my>0&&my<1?my:0,mz,lie]}
+ else{const fq=famLook();const w=wait&&me.md=='at'?Math.atan2(wait.position.x-mx,wait.position.z-mz):null,s=VSIT(me);vPose(A,me0,me,t,dt,gs,{act:sAct(c0),ry:w!=null&&!s?w:me.md=='at'&&!me.sp?(typeof want=='number'||want=='home'?0:me.yaw):null,look:wait?headOf(wait):fq?headOf(fq):null});me0.userData.gt=null}
+ famVend(U,me0,me,t,mx,mz);U.me=[mx,my>0&&my<1?my:0,mz,lie]}
 
 // ---------- town map ----------
 const MAPC={home:['#f7c6b8','#c4643b'],cafe:['#fff3e0','#ff6a45'],library:['#e9dcc4','#6b3e22'],market:['#fde4b8','#f2b632'],gym:['#d7dde2','#127a7a'],bar:['#6b4a35','#d4a24c'],club:['#2a1640','#ff3fa4']};
@@ -8476,7 +8478,7 @@ const headOf=m=>[m.position.x,m.position.y+(m.userData.H||1.75)*(m.scale.y||1)*.
 // which activity pose belongs to an action; npc = the other person in it
 const OBJA={sandwich:'cook',cook:'cook',feast:'cook',snack:'eat',meal:'eat',chat:'type',code:'type',free:'type',game:'type',jobs:'type',readc:'read',readl:'read',speech:'talk',guitar:'guitar',paint:'paint',wash:'wash',water:'water',smell:'smell',shower:'scrub',shower2:'scrub',gshower:'scrub',call:'phone',pizza:'eat',
  coffee:'drink',cake:'eat',laptop:'read',busk:'guitar',picnic:'floor',castle:'squat',swim:'swim',novel:'read',study:'read',talkbook:'read',help:'browse',shop:'browse',street:'eat',cocktail:'drink',livemusic:'clap',pubfood:'eat',sing:'sing',dance:'dance',shot:'drink',vip:'drink',dj:'dj',lift:'lift',yoga:'yoga'};
-function sAct(c,npc){if(!c||c.phase!='do'||c.a.lie)return null;if(c.kind=='kid'){const i=c.a.id;return i=='hw'?'read':i=='feed'?'eat':'talk'}
+function sAct(c,npc){if(!c||c.phase!='do'||c.a.lie)return null;if(c.kind=='fam')return c.a.act||null;if(c.kind=='kid'){const i=c.a.id;return i=='hw'?'read':i=='feed'?'eat':'talk'}
  if(c.kind=='tog'){const A=c.a.tog;return A=='walk'?null:c.a.id=='tpicnic'?'floor':c.a.id=='tread'?'read':c.a.id=='tgym'?'yoga':A}
  if(c.kind=='social'&&!c.a.dine&&!c.a.intimate){const i=c.a.iid;if(c.a.ok&&(i=='hug'||i=='kiss'))return i;if(i=='greet'&&c.el<4)return'wave';if(i=='gift'&&!npc)return'give';if(i=='joke'&&npc&&c.a.ok)return'laugh';return'talk'}
  return c.kind=='social'?null:OBJA[c.a.id]||null}
@@ -9614,7 +9616,7 @@ const VSIT=a=>{const s=a.md=='out'?a.os:a.sp;return s&&s.h!=null&&(a.md=='at'||(
 function vPose(A,m,a,t,dt,gs,o={}){const u=m.userData,sit=VSIT(a),mv=a.md=='go'||a.md=='loop'||((a.md=='in'||a.md=='out')&&!sit);let act=a.md=='at'?(o.act!==undefined?o.act:a.act):null,x=a.x,z=a.z,y=a.y||0,sun=0;const s=a.md=='out'?a.os:a.sp;
  if(mv&&(a.md=='go'||a.md=='loop')&&a.dx!=null){const f=vSide(A,a,a.dx,a.dz,dt);x-=a.dz*f;z+=a.dx*f}
  let r=s&&!mv?s.ry:null,mate=null;if(act=='talk'&&s&&s.g&&!o.look){mate=Object.values(A).find(b=>b!=a&&b.md=='at'&&b.sp&&b.sp.g==s.g);if(!mate)act=s.h!=null?null:'phone'}
- if(act=='sun'){act=null;sun=1}if(act&&o.npc!=null&&u.K&&u.K.hold=='LR'&&!/^(talk|sway|tread)$/.test(act))act=null;if(sit){const e=sstep(.45,.95,a.md=='at'?1:a.k);y+=(sit.h-(u.hipY||.92))*e}
+ if(act=='sun'){act=null;sun=1}if(act&&o.npc!=null&&u.K&&u.K.hold=='LR'&&!/^(talk|sway|tread)$/.test(act))act=null;if(sit){const e=sstep(.45,.95,a.md=='at'?1:a.k);y+=(sit.h-(u.hipY||.92)*m.scale.y)*e}
  const tread=act=='tread'&&a.md=='at';if(tread)act=null;
  if(sun)y=.4-(u.hipY||.92)*1;m.position.set(x,y,z);
  pose(m,{t,gs,npc:mate?(s.i>mate.sp.i?1:0):o.npc,mood:a.mood,tone:o.tone,act,walk:tread||(mv&&dt>0&&(a.md=='go'||a.md=='loop')),v:tread?2.7:0,sit:!!sit||!!sun,bath:!!sun,rec:!!sun,sh:sit?(sit.h>.6?.46:sit.h):0,look:o.look||(mate&&mate.m?headOf(mate.m):o.look2||null)});
@@ -9716,7 +9718,7 @@ function dress(g,ft){const u=g.userData,k=u.mk;if(!k||k=='cu')return;const on=ft
 function wearRec(id,make){if(!S)return null;if(!S.wear){if(!make)return null;S.wear={}}if(!S.wear[id]&&make)S.wear[id]={cur:'day',auto:1,sets:{sport:wfit('ทีมสีน้ำเงิน'),sleep:wfit(id=='me'?'ชุดนอนริ้วฟ้า':'ชุดนอนจุดชมพู')}};return S.wear[id]||null}
 const WSPORT={run:1,bike:1,row:1,bench:1,curl:1,hsquat:1,box:1,hyoga:1,situp:1,pushup:1,jog:1,lift:1,yoga:1,tgym:1};
 function wearCtx(id){if(id=='me'){const c=S.cur;if(c&&c.phase=='do'&&c.a){if(c.a.sleep)return'sleep';if(WSPORT[c.a.id])return'sport'}return S.loc=='gym'?'sport':S.loc=='work'?'work':S.loc=='bar'||S.loc=='club'?'party':''}
- const kd=(S.kids||[]).find(x=>x.id==id);if(kd)return kidSleeping(kd)?'sleep':'';const r=S.rel[id];if(r&&r.st=='spouse'){if(S.loc=='home'){const s=spouseInBed();return s&&(s.id||s)==id||(s&&s.n&&s.n.id==id)?'sleep':''}return S.loc=='gym'?'sport':S.loc=='bar'||S.loc=='club'?'party':''}return''}
+ const kd=(S.kids||[]).find(x=>x.id==id);if(kd)return kidSleeping(kd)?'sleep':S.loc=='gym'&&famTrip(id)||famSport(id)?'sport':'';const r=S.rel[id];if(r&&r.st=='spouse'){if(S.loc=='home'){const s=spouseInBed();return s&&(s.id||s)==id||(s&&s.n&&s.n.id==id)?'sleep':famSport(id)?'sport':''}return S.loc=='gym'?'sport':S.loc=='bar'||S.loc=='club'?'party':''}return''}
 function wearNow(id){const w=wearRec(id);if(!w)return null;if(w.auto!==0){const c=wearCtx(id);if(c&&w.sets[c])return w.sets[c]}return w.sets[w.cur]||null}
 // the simple figure (3D scans turned off) only has a shirt and trousers to colour
 function wearLook(id,lk){const f=wearNow(id);if(!f||!(f.t||f.o||f.b))return lk;const o={...lk};if(f.o||f.t)o.shirt=(f.t||f.o)[0];if(f.b)o.pants=f.b[0];return o}
@@ -10063,8 +10065,8 @@ function kids(){return S.kids||(S.kids=[])}
 function kstage(k){const a=(S.t-k.born)/1440;let s=KSTG[0];for(const x of KSTG)if(a>=x[2])s=x;return s}
 function kidLook(k){const st=kstage(k)[0];if(st=='baby'||st=='toddler')return{model:'baby2',skin:'#f1c7a1',hair:'#5a3a22',hs:0,shirt:'#ffffff',pants:'#ffffff'};if(st=='child')return{model:'child',skin:'#e8b892',hair:'#5a3a22',hs:0,shirt:'#ef476f',pants:'#3d5a80'};return{model:k.am,skin:'#e8b892',hair:'#5a3a22',hs:1,shirt:'#5b8c5a',pants:'#2d3a4a'}}
 function kidScale(k){const st=kstage(k)[0];return st=='toddler'?1.35:st=='teen'?.92:1}
-function kidAsNpc(k){const st=kstage(k);return{id:k.id,n:k.n,kidOf:1,baby:st[0]=='baby',kid:st[0]!='adult',st:st[0],look:kidLook(k),sc:kidScale(k),tr:['playful'],pt:'',rom:0,sch:[],talk:['...']}}
-function kidsHome(){if(S.loc!='home')return[];return kids().map(kidAsNpc)}
+function kidAsNpc(k){const st=kstage(k);return{id:k.id,n:k.n,kidOf:1,baby:st[0]=='baby',kid:st[0]!='adult',st:st[0],look:kidLook(k),sc:st[0]=='toddler'&&PP[k.id]&&!PP[k.id].userData.mk?.47:kidScale(k),tr:['playful'],pt:'',rom:0,sch:[],talk:['...']}}
+function kidsHome(){if(S.loc!='home')return[];return kids().filter(k=>!kAway(k)).map(kidAsNpc)}
 function pregLabel(){const p=S.preg;if(!p)return'';const d=Math.min(3,Math.floor((S.t-p.t0)/1440)+1);return(p.who=='me'?'คุณ':NPCS.find(n=>n.id==p.who)?.n||'')+'กำลังตั้งครรภ์ · ไตรมาส '+d+'/3'}
 function tryBaby(npc){if(S.preg)return;const sp=NPCS.find(n=>n.id==npc);if(!sp)return;const gm=MODELS[S.look.model]?.g,gp=NPC_G[npc];
  if(gm&&gp&&gm==gp){toast('อยากมีลูกด้วยกัน ลองรับเลี้ยงบุตรบุญธรรมผ่านโทรศัพท์ได้นะ');return}
@@ -10094,9 +10096,9 @@ function kidAct(id,aid){const k=kids().find(x=>x.id==id);if(!k)return;const st=k
 // free tiles beside the pillow end of a bed, where the parent can reach the child
 function bedside(it){const d=CAT[it.type],f=fp(it.type,it.r),a=-(it.r||0)*Math.PI/2,lz=(it.type=='crib'?.86:.75)-d.h/2,x=it.x+f.w/2+lz*Math.sin(a)-.5,y=it.y+f.h/2+lz*Math.cos(a)-.5,L=[...itemGoals(it)].map(k=>[k,Math.hypot(k.split(',')[0]-x,k.split(',')[1]-y)]),m=Math.min(...L.map(q=>q[1]));return new Set(L.filter(q=>q[1]<m+.15).map(q=>q[0]))}
 function kidInBed(uid,c){return kids().some(k=>(kidSleeping(k)&&k.bedU==uid)||(c&&c.kind=='kid'&&c.npc==k.id&&c.phase=='do'&&c.a.go=='bed'&&c.uid==uid))}
-function popKid(id){const k=kids().find(x=>x.id==id);if(!k)return;const st=kstage(k);const items=(KACT[st[0]]||[]).map(a=>({l:a[1],sub:a[2]+' นาที',f:()=>kidAct(id,a[0])}));if(grown(k)&&S.loc=='home')items.push({l:kidBed(k)?'🛏️ ห้องของ'+k.n:'🛏️ จัดห้องนอนให้ลูก',f:()=>kRoomModal(id)});showPop(k.n+' · '+st[1],items)}
+function popKid(id){const k=kids().find(x=>x.id==id);if(!k)return;const st=kstage(k);const items=(KACT[st[0]]||[]).map(a=>({l:a[1],sub:a[2]+' นาที',f:()=>kidAct(id,a[0])}));items.unshift(...famMenu(id));if(grown(k)&&S.loc=='home')items.push({l:kidBed(k)?'🛏️ ห้องของ'+k.n:'🛏️ จัดห้องนอนให้ลูก',f:()=>kRoomModal(id)});showPop(k.n+' · '+st[1],items)}
 function kidCard(k){const st=kstage(k),age=Math.floor((S.t-k.born)/1440),bar=(l,v)=>`<div style="display:flex;gap:6px;align-items:center"><small style="width:70px">${l}</small><div style="flex:1;height:6px;background:#e5ded2;border-radius:3px"><div style="width:${v}%;height:6px;border-radius:3px;background:${v<25?'#d64545':v<50?'#e0a030':'#2f9e60'}"></div></div></div>`;
- return`<div class="card"><b>${esc(k.n)}</b> <span class="tag">${st[1]} · อายุ ${age} วัน</span>${st[0]!='adult'?bar('อิ่ม',k.nd.h)+bar('สนุก',k.nd.f)+bar('สะอาด',k.nd.c):''}${bar('ผูกพัน',k.l)}${['child','teen'].includes(st[0])?bar('ผลการเรียน',k.gr):''}${kRoomLine(k)}</div>`}
+ return`<div class="card"><b>${esc(k.n)}</b> <span class="tag">${st[1]} · อายุ ${age} วัน</span>${st[0]!='adult'?bar('อิ่ม',k.nd.h)+bar('สนุก',k.nd.f)+bar('สะอาด',k.nd.c):''}${bar('ผูกพัน',k.l)}${['child','teen'].includes(st[0])?bar('ผลการเรียน',k.gr):''}${famNow(k.id)?'<div class="mut">ตอนนี้: '+esc(famNow(k.id))+'</div>':''}${kRoomLine(k)}${kJobLine(k)}</div>`}
 const KID_ACT={kname:()=>{$('#kname').value=pick(KNAMES[ui.newk.g])},kborn:()=>{const n=($('#kname').value.trim()||pick(KNAMES[ui.newk.g])).slice(0,14);closeModal();addKid(n,ui.newk.g,ui.newk.npc)},
  adopt:()=>{if(S.money<5000)return toast('ต้องใช้เงิน 5,000 ฿','bad');if(!NPCS.some(n=>S.rel[n.id]?.st=='spouse'))return toast('ต้องแต่งงานก่อนจึงจะรับเลี้ยงได้','bad');S.money-=5000;closeModal();const g=Math.random()<.5?'f':'m';ui.newk={g,npc:null};openModal(`<h2>💛 รับเลี้ยงบุตรบุญธรรม</h2><p>ได้ลูก${g=='f'?'สาว':'ชาย'}ตัวน้อยมาอยู่ด้วยกัน ตั้งชื่อให้หน่อย</p><div style="display:flex;gap:8px"><input id="kname" maxlength="14" value="${pick(KNAMES[g])}" style="flex:1"><button data-a="kname">สุ่มชื่อ</button></div><div class="btns"><button class="pri" data-a="kborn">ต้อนรับสมาชิกใหม่</button></div>`)}};
 // ---- spouse babysits while the player is away or busy ----
@@ -10105,8 +10107,8 @@ function needSit(){return kids().some(k=>['baby','toddler','child'].includes(kst
 function sitDuty(n){const r=S.rel[n.id],h=hour();return!!(r&&r.st=='spouse'&&S.care!==false&&S.loc!='home'&&h>=7&&h<22&&needSit())}
 const CGA={h:{baby:'ป้อนนม',toddler:'ป้อนข้าว',child:'ทำอาหารให้',teen:'ทำกับข้าวให้'},f:{baby:'อุ้มกล่อม',toddler:'เล่นต่อบล็อกกับ',child:'เล่นกับ',teen:'คุยเล่นกับ'},c:{baby:'อาบน้ำให้',toddler:'อาบน้ำให้',child:'พาอาบน้ำ',teen:'เตือนให้อาบน้ำ'}};
 function careTick(){const sp=spouseNpc();if(!sp||S.care===false||where(sp)!='home')return;const away=S.loc!='home',busy=!away&&S.cur&&S.cur.kind!='kid';
- const hr=hour();if(hr>=20||hr<6)for(const k of kids()){const st=kstage(k)[0];if(!['baby','toddler','child'].includes(st)||kidSleeping(k)||kidBed(k)||(S.cur&&S.cur.npc==k.id))continue;if(!away&&!busy&&hr<21)continue;const b=kidSpot(k,'bed');k.sl=S.t+(hr>=20?(31-hr)*60:(7-hr)*60);k.bedU=b?b.uid:null;const txt='พา'+k.n+'เข้านอน';if(away){const sm=S.cgSum||(S.cgSum={});sm[txt]=(sm[txt]||0)+1}else ui.bub={id:sp.id,txt:'เดี๋ยวพา'+k.n+'เข้านอนเองนะ',u:performance.now()+3500};return}
- if(S.cgT&&S.t-S.cgT<30)return;let best=null,bn=null,bv=999;for(const k of kids()){const st=kstage(k)[0];if(st=='adult'||(S.cur&&S.cur.npc==k.id))continue;for(const n of['h','f','c']){const v=k.nd[n];if(v<bv){bv=v;best=k;bn=n}}}
+ const hr=hour();if(hr>=20||hr<6)for(const k of kids()){const st=kstage(k)[0];if(!['baby','toddler','child'].includes(st)||kidSleeping(k)||kidBed(k)||famBusy(k.id))continue;if(!away&&!busy&&hr<21)continue;const b=kidSpot(k,'bed');k.sl=S.t+(hr>=20?(31-hr)*60:(7-hr)*60);k.bedU=b?b.uid:null;const txt='พา'+k.n+'เข้านอน';if(away){const sm=S.cgSum||(S.cgSum={});sm[txt]=(sm[txt]||0)+1}else ui.bub={id:sp.id,txt:'เดี๋ยวพา'+k.n+'เข้านอนเองนะ',u:performance.now()+3500};return}
+ if(S.cgT&&S.t-S.cgT<30)return;let best=null,bn=null,bv=999;for(const k of kids()){const st=kstage(k)[0];if(st=='adult'||famBusy(k.id))continue;for(const n of['h','f','c']){const v=k.nd[n];if(v<bv){bv=v;best=k;bn=n}}}
  if(!best||bv>=(away||busy?60:25))return;const st=kstage(best)[0];best.nd[bn]=clamp(best.nd[bn]+(bn=='c'?45:40),0,100);if(bn=='f')best.nd.h=clamp(best.nd.h-3,0,100);best.l=clamp(best.l+1,0,100);S.cgT=S.t;
  const txt=CGA[bn][st]+best.n;if(away){const sm=S.cgSum||(S.cgSum={});sm[txt]=(sm[txt]||0)+1}else{ui.bub={id:sp.id,txt:txt.replace(best.n,best.n+'เองนะ'),u:performance.now()+3500};if(['baby','toddler'].includes(st)&&bn!='c'&&!kidSleeping(best))S.cgVis={k:best.id,sp:sp.id,u:S.t+25}}const r=S.rel[sp.id];if(r)r.r=clamp(r.r+.3,0,100)}
 function careReport(){if(S.loc!='home'||!S.cgSum)return;const sp=spouseNpc(),it=Object.entries(S.cgSum);S.cgSum=null;if(!sp||!it.length)return;const s=it.map(([t,c])=>t+(c>1?' '+c+' ครั้ง':'')).join(', ');toast(sp.n+'ดูแลลูกตอนคุณไม่อยู่: '+s,'good');log(sp.n+'ช่วยเลี้ยงลูก: '+s);addMl('มีคนช่วยเลี้ยงลูก',8,240)}
@@ -10249,14 +10251,14 @@ function kidsRoomTick(){if(S.t%10)return;const G=grownKids();if(!G.length)return
  if(!build)for(const it of S.house.items)if(it.type=='kbed'&&!it.own){const k=G.find(q=>!kidBed(q)&&q.rh!=2);if(k){it.own=k.id;k.rh=1;toast(k.n+'ได้เตียงของตัวเองแล้ว','good')}}
  for(const k of G){const b=kidBed(k);if(kidSleeping(k)&&k.bedU&&!S.house.items.some(i=>i.uid==k.bedU))k.sl=0;
   if(!b){if(!k.rh&&S.loc=='home'&&mode=='play'&&!ui.modal&&!build&&!S.designing&&!S.cur&&hour()>=8&&hour()<20){k.rh=1;openModal(`<h2>🛏️ ${esc(k.n)}โตแล้ว</h2><p>${esc(k.n)}โตพอที่จะมีห้องนอนของตัวเอง ในห้องจะมีเตียง โต๊ะทำการบ้าน และมุมพักผ่อน ลูกจะเข้านอนเอง ทำการบ้าน และใช้เวลาในห้อง</p><div class="btns"><button class="pri" data-a="kroom" data-v="${k.id}">จัดห้องให้ลูก</button><button data-a="close">ไว้ทีหลัง</button></div><p class="mut">จัดทีหลังได้โดยแตะที่ตัวลูก หรือกดในแถบ "ผู้คน"</p>`);return}continue}
-  const p=ui.gp[k.id],n=kNightOf(k),busy=S.cur&&S.cur.npc==k.id;
+  const p=ui.gp[k.id],n=kNightOf(k),busy=famBusy(k.id);
   if(n&&!kidSleeping(k)&&!busy&&!bedInUse(b,k)&&(S.loc!='home'||(S.cur&&S.cur.phase=='do'&&S.cur.a.fast)||(n.late>=90&&!(p&&p.go))))kidSleep(k,b,n);
   if(p&&p.ka&&S.loc=='home'){if(p.ka.k=='desk'){k.gr=clamp(k.gr+.5,0,100);k.nd.f=clamp(k.nd.f-.4,0,100)}else k.nd.f=clamp(k.nd.f+2.4,0,100)}}}
 function kidsRoomDay(){for(const k of grownKids()){const r=kidRoom(k);if(!r||!r.own)continue;k.l=clamp(k.l+1.5,0,100);if(kstage(k)[0]!='adult'&&S.house.items.some(i=>i.type=='kdesk'&&r.T.has(i.x+','+i.y)))k.gr=clamp(k.gr+1.5,0,100);addMl('ลูกมีห้องของตัวเอง',4,1440)}}
 // things to do: furniture in the child's own room, else the children's furniture anywhere in the house
 const KDO={kdesk:'desk',pc:0,ktoy:'toy',kbean:'bean'};
 function kFrontTile(it){const f=fp(it.type,it.r),[fx,fy]=KFRONT[it.r||0];return{x:it.x+(fx>0?f.w:fx),y:it.y+(fy>0?f.h:fy)}}
-function kChoose(k,me){const r=kidRoom(k),st=kstage(k)[0],o=occ(),h=hour(),used=new Set(Object.values(ui.gp).flatMap(p=>[p.ka&&p.ka.uid,p.go&&p.go.uid]).concat(S.cur?[S.cur.uid,S.cur.seat]:[]));
+function kChoose(k,me){const r=kidRoom(k),st=kstage(k)[0],o=occ(),h=hour(),used=new Set(Object.values(ui.gp).flatMap(p=>[p.ka&&p.ka.uid,p.go&&p.go.uid,p.fa&&p.fa.uid,p.fg&&p.fg.uid]).concat(S.cur?[S.cur.uid,S.cur.seat]:[]));
  const L=S.house.items.filter(i=>KDO[i.type]&&!used.has(i.uid)&&(!(r&&r.own)||r.T.has(i.x+','+i.y))&&!(i.type=='ktoy'&&st!='child')).filter(i=>{const f=kFrontTile(i);return inH(f.x,f.y)&&!o[f.x+','+f.y]});if(!L.length)return null;
  const w=i=>i.type=='kdesk'?(st=='adult'?.5:h>=16&&h<20?2.2:1):1;let q=Math.random()*L.reduce((a,i)=>a+w(i),0);for(const i of L)if((q-=w(i))<=0)return i;return L[0]}
 // called every frame for each guest; true = the child is busy (asleep or using something) and must not wander
@@ -10273,6 +10275,240 @@ function kidLife(n,p,now){if(!n.kidOf||n.baby||n.st=='toddler')return false;cons
 // how a child looks while using a piece of furniture. Returns [x, z, level height]
 function kidPose(m,n,p,t,toW){const it=S.house.items.find(i=>i.uid==p.ka.uid);if(!it)return null;const u=m.userData,sc=n.sc||1,HY=(u.hipY||.92)*sc,k=p.ka.k,ry=-(it.r||0)*Math.PI/2,sit=k!='toy',sh=k=='desk'?.42:.36,[x,z]=toW(it,.5,k=='desk'?.83:k=='bean'?.6:1.2),bk=k!='bean',seg=Math.floor(t/14+(u.seed||0))%3;
  glide(m,x,sit?sh-HY:0,z,t,6);pose(m,{t,npc:1,sit:sit?1:0,rec:k=='bean',relax:k=='bean',sh:sit?sh/sc:0,dir:bk?'up':'down',happy:true,act:k=='desk'?(it.g?'type':'kdraw'):k=='toy'?'k_blocks':n.st=='child'?'read':['read','phone','read'][seg]});m.rotation.order='YXZ';m.rotation.y=(bk?Math.PI:0)+ry;u.yaw=u.ra=m.rotation.y;return[x,z,baseY(lvOf(it.y))]}
+// ================= the family does things together =================
+// 1. The spouse and the children use the furniture by themselves, or when the player asks (FACT, famLife, famPose).
+// 2. Family meals: S.cur = {kind:'fam', a:{fam:'meal', who:[ids]}, uid: table}. Everybody walks to the table and has a seat (tSeat).
+// 3. Outings: S.trip = {who:[ids]} while the player is in town with them; FVA = what they can do together in each place (famVenue).
+// People at home keep in ui.gp[id]: fg = furniture they are walking to, fa = furniture in use, fs = has reached the table.
+const famMates=()=>NPCS.filter(n=>S.rel[n.id]&&(S.rel[n.id].st=='spouse'||S.rel[n.id].st=='partner'));
+const famStage=id=>{const k=kids().find(q=>q.id==id);return k?kstage(k)[0]:'spouse'};
+const famName=id=>(kids().find(q=>q.id==id)||NPCS.find(q=>q.id==id)||{n:''}).n;
+const famNames=L=>{const a=L.map(famName);return a.length>1?a.slice(0,-1).join(' ')+' และ'+a[a.length-1]:a[0]||''};
+const famTrip=id=>!!(S.trip&&S.loc!='home'&&S.trip.who.includes(id));
+const famIn=id=>!!(S.cur&&S.cur.kind=='fam'&&S.cur.a.who.includes(id));
+const famBusy=id=>famIn(id)||famTrip(id)||kids().some(k=>k.id==id&&kOut(k))||!!(S.cur&&S.cur.npc==id);
+const famLet={spouse:'S',adult:'A',teen:'T',child:'C',toddler:'D'};
+
+// ---------- what can be done with the furniture ----------
+// l: label  w: who (S spouse, A grown-up child, T teen, C child, D toddler)  act: pose (a list changes over time)  s: places [x,z] in the item
+// h: seat height  b: 1 = faces the item  need: other furniture that must exist  k: change per 10 minutes {h hunger, f fun, g grades}  p: how often
+const FACT={
+ sofa:[{id:'tv',l:'ดูทีวี',w:'SATCD',act:null,s:[[.55,.5],[1.45,.5]],h:.46,need:'tv',k:{f:4},p:1.5,rec:1},{id:'sofa',l:'นั่งเล่นบนโซฟา',w:'SATC',act:['read','phone','read'],s:[[.55,.5],[1.45,.5]],h:.46,k:{f:2},p:.6}],
+ pc:[{id:'pc',l:'เล่นคอมพิวเตอร์',w:'SATC',act:'type',s:[[1,.95]],h:.48,b:1,k:{f:4},p:1},{id:'pcl',l:'เรียนออนไลน์',w:'ATC',act:'type',s:[[1,.95]],h:.48,b:1,k:{g:.6,f:-.3},p:.5}],
+ shelf:[{id:'book',l:'อ่านหนังสือ',w:'SATC',act:['browse','read','read','read'],s:[[1,1.15]],b:1,k:{g:.5,f:1},p:1}],
+ easel:[{id:'paint',l:'วาดรูป',w:'SATC',act:'paint',s:[[.5,1.3]],b:1,k:{f:3},p:1}],
+ guitar:[{id:'gtr',l:'เล่นกีตาร์',w:'SAT',act:'guitar',s:[[.5,1.3]],k:{f:3},p:.9}],
+ aquarium:[{id:'fish',l:'ดูปลา',w:'SATCD',act:null,s:[[.6,1.3],[1.4,1.3]],b:1,k:{f:3},p:.8}],
+ plant:[{id:'water',l:'รดน้ำต้นไม้',w:'SATC',act:'water',s:[[.5,1.2]],b:1,k:{f:1},p:.45,t:10}],
+ plant2:[{id:'water',l:'รดน้ำต้นไม้',w:'SATC',act:'water',s:[[.5,1.2]],b:1,k:{f:1},p:.45,t:10}],
+ vase:[{id:'smell',l:'จัดดอกไม้',w:'SAC',act:'smell',s:[[.5,1.15]],b:1,k:{f:1},p:.35,t:10}],
+ sink:[{id:'wash',l:'ล้างมือแปรงฟัน',w:'SATC',act:'wash',s:[[1,1.15]],b:1,k:{c:9},p:.4,t:10}],
+ stove:[{id:'cook',l:'ทำกับข้าวให้ทุกคน',w:'SA',act:'cook',s:[[.5,1.2]],b:1,need:'fridge',p:.9,t:40}],
+ table:[{id:'snack',l:'กินของว่างที่โต๊ะ',w:'SATCD',act:'eat',tb:1,h:.46,need:'fridge',k:{h:13},p:.7},{id:'draw',l:'วาดรูประบายสีที่โต๊ะ',w:'C',act:'kdraw',tb:1,h:.46,k:{f:3,g:.2},p:.8}],
+ ktoy:[{id:'toy',l:'เล่นของเล่น',w:'CD',act:'k_blocks',s:[[.5,1.2]],b:1,k:{f:4},p:1.2}],
+ krug:[{id:'rugp',l:'เล่นบล็อกบนพรม',w:'CD',act:'k_blocks',s:[[1,1]],k:{f:4},p:1,fl:1}],rug:[{id:'rugp',l:'เล่นบล็อกบนพรม',w:'CD',act:'k_blocks',s:[[1,1]],k:{f:4},p:.8,fl:1}],rug2:[{id:'rugp',l:'เล่นบล็อกบนพรม',w:'CD',act:'k_blocks',s:[[1,1]],k:{f:4},p:.8,fl:1}],
+ kbean:[{id:'bean',l:'เอนอ่านหนังสือบนบีนแบ็ก',w:'SATC',act:['read','phone','read'],s:[[.5,.6]],h:.36,rec:1,k:{f:3},p:.8}],
+ tread:[{id:'run',l:'วิ่งบนลู่วิ่ง',w:'SAT',run:3,s:[[.5,1.1]],y:.16,b:1,k:{f:1},p:.6}],
+ bike:[{id:'bike',l:'ปั่นจักรยาน',w:'SAT',gym:1,s:[[.5,.6]],k:{f:1},p:.6}],
+ rower:[{id:'row',l:'เล่นเครื่องกรรเชียงบก',w:'SAT',gym:1,s:[[.5,.6]],k:{f:1},p:.5}],
+ bench:[{id:'bench',l:'นอนยกบาร์เบล',w:'SAT',gym:1,s:[[1,.9]],p:.4}],
+ dbrack:[{id:'curl',l:'ยกดัมเบล',w:'SAT',gym:1,s:[[1,1.2]],k:{f:.5},p:.35},{id:'hsquat',l:'สควอตถือดัมเบล',w:'SA',gym:1,s:[[1,1.2]],p:.25}],
+ bag:[{id:'box',l:'ชกกระสอบทราย',w:'SAT',gym:1,s:[[.5,.5]],k:{f:2},p:.5}],
+ ymat:[{id:'hyoga',l:'เล่นโยคะ',w:'SATC',gym:1,s:[[.5,1]],k:{f:2},p:.6},{id:'situp',l:'ซิตอัพ',w:'SATC',gym:1,s:[[.5,1]],p:.3},{id:'pushup',l:'วิดพื้น',w:'SAT',gym:1,s:[[.5,1]],p:.3}]};
+const famDef=(type,id)=>(FACT[type]||[]).find(a=>a.id==id);
+// everybody using or heading for an item: [place, person]
+function famOn(uid,but){const L=[];for(const id in ui.gp){const p=ui.gp[id];if(id==but)continue;for(const q of[p.fa,p.fg])if(q&&q.uid==uid)L.push([q.s,id,q]);if((p.ka&&p.ka.uid==uid)||(p.go&&p.go.uid==uid))L.push([0,id,null])}return L}
+const famSport=id=>{const p=S.loc=='home'&&ui.gp&&ui.gp[id];return!!(p&&p.fa&&WSPORT[p.fa.id])};
+const famPlays=uid=>Object.values(ui.gp).some(p=>p.fa&&(p.fa.uid==uid||(p.fa.id=='tv'&&(S.house.items.find(i=>i.uid==uid)||{}).type=='tv'&&lvOf(S.house.items.find(i=>i.uid==uid).y)==lvOf(p.y))));
+const curUses=uid=>!!(S.cur&&S.cur.kind!='goto'&&(S.cur.seat||S.cur.uid)==uid);
+// places of an activity
+const famSeats=(it,a)=>a.tb?TSEAT.slice(1,4).map((q,i)=>[1+q[0],1+q[1],i+1]):a.s.map((q,i)=>[q[0],q[1],i]);
+function famLocal(it,lx,lz){const d=CAT[it.type],f=fp(it.type,it.r),a=-(it.r||0)*Math.PI/2,x=lx-d.w/2,z=lz-d.h/2,c=Math.cos(a),n=Math.sin(a);return{x:it.x+f.w/2+x*c+z*n-.5,y:it.y+f.h/2-x*n+z*c-.5}}
+function famTiles(it,q){const g=famLocal(it,q[0],q[1]);let L=[...itemGoals(it)];if(CAT[it.type].walk){const o=occ(),x=Math.round(g.x),y=Math.round(g.y);L=[[x,y],[x-1,y],[x,y-1],[x-1,y-1]].filter(([a,b])=>inH(a,b)&&!o[a+','+b]).map(e=>e.join())}return L.map(k=>{const[x,y]=k.split(',').map(Number);return[Math.hypot(x-g.x,y-g.y),x,y]}).filter(e=>e[0]<1.9).sort((a,b)=>a[0]-b[0])}
+// path from p to a place of an item: the nearest tile that can be reached, or null
+function famPath(p,it,q){const T=famTiles(it,q),from={x:Math.round(p.x),y:Math.round(p.y)};for(const[d,x,y]of T.slice(0,4)){const r=findPath(from,new Set([x+','+y]));if(r)return r}return null}
+const famCooked=()=>S.fck&&S.t-S.fck<300;
+// everything this person can do now: [item, activity, place]
+function famOptions(id,asked){const c=famLet[famStage(id)],o=[],oc=occ();if(!c)return o;for(const it of S.house.items){const L=FACT[it.type];if(!L||it.type=='stair')continue;
+  for(const a of L){if(!a.w.includes(c)||(a.need&&!hasType(a.need)))continue;if(a.id=='tv'&&!S.house.items.some(i=>i.type=='tv'&&lvOf(i.y)==lvOf(it.y)))continue;if(a.id=='sofa'&&!asked&&hasType('tv')&&Math.random()<.5)continue;if(a.id=='cook'&&!asked&&(famCooked()||!(hour()>=6&&hour()<8||hour()>=11&&hour()<13||hour()>=17&&hour()<20)))continue;
+   const own=it.own&&it.own!=id;if(own)continue;const multi=a.tb||a.s.length>1;if(curUses(it.uid)&&(!multi||S.cur.kind=='fam'||S.cur.a.dine||S.cur.a.sleep))continue;
+   const us=famOn(it.uid,id).map(q=>q[0]);let S2=famSeats(it,a).filter(q=>!us.includes(q[2]));if(curUses(it.uid)&&!a.tb&&us.length)continue;if(!multi&&us.length)S2=[];
+   if(a.fl){const g=famLocal(it,1,1);if([[.5,.5],[-.5,.5],[.5,-.5],[-.5,-.5]].some(([x,y])=>oc[Math.round(g.x+x)+','+Math.round(g.y+y)]))S2=[]}
+   if(S2.length&&famTiles(it,S2[0]).length)o.push([it,a,S2[Math.floor(Math.random()*S2.length)]])}}return o}
+function famSend(id,it,a,q,now,dur){const p=ui.gp[id];if(!p)return false;const r=famPath(p,it,q);if(!r)return false;p.fa=p.ka=p.go=null;p.path=r;p.fg={uid:it.uid,id:a.id,s:q[2],d:dur};p.next=now+9e4;return true}
+function famWeight(id,a){const k=kids().find(q=>q.id==id);let w=a.p;if(k&&a.id=='snack')w*=k.nd.h<60?3.5:.5;if(k&&a.k&&a.k.f>2&&k.nd.f<50)w*=1.6;if(k&&a.id=='wash'&&k.nd.c<50)w*=3;const p=ui.gp[id];if(p&&p.fl==a.id)w*=.25;return w}
+function famStop(id){const p=ui.gp[id];if(p&&(p.fa||p.fg)){if(p.fg)p.path=[];p.fa=p.fg=null;p.next=performance.now()+800}}
+// called every frame for each person at home: 0 = nothing to do with us, 1 = busy, stays there, 2 = walks for us
+function famLife(n,p,now){const id=n.id,mate=!n.kidOf&&S.rel[id]&&S.rel[id].st=='spouse';if(!n.kidOf&&!mate&&!famIn(id))return 0;const k=n.kidOf?kids().find(q=>q.id==id):null;
+ if(famIn(id)){const c=S.cur,it=S.house.items.find(i=>i.uid==c.uid);p.fa=p.fg=p.ka=p.go=null;if(!it)return 0;if(p.fs==c.uid)return 1;const i=c.a.who.indexOf(id)+1;
+  if(p.fr!=c.uid){const q=famPath(p,it,famSeat(it,i));p.fr=c.uid;if(!q||!q.length){p.fs=c.uid;p.path=[];return 1}p.path=q}else if(!p.path.length){p.fs=c.uid;return 1}return 2}
+ p.fs=p.fr=0;if(k&&kGoing(k,p))return 2;if((k&&kidSleeping(k))||(S.cur&&S.cur.npc==id)||(S.cgVis&&S.cgVis.sp==id&&S.cgVis.u>S.t)||(mate&&(spouseInBed()||{}).id==id)){famStop(id);return 0}
+ if(k&&kidBed(k)&&kNightOf(k)){famStop(id);return 0}
+ if(p.fa){const it=S.house.items.find(i=>i.uid==p.fa.uid),a=it&&famDef(it.type,p.fa.id);if(!a||S.t>=p.fa.u||(curUses(it.uid)&&(!(a.tb||a.s.length>1)||S.cur.a.sleep||S.cur.kind=='fam'||S.cur.a.dine||(!a.tb&&famOn(it.uid).length>1&&p.fa.s==0)))){if(a&&S.t>=p.fa.u)famDone(id,a);p.fl=p.fa.id;p.fa=null;p.next=now+rnd(600,2500);return 0}p.path=[];return 1}
+ if(p.path.length)return p.fg?2:0;
+ if(p.fg){const g=p.fg,it=S.house.items.find(i=>i.uid==g.uid),a=it&&famDef(it.type,g.id);p.fg=null;p.next=now+1200;if(a&&famTiles(it,famSeats(it,a).find(q=>q[2]==g.s)||famSeats(it,a)[0]).some(e=>e[1]==Math.round(p.x)&&e[2]==Math.round(p.y))){p.fa={uid:g.uid,id:g.id,s:g.s,t0:S.t,u:S.t+(g.d||a.t||25+Math.round(Math.random()*45))};return 1}return 0}
+ if(now<p.next||S.speed==0||p.go||p.ka)return 0;const h=hour();if(h>=23||h<6)return 0;
+ if(Math.random()<(mate?.6:k&&kidBed(k)?.28:.6)){const L=famOptions(id);let q=Math.random()*L.reduce((s,e)=>s+famWeight(id,e[1]),0);for(const e of L)if((q-=famWeight(id,e[1]))<=0){if(famSend(id,e[0],e[1],e[2],now))return 2;break}}
+ return 0}
+function famDone(id,a){if(a.id=='cook'){S.fck=S.t;for(const k of kids())if(!kidSleeping(k)&&kstage(k)[0]!='baby')k.nd.h=clamp(k.nd.h+25,0,100);ui.bub={id,txt:pick(['กับข้าวเสร็จแล้ว มากินกันเร็ว','วันนี้ทำของโปรดทุกคนเลย']),u:performance.now()+4500};if(S.loc=='home'){log(famName(id)+'ทำกับข้าวไว้ให้ทุกคน');addMl('มีคนทำกับข้าวไว้ให้',6,240)}}}
+// every game minute
+function famTick(){if(S.trip){if(S.loc=='home')famHome();else if(S.loc=='work')famSplit()}if(S.t%10)return;
+ for(const id in ui.gp){const p=ui.gp[id],k=p.fa&&kids().find(q=>q.id==id),it=k&&S.house.items.find(i=>i.uid==p.fa.uid),a=it&&famDef(it.type,p.fa.id);if(!a||!a.k||S.loc!='home')continue;const e=a.k;if(e.g)k.gr=clamp(k.gr+e.g,0,100);for(const q of['h','f','c'])if(e[q])k.nd[q]=clamp(k.nd[q]+e[q],0,100)}
+ // small children left behind while the parents are out: a neighbour looks after them
+ if(S.trip&&S.loc!='home')for(const k of kids())if(!famTrip(k.id)&&kstage(k)[0]!='adult')for(const q of['h','f','c'])k.nd[q]=Math.max(k.nd[q],55)}
+const famNow=id=>{if(famTrip(id))return'ไปเที่ยวกับคุณ';{const k=kids().find(q=>q.id==id);if(k&&kOut(k))return kOutName(k)}if(famIn(id))return S.cur.a.l;const p=S.loc=='home'&&ui.gp[id],it=p&&p.fa&&S.house.items.find(i=>i.uid==p.fa.uid),a=it&&famDef(it.type,p.fa.id);return a?a.l:''};
+
+// ---------- poses at home ----------
+// chairs round the table, from its middle: the long sides first, then the two ends
+const TSEAT=[[.62,.31],[-.62,.31],[.62,-.31],[-.62,-.31],[0,.98],[0,-.98]],TSOLD=[[.88,0],[-.88,0],[0,.9],[0,-.9]];
+const famSeat=(it,i)=>{const q=(GLB.table?TSEAT:TSOLD)[i]||TSEAT[0];return[1+q[0],1+q[1],i]};
+const seatYaw=(it,i)=>{const q=(GLB.table?TSEAT:TSOLD)[i]||TSEAT[0];return(Math.abs(q[0])>.1?(q[0]>0?-1:1)*Math.PI/2:q[1]>0?Math.PI:0)-(it.r||0)*Math.PI/2};
+// how many can sit: the ends need free floor
+function tableSeats(it){if(!GLB.table)return[0,1,2,3];const o=occ(),wm=iwMap(),L=[0,1,2,3];for(const i of[4,5]){const a=famLocal(it,1+TSEAT[i][0]+.5,1+TSEAT[i][1]*1.5),b=famLocal(it,1+TSEAT[i][0]-.5,1+TSEAT[i][1]*1.5),fr=g=>{const x=Math.round(g.x),y=Math.round(g.y);if(!inH(x,y)||lvOf(y)!=lvOf(it.y)||o[x+','+y])return false;for(const[dx,dy]of D4){const q=itemAt(x+dx,y+dy);if(q&&q.uid==it.uid&&wallBetween(wm,x,y,x+dx,y+dy))return false}return true};if(fr(a)&&fr(b))L.push(i)}return L}
+const seatNo=(c,j)=>(c.a.seats||[0,1,2,3,4,5])[j]??j;
+// marks a chair as taken for this frame and tells where one sits
+function tSeat(U,it,i,toW,small){(U.ts||(U.ts=[])).push([it,i,small]);const q=famSeat(it,i),[x,z]=toW(it,q[0],q[1]);return{x,z,yaw:seatYaw(it,i)}}
+// the player's half of a family meal
+function famMe(U,c,t,toW,HY){if(!c||c.kind!='fam'||c.a.fam!='meal'||c.phase!='do')return null;const it=S.house.items.find(i=>i.uid==c.uid);if(!it)return null;const s=tSeat(U,it,seatNo(c,0),toW),eat=famReady(c)&&Math.floor(t/7)%3<2;const w=c.a.who.map(i=>PP[i]).filter(m=>m&&m.parent===SC);return{x:s.x,z:s.z,y:.46-HY,yaw:s.yaw,o:{sit:1,sh:.46,t,happy:true,act:eat?'eat':'talk',look:w.length&&!eat?headOf(w[Math.floor(t/4)%w.length]):null}}}
+// everybody else at home. Returns [x, z, floor height] or null
+function famPose(U,m,n,p,t,toW,me){const c=S.cur,u=m.userData,sc=n.sc||1,HY=(u.hipY||.92)*sc,tod=n.st=='toddler',put=(x,y,z,yaw)=>{m.rotation.order='YXZ';m.rotation.y=yaw;u.yaw=u.ra=yaw;u.rt=t};
+ if(famIn(n.id)&&p.fs){const it=S.house.items.find(i=>i.uid==c.uid);if(!it)return null;const j=c.a.who.indexOf(n.id)+1,s=tSeat(U,it,seatNo(c,j),toW,tod),eat=famReady(c)&&(Math.floor(t/6)+j)%3<2;
+  if(tod){sitKid(m,s.x,.56,s.z,s.yaw,{t,bp:'sit',up:.1})}else{glide(m,s.x,.46-HY,s.z,t,6);const w=[me].concat(c.a.who.filter(i=>i!=n.id).map(i=>PP[i])).filter(q=>q&&q.parent===SC);pose(m,{t,npc:1,sit:1,sh:.46/sc,happy:true,mood:.7,act:eat?'eat':'talk',look:eat||!w.length?null:headOf(w[Math.floor(t/4+j)%w.length])});put(0,0,0,s.yaw)}return[s.x,s.z,baseY(lvOf(it.y))]}
+ const f=p.fa;if(!f)return null;const it=S.house.items.find(i=>i.uid==f.uid),a=it&&famDef(it.type,f.id);if(!a)return null;const lv=baseY(lvOf(it.y)),ry=-(it.r||0)*Math.PI/2;
+ let act=Array.isArray(a.act)?a.act[a.act[0]=='browse'?Math.min(3,Math.floor((S.t-f.t0)/6)):Math.floor(t/14+(u.seed||0))%a.act.length]:a.act;
+ if(a.tb){const s=tSeat(U,it,f.s,toW,tod);if(tod)sitKid(m,s.x,.56,s.z,s.yaw,{t,bp:'sit',up:.1});else{glide(m,s.x,.46-HY,s.z,t,6);pose(m,{t,npc:1,sit:1,sh:.46/sc,act,mood:.5});put(0,0,0,s.yaw)}(U.tf||(U.tf=[])).push([it,f.s,a.id]);return[s.x,s.z,lv]}
+ if(a.gym){const g=gymSpot(it,a.id,m,homeXZ(p.x,p.y));glide(m,g.x,g.y,g.z,t,6);pose(m,{...g.o,t,npc:1,gs:HGS[S.speed]||1});put(0,0,0,g.yaw);return[g.x,g.z,lv]}
+ const q=a.s[f.s]||a.s[0],[x,z]=toW(it,q[0],q[1]),yaw=ry+(a.b?Math.PI:0);
+ if(tod){if(a.h)sitKid(m,x,a.h,z,yaw,{t,bp:'sit',up:.15});else if(act=='k_blocks'){sitKid(m,x,.03,z,yaw,{t,bp:'sit'});(U.tf||(U.tf=[])).push([it,x,'blk',yaw,z])}else{glide(m,x,0,z,t,6);pose(m,{lie:1,t,bp:'stand',up:.35});m.rotation.set(0,yaw,0)}return[x,z,lv]}
+ if(act=='k_blocks'&&it.type!='ktoy')(U.tf||(U.tf=[])).push([it,x,'blk',yaw,z]);
+ glide(m,x,a.h?a.h-HY:a.y||0,z,t,6);pose(m,{t,npc:1,gs:HGS[S.speed]||1,sit:a.h?1:0,sh:a.h?a.h/sc:0,relax:!!a.rec,rec:a.id=='bean',walk:!!a.run&&S.speed>0,v:a.run||0,act,mood:.5,dir:a.b?'up':'down'});put(0,0,0,yaw);return[x,z,lv]}
+// where the player sits on a sofa that somebody else uses too
+function famSofaX(it){const L=famOn(it.uid).filter(q=>ui.gp[q[1]].fa);return L.length?(L[0][0]==0?1.45:.55):1}
+// chairs pulled out from the table, a high chair for the smallest, plates, and toys on the floor
+function famThings(U,t){let P=U.fp;if(!P||P.g.parent!==SC){const g=grp();SC.add(g);P=U.fp={g,k:'',h:[]}}const T=U.ts||[],F=U.tf||[];U.ts=[];U.tf=[];const c=S.cur,meal=c&&c.kind=='fam'&&c.a.fam=='meal'&&c.phase=='do'&&famReady(c);
+ const key=JSON.stringify([T.map(q=>[q[0].uid,q[1],q[2]?1:0]).sort(),F.map(f=>[f[0].uid,f[2],f[2]=='blk'?f[1]:f[1]]),meal?1:0,!!GLB.table,U.vlv]);if(P.k===key)return;P.k=key;for(const m of P.h)m.visible=true;P.h=[];while(P.g.children.length)P.g.remove(P.g.children[0]);
+ const s=sz(),W=(it,x,z)=>{const g=famLocal(it,x,z);return[g.x+.5-s.c/2,ly(g.y)+.5-s.r/2]},add=(m,it,x,z,y,r)=>{const[a,b]=W(it,x,z);m.position.set(a,y+baseY(lvOf(it.y)),b);m.rotation.y=r;m.traverse(o=>{if(o.isMesh)o.raycast=()=>{}});P.g.add(m);return m};
+ for(const it of new Set(T.map(q=>q[0]))){if(lvOf(it.y)>U.vlv)continue;const us=T.filter(q=>q[0]===it),r0=-(it.r||0)*Math.PI/2;
+  if(GLB.table){const root=U.items[it.uid]&&(U.items[it.uid].g||U.items[it.uid]);let gm=null;SC.traverse(o=>{if(!gm&&o.userData&&o.userData.kind=='item'&&o.userData.id==it.uid)gm=o});if(gm)gm.traverse(o=>{if(o.isMesh&&/chair/i.test(o.name)){o.visible=false;P.h.push(o)}});
+   for(let i=0;i<6;i++){const u2=us.find(q=>q[1]==i);if(!u2&&i>3)continue;const q=TSEAT[i];if(u2&&u2[2]){add(highChair(),it,1+q[0]*1.0,1+q[1],0,seatYaw(it,i));continue}const ch=deskChair();if(ch)add(ch,it,1+(u2||!q[0]?q[0]*(q[0]?1.02:1):Math.sign(q[0])*.3),1+q[1]*(q[0]?1:1.02),0,seatYaw(it,i)+Math.PI)}}
+  const top=GLB.table?.735:.785,food=(i)=>{const q=(GLB.table?TSEAT:TSOLD)[i],k=q[0]?[Math.sign(q[0])*.2,q[1]]:[0,Math.sign(q[1])*.52];return k};
+  if(meal&&c.uid==it.uid){for(const u2 of us){const k=food(u2[1]);add(famPlate(0),it,1+k[0],1+k[1],top,u2[1])}add(famPlate(1),it,1,1,top,r0)}
+  else for(const f of F)if(f[0]===it&&f[2]!='blk'){const k=food(f[1]);add(f[2]=='draw'?famPlate(2):famPlate(0),it,1+k[0],1+k[1],top,seatYaw(it,f[1]))}}
+ for(const f of F)if(f[2]=='blk'){const[it,x,,yaw,z]=f;if(lvOf(it.y)>U.vlv)continue;const g=grp();['#e5533d','#f2b632','#3a8fc9','#5fae5a','#b06fd0'].forEach((k,i)=>rb(g,.08,.08,.08,.008,k,[0,.01,.16,-.17,-.02][i],[.04,.12,.04,.04,.2][i],[.42,.42,.36,.4,.42][i],{r:.55}));g.position.set(x,baseY(lvOf(it.y))+.02,z);g.rotation.y=yaw;g.traverse(o=>{if(o.isMesh)o.raycast=()=>{}});P.g.add(g)}}
+function highChair(){const g=grp(),w='#f4efe4',c='#7fb8dc';for(const a of[-1,1])for(const b of[-1,1]){const l=cy(g,.014,.018,.54,'#c79a68',a*.17,.26,b*.16);l.rotation.z=a*.07;l.rotation.x=-b*.07}rb(g,.33,.04,.3,.015,w,0,.53,0);rb(g,.33,.34,.035,.015,c,0,.72,-.16);for(const a of[-1,1])rb(g,.03,.12,.28,.01,w,a*.165,.62,0);return g}
+// 0 = a plate of rice, 1 = the dish in the middle, 2 = paper and crayons
+function famPlate(k){const g=grp();if(k==2){bx(g,.26,.004,.2,'#fffdf5',0,.004,0);['#e5533d','#3a8fc9','#f2c230','#5fae5a'].forEach((c,i)=>{const p=cy(g,.006,.006,.08,c,.17+i*.018,.008,-.03+i*.02);p.rotation.x=Math.PI/2;bx(g,.05,.002,.035,c,-.07+i*.045,.007,-.03+(i%2)*.06)});return g}
+ const r=k?.17:.105;cy(g,r,r*.7,.018,'#ffffff',0,.009,0,{r:.3},28);if(!k){const q=sp(g,.045,'#fff8ea',-.025,.022,0,{r:.8});q.scale.set(1.1,.6,1);const b=sp(g,.032,'#d98b3f',.04,.022,.02,{r:.7});b.scale.set(1.2,.6,1);for(let i=0;i<3;i++)sp(g,.013,'#5fa85a',.03-.03*i,.024,-.052,{r:.7});cy(g,.027,.022,.09,'#cfe8f2',.13,.045,-.07,{r:.2,op:.6})}
+ else{const q=sp(g,.1,'#c8763a',0,.03,0,{r:.6});q.scale.set(1.15,.55,.8);for(let i=0;i<8;i++){const a=i*.785;sp(g,.024,i%2?'#5fa85a':'#e5533d',Math.sin(a)*.125,.03,Math.cos(a)*.125,{r:.6})}}return g}
+
+// ---------- asking the family ----------
+const famReady=c=>c.a.who.every(id=>!ui.gp[id]||ui.gp[id].fs==c.uid);
+// during a meal the clock of the action starts once everybody sits; nobody waits longer than 45 minutes
+function famHold(c){if(c.kind!='fam'||c.a.fam!='meal')return false;const w=c.a.who.filter(id=>{const s=famStage(id);return s!='spouse'||where(NPCS.find(n=>n.id==id))=='home'});if(famReady(c))return false;c.w=(c.w||0)+1;if(c.w>45)for(const id of w)if(ui.gp[id]){ui.gp[id].fs=c.uid;ui.gp[id].path=[]}return true}
+// may this person come? '' = yes
+function famCan(id,m){const s=famStage(id),k=kids().find(q=>q.id==id);if(s=='baby')return'ยังเล็กเกินไป';if(k&&kidSleeping(k))return'หลับอยู่';if(k&&kOut(k)&&(m=='meal'||!VEN[kOut(k)]))return kOutName(k);if(s=='spouse'){const n=NPCS.find(q=>q.id==id),w=where(n),h=hour();if((spouseInBed()||{}).id==id)return'หลับอยู่';if(m=='meal')return w=='home'?'':'ไม่ได้อยู่บ้าน';if(w!='home'&&(h>=23||h<7))return'หลับไปแล้ว'}return''}
+const famAll=()=>famMates().map(n=>n.id).concat(kids().map(k=>k.id));
+const MEALP=40;
+const famTable=()=>S.house.items.filter(i=>i.type=='table').sort((a,b)=>Math.hypot(a.x-S.pos.x,a.y-S.pos.y)-Math.hypot(b.x-S.pos.x,b.y-S.pos.y))[0]||null;
+function famModal(only){if(S.loc!='home'||S.designing)return;const L=famAll();if(!L.length)return;hidePop();const ok=L.filter(i=>!famCan(i,'out'));ui.fm={who:only?ok.filter(i=>i==only):ok};famDraw()}
+function famDraw(){const F=ui.fm,L=famAll(),W=F.who,h=hour(),young=W.some(i=>!['adult','spouse'].includes(famStage(i))),eat=W.filter(i=>!famCan(i,'meal')),tb=famTable(),n=tb?tableSeats(tb).length:0,cost=MEALP*(eat.length+1),why=!W.length?'เลือกคนที่จะชวนก่อน':!tb?'ต้องมีโต๊ะกินข้าวในบ้านก่อน':!eat.length?'คนที่เลือกไม่ได้อยู่บ้านตอนนี้':eat.length+1>n?'โต๊ะนี้นั่งได้ '+n+' คน':S.money<cost?'เงินไม่พอ':'';
+ const left=kids().filter(k=>!W.includes(k.id)&&['baby','toddler','child'].includes(kstage(k)[0])),sp=spouseNpc(),stay=sp&&!W.includes(sp.id);
+ openModal(`<h2>👪 ชวนครอบครัว</h2><p>แตะชื่อเพื่อเลือกคนที่จะชวน</p><div class="cat">${L.map(i=>{const y=famCan(i,'out'),on=W.includes(i);return`<button class="${on?'on':''}" aria-pressed="${on}" data-a="fwho" data-v="${i}" ${y?'disabled':''}>${on?'✓ ':''}${esc(famName(i))}${y?' · '+y:''}</button>`}).join('')}</div>
+ <h3>🍚 กินข้าวด้วยกันที่บ้าน</h3><p class="mut">ทุกคนจะเดินมานั่งที่โต๊ะและเริ่มกินพร้อมกัน</p><button class="pri" style="width:100%" data-a="fmeal" ${why?'disabled':''}>${why||'กินข้าวกับ'+esc(famNames(eat))+' · '+fm(cost)+' ฿'}</button>
+ <h3>🚗 ไปเที่ยวด้วยกัน</h3>${left.length&&W.length?`<p class="mut">${esc(famNames(left.map(k=>k.id)))} อยู่บ้าน ${stay?esc(sp.n)+'จะดูแลให้':'เพื่อนบ้านจะมาช่วยดูแลให้'}</p>`:''}<div class="cat">${Object.keys(FVA).map(v=>{const V=VEN[v],no=young&&(v=='bar'||v=='club')?'สำหรับผู้ใหญ่':!isOpen(V,h)||!isOpen(V,(h+.5)%24)?'เปิด '+V.o[0]+':00':'';return`<button data-a="fgo" data-v="${v}" ${no||!W.length?'disabled':''}>${V.n}${no?' · '+no:''}</button>`}).join('')}</div><div class="btns"><button data-a="close">ไว้ทีหลัง</button></div>`)}
+function famMeal(who){const it=famTable();if(!it)return toast('ต้องมีโต๊ะกินข้าวในบ้านก่อน ซื้อได้ในโหมดตกแต่งบ้าน','bad');const st=tableSeats(it);who=who.filter(i=>!famCan(i,'meal')).slice(0,st.length-1);if(!who.length)return;const p=famPath(S.pos,it,famSeat(it,0))||findPath(ptile(),itemGoals(it));if(!p)return toast('เดินไปที่โต๊ะไม่ถึง ลองจัดเฟอร์นิเจอร์ใหม่','bad');const cost=MEALP*(who.length+1);if(S.money<cost)return toast('เงินไม่พอ ต้องใช้ '+fm(cost)+' ฿','bad');
+ closeModal();S.q=[];S.idle=0;for(const id of who){const g=ui.gp[id];if(g){g.fs=g.fr=0;g.path=[]}}S.cur={kind:'fam',uid:it.uid,a:{id:'fmeal',l:'กินข้าวกับ'+famNames(who),dur:45,per:{hunger:2.3,social:1.2,fun:.7},cost,fam:'meal',who,seats:st,done:'fam',eff:{h:55,f:15,l:8}},phase:'walk',path:p,el:0};
+ ui.bub={id:who[0],txt:pick(['กำลังไปเดี๋ยวนี้เลย!','หิวพอดีเลย','เย้ กินข้าวกัน!']),u:performance.now()+3500}}
+DONE.fam=a=>{const r=a.eff||{};for(const id of a.who){const k=kids().find(q=>q.id==id),R=rel(id);if(k){for(const q of['h','f','c'])if(r[q])k.nd[q]=clamp(k.nd[q]+r[q],0,100);k.l=clamp(k.l+(r.l||6),0,100);if(r.g)k.gr=clamp(k.gr+r.g,0,100)}else{R.f=clamp(R.f+4,-100,100);R.r=clamp(R.r+4,0,100);R.last=S.t}}
+ if(a.fam=='meal'){addMl('กินข้าวพร้อมหน้าครอบครัว',16,720);toast('มื้ออาหารกับ'+famNames(a.who)+'อบอุ่นมาก ผูกพันกันขึ้น','good');log('กินข้าวพร้อมกันกับ'+famNames(a.who))}else{if(S.trip)S.trip.n=(S.trip.n||0)+1;addMl('เที่ยวกับครอบครัว',14,720);toast(a.l+' สนุกมาก ผูกพันกันขึ้น','good');log(a.l+' ที่'+(VEN[S.loc]||{n:''}).n)}emit('social')};
+// asks one person to use something: opens the list
+function famAsk(id){const now=performance.now(),L=famOptions(id,1),seen=new Set(),I=[];for(const[it,a]of L){if(seen.has(a.id))continue;seen.add(a.id);I.push({l:a.l,sub:CAT[it.type].n,f:()=>{const q=famOptions(id,1).filter(e=>e[1].id==a.id).sort((x,y)=>{const g=ui.gp[id]||S.pos;return Math.hypot(x[0].x-g.x,x[0].y-g.y)-Math.hypot(y[0].x-g.x,y[0].y-g.y)});for(const e of q)if(famSend(id,e[0],e[1],e[2],performance.now(),60)){ui.bub={id,txt:pick(['ได้เลย!','โอเค ไปเดี๋ยวนี้','กำลังอยากทำพอดีเลย']),u:performance.now()+3000};return}toast(famName(id)+'เดินไปไม่ถึง','bad')}})}
+ setTimeout(()=>{showPop('ชวน'+famName(id)+'ใช้ของในบ้าน',I.length?I:[{l:'ตอนนี้ไม่มีของที่ใช้ได้',dis:1}])},0)}
+function famMenu(id){if(S.loc!='home')return S.trip&&S.trip.who.includes(id)?famVacts().map(v=>({l:v[1]+'ทั้งครอบครัว',sub:v[3]?fm(v[3]*(S.trip.who.length+1))+' ฿':v[2]+' นาที',f:()=>famVdo(v[0])})):kids().some(q=>q.id==id&&kOut(q))?[{l:'👪 ชวนเที่ยวด้วยกัน',f:()=>kJoin(id)}]:[];if(!['spouse','partner'].includes((S.rel[id]||{}).st)&&!kids().some(k=>k.id==id))return[];const s=famStage(id),k=kids().find(q=>q.id==id);if(s=='baby'||(k&&kidSleeping(k)))return[];
+ return[{l:'👪 ชวนกินข้าวหรือไปเที่ยว',f:()=>famModal(id)},...((S.rel[id]||{}).st=='partner'?[]:[{l:'🎮 ชวนใช้ของในบ้าน',f:()=>famAsk(id)}])]}
+Object.assign(KID_ACT,{fam:()=>famModal(),fwho:d=>{const w=ui.fm.who,i=w.indexOf(d.v);if(i>=0)w.splice(i,1);else w.push(d.v);famDraw()},fmeal:()=>famMeal(ui.fm.who),fgo:d=>famGo(d.v,ui.fm.who),fven:d=>famVdo(d.id)});
+
+// ---------- outings ----------
+// [id, label, minutes, price per person, needs per minute, effect on the children, how they stand, pose]
+const FVA={
+ cafe:[['fcafe','กินขนมด้วยกัน',35,50,{hunger:1.6,social:1.2,fun:.7},{h:40,f:15,l:7},'seat','eat',0]],
+ park:[['fpic','ปิกนิก',50,40,{hunger:1.4,social:1.2,fun:.8},{h:45,f:20,l:9},'mat','floor'],['fball','เล่นบอล',35,0,{fun:1.4,social:1,energy:-.15},{f:40,l:8},'ring','ball'],['fwalk','เดินเล่น',30,0,{fun:.9,social:1},{f:20,l:6},'walk',null]],
+ beach:[['fsand','ก่อปราสาททราย',40,0,{fun:1.4,social:1,hygiene:-.2},{f:40,l:8},'ring','squat'],['fsea','เล่นน้ำทะเล',35,0,{fun:1.5,social:.9,energy:-.2},{f:45,l:8,c:10},'sea','splash'],['fwalk','เดินเล่นริมหาด',30,0,{fun:.9,social:1},{f:20,l:6},'walk',null]],
+ library:[['fread','อ่านหนังสือด้วยกัน',45,0,{fun:.6,social:.8},{g:6,f:10,l:6},'seat','read',4]],
+ market:[['fstreet','กินของอร่อยริมทาง',30,40,{hunger:2,social:1,fun:.7},{h:45,f:12,l:6},'ring','eat'],['fwalk','เดินเที่ยวตลาด',35,0,{fun:1,social:1},{f:22,l:6},'walk',null]],
+ gym:[['fyoga','เล่นโยคะด้วยกัน',40,20,{fun:.8,social:.9,energy:-.1},{f:20,l:6},'ring','yoga']],
+ bar:[['fdrink','ฟังดนตรีและดื่มด้วยกัน',40,90,{fun:1.1,social:1.3},{l:5},'ring','drink']],
+ club:[['fdance','เต้นด้วยกัน',40,60,{fun:1.6,social:1.2,energy:-.3},{l:5},'ring','dance']]};
+const famVacts=()=>VEN[S.loc]&&S.trip?FVA[S.loc]||[]:[];
+const tripKids=l=>kids().filter(k=>kOut(k)==l||(S.loc==l&&famTrip(k.id))).map(kidAsNpc);
+const famMinor=()=>!!S.trip&&S.trip.who.some(i=>!['adult','spouse'].includes(famStage(i)));
+function famGo(v,who){who=who.filter(i=>!famCan(i,'out'));if(!who.length||!VEN[v])return;if((v=='bar'||v=='club')&&who.some(i=>!['adult','spouse'].includes(famStage(i))))return toast('พาเด็กไปที่นี่ไม่ได้','bad');closeModal();for(const k of kids())if(who.includes(k.id))k.out=null;S.trip={who:who.slice(),t0:S.t,n:0};travel(v);for(const id of who)if(famStage(id)=='spouse'){const r=rel(id);r.vu=0;r.last=S.t}toast('ไป'+VEN[v].n+'กับ'+famNames(who),'good');log('พา'+famNames(who)+'ไปเที่ยว'+VEN[v].n)}
+function famVdo(id){const v=famVacts().find(q=>q[0]==id);if(!v)return;const V=VEN[S.loc];if(!isOpen(V,hour()))return toast(V.n+' ปิดแล้ว','bad');const who=S.trip.who.slice(),a={id:v[0],l:v[1]+'กับ'+famNames(who),dur:v[2],per:v[4],eff:v[5],cost:v[3]*(who.length+1),fam:'ven',tog:{walk:'walk',sea:'splash'}[v[6]]||v[6],act:v[7]=='ball'?'k_ball':v[7],spot:v[8],who,done:'fam'};if(!payFor(a))return;S.q=[];S.cur={kind:'fam',a,phase:'do',el:0};ui.bub={id:pick(who),txt:pick(['เย้! ไปกันเลย','สนุกจัง','ดีใจที่ได้มาด้วยกัน']),u:performance.now()+3500}}
+function famHome(){const T=S.trip;S.trip=null;if(!T)return;for(const id of T.who)if(famStage(id)=='spouse'){const r=rel(id);if(r.st=='spouse'){r.vf=S.t;r.vu=S.t+120}}for(const id of T.who){const k=kids().find(q=>q.id==id);if(k)k.l=clamp(k.l+2,0,100)}if(T.n){addMl('วันดีๆ กับครอบครัว',10,960);toast('กลับถึงบ้านพร้อม'+famNames(T.who),'good')}}
+function famSplit(){const T=S.trip;S.trip=null;if(T)toast(famNames(T.who)+' กลับบ้านก่อนนะ')}
+// one member of the outing in a town place, called from updVenue for each frame. Returns [x,z] when it has placed the person
+function famVenue(o){const{n,m,a,A,loc,me,me0,mx,mz,t,dt,gs,U}=o;m.scale.setScalar(n.sc||1);if(!famTrip(n.id))return null;const c=S.cur&&S.cur.kind=='fam'&&S.cur.phase=='do'?S.cur:null,tod=n.st=='toddler';if(!c&&!tod){if(a.fm){a.fm=0;a.fast=1;a.near=0;a.sp=null;a.lp=null;a.md='at';a.act=null;a.until=t+vRnd(1,4)}return null}
+ const W=S.trip.who,i=Math.max(0,W.indexOf(n.id)),N=W.length,st=c?c.a.tog:'by',mk=(c?c.a.id:'by')+(c?c.a.who.length:'');let tx,tz,ry=null,s=null;
+ if(st=='seat'&&!tod){if(a.fm!=mk){const S2=vSpots(loc),q=S2[c.a.spot],us=new Set(Object.values(A).filter(b=>b!=a&&b.sp).map(b=>b.sp.i));s=S2.filter(e=>e.h!=null&&e.i!=c.a.spot&&!us.has(e.i)).sort((e,f)=>Math.hypot(e.x-q.x,e.z-q.z)-Math.hypot(f.x-q.x,f.z-q.z))[0];a.fm=mk;a.near=0;a.lp=null;if(s){a.fast=1.4;vLeave(loc,A,a,s,t)}}vStep(loc,A,a,dt,gs);const act=a.md=='at'?(Math.floor(t/7+i)%4==3?'talk':c.a.act):null;return vPose(A,m,a,t,dt,gs,{act,npc:1,look:act=='talk'?headOf(me0):null})}
+ if(st=='walk'&&me.lp!=null&&me.md=='loop'){const L=vgLoop(loc,me.lp),row=Math.floor((i+1)/2),d=(((me.d-row*.85/L.len)%1)+1)%1,p=L.c.getPointAt(d),q=L.c.getTangentAt(d),sd=(i%2?-.32:.34)*(i?1:1.7);tx=p.x-q.z*sd;tz=p.z+q.x*sd}
+ else if(st=='ring'||st=='mat'||st=='sea'){const R=Math.max(st=='mat'?.85:.8,(N+1)*.3),g=2*Math.PI*(i+1)/(N+1)+Math.PI,F=st=='sea'?-1:1;tx=mx+Math.sin(g)*R;tz=mz+(R+Math.cos(g)*R)*F;if(st=='sea'){tx=mx+(i%2?-1:1)*(.95+Math.floor(i/2)*.9);tz=mz+(i%2)*.25;ry=Math.atan2(mx-tx,mz-tz+.6)}else{ry=Math.atan2(mx-tx,mz+R-tz);if(c.a.act=='yoga')ry=0}}
+ else{const g=me0.rotation.y+(i%2?-1:1)*(1.35+Math.floor(i/2)*.5);tx=mx+Math.sin(g)*.72;tz=mz+Math.cos(g)*.72}
+ const G=vgGrid(loc),far=Math.hypot(a.x-tx,a.z-tz);if(st!='sea'&&st!='walk'){const k=vgFree(G,G.B,tx,tz),q=vgXZ(G,k);if(Math.hypot(q[0]-tx,q[1]-tz)>.24){tx=q[0];tz=q[1]}}
+ if(a.fm!=mk){a.fm=mk;a.near=0;a.rp=9;const o0=a.md=='at'&&a.sp&&(a.sp.h!=null||a.sp.y)&&a.ax!=null;if(o0){a.x=a.ax;a.z=a.az}a.md='go';a.sp=a.os=null;a.lp=null;a.y=0;a.path=[]}
+ // walk there round the furniture, then stay in place and move along with the player
+ if(!a.near||far>(st=='by'?1.25:1.6)){a.near=0;a.rp=(a.rp||0)+dt;if(a.rp>.6||!a.path.length){a.rp=0;a.path=far<.6?[[tx,tz]]:vgPath(loc,a.x,a.z,tx,tz)}vMove(loc,A,a,1.75*gs,dt);if(Math.hypot(a.x-tx,a.z-tz)<.22||(!a.path.length&&!G.B[vgFree(G,G.B,a.x,a.z)]&&st!='walk'))a.near=1;glide(m,a.x,0,a.z,t,12);pose(m,{tod,gs,t,npc:1,walk:gs>0&&dt>0,mood:.6});a.m=m;a.yaw=m.rotation.y;return[a.x,a.z]}
+ const mv=st=='walk'||st=='by';if(mv){if(st=='walk'||Math.hypot(tx-a.x,tz-a.z)>.45)a.hg=1;const k=Math.min(1,dt*gs*(st=='walk'?5:2.2));if(a.hg){a.x+=(tx-a.x)*k;a.z+=(tz-a.z)*k}if(st=='by'&&Math.hypot(tx-a.x,tz-a.z)<.12)a.hg=0}else{a.x=tx;a.z=tz}
+ const y=st=='sea'?-.3*Math.min(1,(m.userData.H||1.7)*(n.sc||1)/1.7):0;glide(m,a.x,y,a.z,t,mv?12:4);a.md='at';a.m=m;a.ax=a.x;a.az=a.z;
+ if(tod&&!mv){const sit=st!='sea'&&c.a.act!='dance';if(sit){sitKid(m,a.x,.03,a.z,ry,{t,bp:'sit',up:.2})}else{pose(m,{lie:1,t,bp:'stand',up:.35});m.rotation.set(0,ry,0)}a.yaw=ry;return[a.x,a.z]}
+ const go=st=='walk'&&gs>0&&dt>0,ball=c&&c.a.act=='k_ball',act=!c||mv?null:ball?(i==famBallI(W)?'k_ball':'clap'):c.a.act;pose(m,{tod,gs,t,npc:1,mood:.7,walk:go||(st=='by'&&!!a.hg),act,look:act&&/floor|eat|drink|clap/.test(act)&&Math.floor(t/4+i)%2?headOf(me0):null});if(ry!=null)vTurn(m,a,ry,dt||.016,7);else a.yaw=m.rotation.y;return[a.x,a.z]}
+// who throws the ball back: the first child that can stand
+const famBallI=W=>{const i=W.findIndex(id=>['child','teen','adult'].includes(famStage(id)));return i<0?Math.max(0,W.findIndex(id=>famStage(id)!='toddler')):i};
+// after everybody is placed: the player's facing, the mat, the ball
+function famVend(U,me0,me,t,mx,mz){let V=U.fv;if(!V){const g=grp();SC.add(g);const mat=grp();rb(mat,2.1,.012,1.9,.005,'#d9534f',0,.012,0,{r:.95});for(let i=0;i<5;i++){bx(mat,2.08,.002,.12,'#fff3e2',0,.02,-.76+i*.38,{ns:1});bx(mat,.12,.0022,1.88,'#fff3e2',-.84+i*.42,.021,0,{ns:1,op:.8})}const f=famPlate(1);f.position.y=.022;mat.add(f);for(const[x,z]of[[-.35,.2],[.36,.15],[.1,-.38]]){const p=famPlate(0);p.position.set(x,.022,z);mat.add(p)}
+  const cs=grp();for(let i=0;i<5;i++){const a=i*1.257;cy(cs,.07,.09,.2+(i%2)*.06,'#e3c78c',Math.sin(a)*.17,.11,Math.cos(a)*.17,{r:1},12);cone(cs,.075,.09,'#d9b97a',Math.sin(a)*.17,.27+(i%2)*.06,Math.cos(a)*.17)}cy(cs,.12,.15,.28,'#e6cb92',0,.14,0,{r:1},14);cone(cs,.12,.14,'#d9b97a',0,.35,0);
+  const b=grp();sp(b,.105,'#ff7a59',0,0,0,{r:.45});const q=msh(G('kbs',()=>new THREE.TorusGeometry(.1045,.006,8,32)),'#fff6e6',0,0,0);b.add(q);const q2=q.clone();q2.rotation.y=Math.PI/2;b.add(q2);for(const m of[mat,cs,b]){m.traverse(o=>{if(o.isMesh)o.raycast=()=>{}});g.add(m)}V=U.fv={mat,cs,b}}
+ const c=S.cur&&S.cur.kind=='fam'&&S.cur.phase=='do'&&S.trip?S.cur:null,N=c?S.trip.who.length:0,at=c&&me.md=='at',R=Math.max(c&&c.a.tog=='mat'?.85:.8,(N+1)*.3);V.mat.visible=!!(at&&c.a.tog=='mat');V.cs.visible=!!(at&&c.a.id=='fsand');V.b.visible=false;if(V.mat.visible){V.mat.position.set(mx,0,mz+R);V.mat.scale.setScalar(clamp(R/.95,1,1.55))}if(V.cs.visible){V.cs.position.set(mx,0,mz+R);V.cs.scale.setScalar(.55+.6*clamp(S.cur.el/S.cur.a.dur,0,1))}
+ if(at&&c.a.act=='k_ball'){const m=PP[S.trip.who[famBallI(S.trip.who)]];if(m&&m.parent===SC&&m.userData.hdp&&m.userData.hdp.L&&me0.userData.hdp&&me0.userData.hdp.L){me0.updateMatrixWorld(true);m.updateMatrixWorld(true);const mid=g=>palm(g,'L',.05).add(palm(g,'R',.05)).multiplyScalar(.5),A=mid(me0),B=mid(m),q=frac(t/2.6);let o;if(q>=.04&&q<.45){const k=(q-.04)/.41;o=A.lerp(B,k);o.y+=Math.sin(k*Math.PI)*.5}else if(q>=.45&&q<.54)o=B;else if(q>=.54&&q<.95){const k=(q-.54)/.41;o=B.lerp(A,k);o.y+=Math.sin(k*Math.PI)*.5}else o=A;V.b.visible=true;V.b.position.copy(o);V.b.rotation.set(t*4,t,0)}}}
+// a picnic goes on the grass in front of the path, not across it
+const famMatR=N=>Math.max(.85,(N+1)*.3),famSpot=h=>S.loc=='park'&&S.trip&&S.cur&&S.cur.a.id=='fpic'?[-.3,4.5-famMatR(S.trip.who.length)]:h;
+function famLook(){const c=S.cur;if(!(c&&c.kind=='fam'&&c.a.fam=='ven'&&S.trip))return null;const W=S.trip.who,m=PP[c.a.act=='k_ball'?W[famBallI(W)]:W[Math.floor(performance.now()/4000)%W.length]];return m&&m.parent===SC?m:null}
+function famSnd(c){const who=['me'].concat(c.a.who.filter(i=>famStage(i)!='baby'));if(c.a.act=='eat'||c.a.act=='floor'||c.a.fam=='meal')snEat();else if(c.a.act=='splash'&&SNA.tsplash)SNA.tsplash();else if(c.a.act=='squat'&&SNA.castle)SNA.castle();else if(c.a.act=='k_ball')snEvery('bl',1.2,1.4,()=>snPlay('cloth',{v:.3}),.5);else if(c.a.act=='read')return SNA.study&&SNA.study(c);snChat(c,who,{v:.6})}
+// ================= the children live their own lives =================
+// k.out = {l: 'school' | 'work' | a town place, u: minute they come home}; absent = at home. k.job = {c: career, lv, xp}; k.sv = savings.
+// Child: school, afternoons in the park or the library. Teen: school, a weekend job, more places. Grown up: a real job, goes out alone.
+// S.klife === false keeps everybody at home (switch in the family tab).
+const KGO={child:['park','library'],teen:['cafe','park','library','beach','market','gym'],adult:['cafe','park','beach','library','market','gym','bar','club']};
+const KEND={child:18.5,teen:21,adult:23.4};
+const kOut=k=>k.out&&k.out.u>S.t?k.out.l:'';
+const kOutName=k=>{const l=kOut(k);return l=='school'?'อยู่โรงเรียน':l=='work'?'ทำงานที่'+kJobPlace(k):l?'ไปเที่ยว'+VEN[l].n:''};
+const kJobPlace=k=>kstage(k)[0]=='teen'?CAREERS.burger.place:k.job?CAREERS[k.job.c].place:'';
+// better grades open more careers
+const kCareers=k=>['cafe','burger','rider'].concat(k.gr>=45?['chef','teach','media','sales','gov','police','art','sport']:[],k.gr>=70?['med','tech','bank','law','build','pilot']:[]).filter(c=>CAREERS[c]&&!CAREERS[c].elite);
+function kHire(k,c){k.job={c,lv:0,xp:0};log(k.n+'ได้งานเป็น'+CAREERS[c].lv[0].t+' ที่'+CAREERS[c].place);toast(k.n+'ได้งานเป็น'+CAREERS[c].lv[0].t+'แล้ว','good');addMl('ลูกได้งานทำ',12,1440)}
+function kLeave(k,l,u,say){k.out={l,u:Math.round(u)};k.outA=S.t;const g=ui.gp[k.id];if(S.loc=='home'&&g){if(g.fa||g.fg)famStop(k.id);k.out.bye=S.t+40;ui.bub={id:k.id,txt:say,u:performance.now()+4000}}}
+// still on the way to the door? then the child is still seen at home
+const kAway=k=>!!kOut(k)&&!(k.out.bye&&S.t<k.out.bye&&S.loc=='home'&&ui.gp[k.id]&&!(S.cur&&S.cur.a.fast));
+function kGoing(k,p){if(!kOut(k)||!k.out.bye)return false;const d=door(),x=Math.round(p.x),y=Math.round(p.y);if(p.bye!=k.out.u){p.bye=k.out.u;p.fa=p.fg=p.ka=p.go=null;p.path=findPath({x,y},new Set([d.x+','+d.y]))||[]}if(!p.path.length)k.out.bye=0;return true}
+function kidsLife(){if(S.t%10)return;const h=hour(),w=wday(),wd=w>0&&w<6,D=day();for(const k of kids()){const st=kstage(k)[0];if(!KGO[st])continue;
+  if(k.out){k.nd.h=Math.max(k.nd.h,45);k.nd.c=Math.max(k.nd.c,40);if(k.out.l=='school')k.gr=clamp(k.gr+.06,0,100);else if(k.out.l!='work')k.nd.f=clamp(k.nd.f+3,0,100);if(S.t>=k.out.u)kReturn(k,st);continue}
+  if(S.klife===false||S.designing||kidSleeping(k)||famBusy(k.id)||h<6)continue;
+  if(st=='adult'){if(!k.job){const L=kCareers(k);kHire(k,pick(L.slice(-6)));continue}const C=CAREERS[k.job.c];if(C.days.includes(w)&&k.wd!=D&&h>=C.start-.5&&h<C.start+1){k.wd=D;kLeave(k,'work',D*1440+C.end*60+20,pick(['ไปทำงานก่อนนะ','วันนี้กลับ '+C.end+':00 นะ']));continue}}
+  else{if(wd&&k.wd!=D&&h>=7.6&&h<10){k.wd=D;kLeave(k,'school',D*1440+(st=='teen'?16:15)*60,pick(['ไปโรงเรียนแล้วนะ','ไปเรียนก่อนนะ']));continue}
+   if(st=='teen'&&!wd&&k.wd!=D&&h>=9.6&&h<11){k.wd=D;kLeave(k,'work',D*1440+15*60+20,'ไปทำงานพิเศษที่ร้านเบอร์เกอร์นะ');continue}}
+  if(k.lo==D||h<9||Math.random()>.05)continue;if(st!='adult'&&wd&&h<15.5)continue;if(k.nd.h<30)continue;
+  const job=st=='adult'&&k.job&&CAREERS[k.job.c];if(job&&job.days.includes(w)&&k.wd!=D&&h>job.start-3)continue;const u=Math.min(h+1.3+Math.random()*1.4,KEND[st]);if(u-h<.8)continue;
+  const L=KGO[st].filter(v=>isOpen(VEN[v],h+.4)&&isOpen(VEN[v],u-.05));if(!L.length)continue;const v=pick(L);k.lo=D;kLeave(k,v,D*1440+u*60,pick(['ไป'+VEN[v].n+'กับเพื่อนนะ','ขอไป'+VEN[v].n+'แป๊บนึงนะ']))}}
+function kReturn(k,st){const o=k.out;k.out=null;let say=pick(['กลับมาแล้ว!','ถึงบ้านแล้ว']);if(o.l=='work'){let p;if(st=='teen'){p=240;k.sv=(k.sv||0)+p;k.l=clamp(k.l+1,0,100);log(k.n+'กลับจากงานพิเศษ เก็บเงินได้ '+fm(p)+' ฿')}
+  else if(k.job){const C=CAREERS[k.job.c],L=C.lv[k.job.lv],a=L.pay*(C.end-C.start);p=Math.round(a*.25);k.sv=(k.sv||0)+Math.round(a*.5);S.money+=p;log(k.n+'กลับจากทำงาน ให้เงินช่วยค่าบ้าน '+fm(p)+' ฿');if(S.loc=='home')toast(k.n+'ช่วยค่าบ้าน '+fm(p)+' ฿','good');k.job.xp++;if(k.job.lv<4&&k.job.xp>=5+k.job.lv*4){k.job.lv++;k.job.xp=0;const t=C.lv[k.job.lv].t;toast(k.n+'ได้เลื่อนตำแหน่งเป็น'+t,'good');log(k.n+'ได้เลื่อนตำแหน่งเป็น'+t);addMl('ลูกได้เลื่อนตำแหน่ง',10,1440);say='ได้เลื่อนตำแหน่งแล้วนะ!'}}}
+ else if(o.l!='school'){k.nd.f=clamp(k.nd.f+15,0,100);say='สนุกมากเลย!'}if(S.loc=='home')ui.bub={id:k.id,txt:say,u:performance.now()+4000}}
+// ---------- the job window ----------
+function kJobModal(id){const k=kids().find(q=>q.id==id);if(!k)return;const j=k.job,C=j&&CAREERS[j.c];openModal(`<h2>💼 งานของ${esc(k.n)}</h2>${C?`<p><b>${C.lv[j.lv].t}</b> ที่${C.place}<br>${fm(C.lv[j.lv].pay)} ฿/ชม. · ${C.start}:00 ถึง ${C.end}:00 · วัน ${C.days.map(d=>DAB[d]).join(' ')}<br>ช่วยค่าบ้าน 25% ของค่าจ้าง · เงินเก็บ ${fm(k.sv||0)} ฿</p>`:'<p>กำลังมองหางาน</p>'}<h3>แนะนำงานใหม่</h3><p class="mut">ผลการเรียน ${Math.round(k.gr)}/100 เรียนดีมีงานให้เลือกมากขึ้น เปลี่ยนงานแล้วเริ่มจากตำแหน่งแรก</p><div class="cat">${kCareers(k).filter(c=>!j||c!=j.c).map(c=>`<button data-a="kjob" data-v="${c}" data-id="${id}">${CAREERS[c].lv[0].t}</button>`).join('')}</div><div class="btns"><button data-a="close">ปิด</button></div>`)}
+Object.assign(KID_ACT,{kjob:d=>{const k=kids().find(q=>q.id==d.id);if(!k||!kCareers(k).includes(d.v))return;closeModal();if(k.out&&k.out.l=='work')k.out.u=S.t;kHire(k,d.v)},
+ kjobs:d=>kJobModal(d.v),klife:()=>{S.klife=S.klife===false;if(S.klife===false)for(const k of kids())if(k.out)k.out=null;toast(S.klife?'ลูกออกไปเรียน ทำงาน และเที่ยวเองได้แล้ว':'ลูกจะอยู่บ้านจนกว่าจะเปิดอีกครั้ง')}});
+const kLifeCard=()=>kids().some(k=>KGO[kstage(k)[0]])?`<div class="card">🎒 ${S.klife===false?'ลูกๆ อยู่บ้านตลอด':'ลูกๆ ไปเรียน ทำงาน และออกไปเที่ยวเอง'}<div class="btns" style="margin-top:6px"><button data-a="klife">${S.klife===false?'ให้ออกไปใช้ชีวิตเอง':'ให้อยู่บ้านก่อน'}</button></div></div>`:'';
+const kJobLine=k=>kstage(k)[0]=='adult'&&k.job?`<div class="btns" style="margin-top:6px"><button data-a="kjobs" data-v="${k.id}">💼 ${CAREERS[k.job.c].lv[k.job.lv].t}</button></div>`:'';
+// meeting a child in town: it can join the player
+function kJoin(id){const k=kids().find(q=>q.id==id);if(!k)return;k.out=null;if(!S.trip)S.trip={who:[],t0:S.t,n:0};if(!S.trip.who.includes(id))S.trip.who.push(id);k.l=clamp(k.l+3,0,100);ui.bub={id,txt:pick(['ไปด้วย!','ดีเลย ไปด้วยกันนะ']),u:performance.now()+3500};toast(k.n+'มาเที่ยวกับคุณแล้ว','good')}
 // ================= cloud save =================
 // The save stays in localStorage (SAVE) and a copy goes to the artifact's private per-player store:
 //   data/users/<id>/save = newest save, data/users/<id>/prev = the save it last replaced.
@@ -10452,7 +10688,7 @@ const SNA={shower:()=>snWant('water:sh',.5,{bus:'fx',tc:.2}),wash(){snWant('wate
 Object.assign(SNA,{kmake(){snEvery('km',1.2,2.2,()=>snPlay('cloth',{v:.3}),.2)},ktidy(){snEvery('kt',1,2,()=>snPlay('block',{v:.25}),.2)},shower2:SNA.shower,gshower:SNA.shower,feast:SNA.cook,tvcook:SNA.tv,chat:SNA.code,free:SNA.code});
 const snPan=id=>({pan:snAt(PP[id]).pan});
 function snChat(c,L,o={}){snEvery('talk',.25,.9,()=>{SN.turn=(SN.turn||0)+1;const id=L[SN.turn%L.length],w=snWho(id);return snTalk(w,{v:o.v||.85,n:w.b?1+Math.floor(Math.random()*3):0,...o,...snPan(id)})},.25)}
-function snDoing(c){const a=c.a,id=a.id;if(a.lie||a.intimate)return;
+function snDoing(c){const a=c.a,id=a.id;if(a.lie||a.intimate)return;if(c.kind=='fam')return famSnd(c);
  if(a.sleep)return snEvery('zz',3.4,3.9,()=>{snNoise({v:.045,a:1,d:1,f0:380,f1:620,pink:1,q:1.2});snNoise({at:1.7,v:.03,a:.5,d:1.4,f0:600,f1:330,pink:1,q:1})},.6);
  if(c.kind=='kid'){if(a.carry&&(id=='rock'||id=='kbed'||id=='hold'))return;if(a.go=='bath'){SNA.bath();return}if(id=='feed')snEat();if(id=='hw')snEvery('pc',2.2,4.5,()=>snPlay('pencil',{v:.3}),.8);if(id=='play')snEvery('bl',.5,1.6,()=>snPlay('block',{v:.3}),.3);if(id!='feed')snChat(c,['me',c.npc]);return}
  if(c.kind=='social'){if(a.dine){snEat();return snChat(c,['me',c.npc],{v:.5})}const i=a.iid;if(i=='hug')return snEvery('hg',2,3,()=>snPlay('cloth',{v:.35}),.2);if(i=='kiss')return snEvery('ks',3,5,()=>snNoise({v:.12,a:.012,d:.05,f0:2600,f1:1500,q:3}),.8);if(i=='joke'&&a.ok)snEvery('lg',4,7,()=>snPlay('laugh',{v:.3,bus:'voc',...snPan(c.npc)}),2.2);
@@ -10533,8 +10769,8 @@ function showPop(title,items){const p=$('#pop');ui.popFns=items.map(i=>i.f);p.in
 function openModal(h){$('#mbox').innerHTML=h;$('#modal').style.display='grid';ui.modal=true}
 function closeModal(){$('#modal').style.display='none';ui.modal=false}
 function popItem(it){if(it.type=='stair')return popStair(it);const d=CAT[it.type];if(!d.acts.length){showPop(d.n,[{l:'ของตกแต่ง ช่วยให้บ้านน่าอยู่',f:null,dis:1}]);return}
- showPop(d.n,kBedMenu(it).concat(d.acts.map(a=>{const why=reqFail(a);return{l:a.l,sub:why?why:(a.cost?a.cost+' ฿':'')+(a.dur=='until'?' จนอิ่มหนำ':a.dur?' · '+a.dur+' นาที':''),dis:!!why,f:()=>{if(a.instant)ACT[a.instant]();else enqueue({kind:'obj',uid:it.uid,aid:a.id})}}})))}
-function popNpc(n){const r=rel(n.id);const items=availInter(n).map(i=>{const tag=i.cost?fm(i.cost)+' ฿':'';return{l:i.l,sub:tag,f:()=>enqueue({kind:'social',npc:n.id,iid:i.id})}});
+ showPop(d.n,kBedMenu(it).concat(it.type=='table'&&famAll().length&&S.loc=='home'?[{l:'👪 ชวนครอบครัวกินข้าว',f:()=>famModal()}]:[],d.acts.map(a=>{const why=reqFail(a);return{l:a.l,sub:why?why:(a.cost?a.cost+' ฿':'')+(a.dur=='until'?' จนอิ่มหนำ':a.dur?' · '+a.dur+' นาที':''),dis:!!why,f:()=>{if(a.instant)ACT[a.instant]();else enqueue({kind:'obj',uid:it.uid,aid:a.id})}}})))}
+function popNpc(n){const r=rel(n.id);const items=famMenu(n.id).concat(availInter(n).filter(i=>!(i.id=='dinner'&&r.st=='spouse')).map(i=>{const tag=i.cost?fm(i.cost)+' ฿':'';return{l:i.l,sub:tag,f:()=>enqueue({kind:'social',npc:n.id,iid:i.id})}}));
  showPop(n.n+' · '+(r.met?relLabel(r):'คนแปลกหน้า'),items)}
 function needCol(v){return v>60?'#35a05a':v>30?'#e19a12':'#dd4637'}
 function sideHTML(){
@@ -10551,8 +10787,8 @@ function sideHTML(){
   else{const j=S.job,nx=s.C.lv[j.lv+1];h+=`<div class="card"><span class="tag">${esc(s.C.n)}</span><h3 style="margin-top:6px">${esc(s.L.t)}</h3><p>${fm(s.L.pay)} ฿/ชั่วโมง · ${s.C.start}:00 ถึง ${s.C.end}:00<br>ทำงานวัน ${s.C.days.map(d=>DAB[d]).join(' ')} · ${esc(s.C.place)}</p><div class="row"><span>ผลงาน</span><div class="bar"><i style="width:${clamp(Math.round(j.perf),0,100)}%;background:${needCol(j.perf)}"></i></div></div>`;
    if(nx){h+=`<p><b>ขั้นต่อไป:</b> ${esc(nx.t)} (${fm(nx.pay)} ฿/ชม.)</p><p class="mut">ต้องมีผลงานเต็ม${Object.keys(nx.req||{}).length||nx.fr||nx.nw?' และ':''} ${[...Object.entries(nx.req||{}).map(([k,v])=>`<span style="color:${lvl(k)>=v?'var(--ok)':'var(--bad)'}">${SKN[k]} ${v}</span>`),nx.fr?`<span style="color:${friendsCount()>=nx.fr?'var(--ok)':'var(--bad)'}">เพื่อน ${nx.fr} คน</span>`:'',nx.nw?`<span style="color:${netWorth()>=nx.nw?'var(--ok)':'var(--bad)'}">ทรัพย์สิน ${fm(nx.nw)} ฿</span>`:''].filter(Boolean).join(' · ')}</p>`}else h+='<p>คุณอยู่ตำแหน่งสูงสุดของสายงานนี้แล้ว</p>';
    h+=`<div class="btns">${canWork()&&S.loc!='work'?'<button class="pri" data-a="gowork">ไปทำงาน</button>':''}<button data-a="jobs">เปลี่ยนงาน</button></div></div>`}}
- if(ui.tab=='people'){if(S.preg||kids().length)h+='<h3>ครอบครัว</h3>'+(S.preg?`<div class="card">🤰 ${pregLabel()}</div>`:'')+kids().map(kidCard).join('')+careCard();const met=NPCS.filter(n=>S.rel[n.id]&&S.rel[n.id].met);if(!met.length)h+='<p class="mut">ยังไม่รู้จักใครเลย ออกไปในเมืองแล้วแตะที่ผู้คนเพื่อแนะนำตัว</p>';
-  for(const n of met){const r=S.rel[n.id],w=where(n),wl=w=='home'?'อยู่บ้านคุณ':w=='street'?'เดินเล่นแถวหน้าบ้านคุณ':w=='away'?'ไม่อยู่ในเมือง':VEN[w].n;h+=`<div class="card person"><img alt="" src="${portrait(n.look,n.id)}"><div style="flex:1"><b>${esc(n.n)}</b> <span class="tag">${relLabel(r)}</span><div class="mut">${n.tr.map(t=>NTR[t]).join(' · ')} · ตอนนี้: ${wl}</div><div class="row"><span style="width:60px">มิตรภาพ</span><div class="bar"><i style="width:${Math.abs(r.f)}%;background:${r.f>=0?'#35a05a':'#dd4637'}"></i></div></div>${r.r>0?`<div class="row"><span style="width:60px">ความรัก</span><div class="bar"><i style="width:${r.r}%;background:#ff6a8a"></i></div></div>`:''}</div></div>`}
+ if(ui.tab=='people'){if(S.preg||kids().length)h+='<h3>ครอบครัว</h3>'+(S.preg?`<div class="card">🤰 ${pregLabel()}</div>`:'')+kids().map(kidCard).join('')+kLifeCard()+careCard();const met=NPCS.filter(n=>S.rel[n.id]&&S.rel[n.id].met);if(!met.length)h+='<p class="mut">ยังไม่รู้จักใครเลย ออกไปในเมืองแล้วแตะที่ผู้คนเพื่อแนะนำตัว</p>';
+  for(const n of met){const r=S.rel[n.id],w=where(n),wl=w=='home'?famNow(n.id)||'อยู่บ้านคุณ':w=='street'?'เดินเล่นแถวหน้าบ้านคุณ':w=='away'?'ไม่อยู่ในเมือง':VEN[w].n;h+=`<div class="card person"><img alt="" src="${portrait(n.look,n.id)}"><div style="flex:1"><b>${esc(n.n)}</b> <span class="tag">${relLabel(r)}</span><div class="mut">${n.tr.map(t=>NTR[t]).join(' · ')} · ตอนนี้: ${wl}</div><div class="row"><span style="width:60px">มิตรภาพ</span><div class="bar"><i style="width:${Math.abs(r.f)}%;background:${r.f>=0?'#35a05a':'#dd4637'}"></i></div></div>${r.r>0?`<div class="row"><span style="width:60px">ความรัก</span><div class="bar"><i style="width:${r.r}%;background:#ff6a8a"></i></div></div>`:''}</div></div>`}
   const un=NPCS.length-met.length;if(un)h+=`<p class="mut">ยังมีอีก ${un} คนในเมืองที่คุณยังไม่รู้จัก</p>`}
  if(ui.tab=='goals'){const A2=ASPS[S.asp],pr=clamp(aspProg(),0,1);h+=`<div class="card"><small>ความฝันในชีวิต</small><h3 style="margin-top:2px">${A2.n}</h3><p class="mut">${A2.d}${S.aspDone?' · สำเร็จแล้ว!':''}</p><div class="bar"><i style="width:${Math.round(pr*100)}%;background:#ff6a45"></i></div>${(aspGoals()||[]).map(([l,c,t])=>`<div class="mut" style="font-size:12px">${c>=t?'✅':'⬜'} ${l}: ${fm(Math.min(c,t))} / ${fm(t)}</div>`).join('')}<small>รางวัลเมื่อสำเร็จ ${fm(A2.rw||10000)} ฿${A2.hard?' · ระดับยาก':''}</small></div>`;
   h+='<h3>ความปรารถนาวันนี้</h3>'+S.wants.map(w=>{const d=WANTS.find(x=>x.id==w.id);return`<div class="card" style="${w.done?'opacity:.6':''}">${w.done?'สำเร็จ · ':''}${d.n}${d.c>1&&!w.done?` <small>(${fm(w.p)}/${fm(d.c)})</small>`:''}<br><small>รางวัล 100 ฿ และอารมณ์ดี</small></div>`}).join('');
@@ -10571,8 +10807,8 @@ function barHTML(){if(build&&ui.hd)return hBar();let h='';const c=S.cur;
  S.q.forEach((j,i)=>h+=`<button class="q" data-a="unq" data-i="${i}">${esc(jobLabel(j))} ×</button>`);h+='<span class="sp"></span>';
  if(build&&(build.sel||build.held))h+='<button data-a="brot">หมุน 90°</button>';if(build&&build.tool)h+='<button data-a="btool" data-v="'+build.tool+'">เลิกใช้เครื่องมือผนัง</button>';if(build)h+=S.designing?`<button class="pri" data-a="buildoff" ${missingEss().length?'disabled':''}>ย้ายเข้าอยู่</button>`:'<button class="pri" data-a="buildoff">เสร็จสิ้นการตกแต่ง</button>';
  else if(ui.map)h+='<button data-a="mapoff">ปิดแผนที่</button>';
- else if(S.loc=='home')h+=(ui.roof?'<button class="pri" data-a="hopen">เปลี่ยนสไตล์บ้านและหลังคา</button>':'')+'<button class="sea" data-a="build">ตกแต่งบ้าน</button><button data-a="map">ออกไปในเมือง</button><button data-a="phone">โทรศัพท์</button>';
- else if(VEN[S.loc])h+=(()=>{const n=companion();return n?(TOG[S.loc]||[]).map(t=>`<button class="pri" data-a="tog" data-id="${t[0]}">💞 ${t[1]}${esc(n.n)}</button>`).join(''):''})()+VEN[S.loc].acts.map(a=>`<button data-a="vact" data-id="${a.id}">${a.l}${a.cost?' <small>'+a.cost+' ฿</small>':''}</button>`).join('')+'<button data-a="phone">โทรศัพท์</button><button data-a="map">ไปที่อื่น</button><button class="sea" data-a="gohome">กลับบ้าน</button>';
+ else if(S.loc=='home')h+=(ui.roof?'<button class="pri" data-a="hopen">เปลี่ยนสไตล์บ้านและหลังคา</button>':'')+'<button class="sea" data-a="build">ตกแต่งบ้าน</button><button data-a="map">ออกไปในเมือง</button>'+(famAll().length?'<button class="sea" data-a="fam">👪 ชวนครอบครัว</button>':'')+'<button data-a="phone">โทรศัพท์</button>';
+ else if(VEN[S.loc])h+=famVacts().map(v=>`<button class="pri" data-a="fven" data-id="${v[0]}">👪 ${v[1]}${v[3]?' <small>'+fm(v[3]*(S.trip.who.length+1))+' ฿</small>':''}</button>`).join('')+(()=>{if(S.trip)return'';const n=companion();return n?(TOG[S.loc]||[]).map(t=>`<button class="pri" data-a="tog" data-id="${t[0]}">💞 ${t[1]}${esc(n.n)}</button>`).join(''):''})()+VEN[S.loc].acts.map(a=>`<button data-a="vact" data-id="${a.id}">${a.l}${a.cost?' <small>'+a.cost+' ฿</small>':''}</button>`).join('')+'<button data-a="phone">โทรศัพท์</button><button data-a="map">ไปที่อื่น</button><button class="sea" data-a="gohome">กลับบ้าน</button>';
  else if(S.loc=='work')h+=[['hard','ทำงานหนัก'],['normal','ทำงานปกติ'],['chill','ทำแบบชิลๆ']].map(([k,l])=>`<button class="${S.work.style==k?'sea':''}" data-a="wstyle" data-v="${k}">${l}</button>`).join('')+'<button data-a="leavework">กลับก่อนเวลา</button>';
  return h}
 function bannerHTML(){
@@ -10595,7 +10831,7 @@ function phoneModal(){const fr=NPCS.filter(n=>S.rel[n.id]&&S.rel[n.id].met);let 
  for(const n of fr){const r=S.rel[n.id];h+=`<div class="card person"><img alt="" src="${portrait(n.look,n.id)}"><div style="flex:1"><b>${esc(n.n)}</b> <span class="tag">${relLabel(r)}</span><div class="btns" style="margin-top:6px"><button data-a="call" data-v="${n.id}" ${r.f<15?'disabled':''}>โทรคุย</button>${S.loc=='home'?`<button data-a="invitep" data-v="${n.id}" ${r.f<30?'disabled':''}>ชวนมาบ้าน</button>`:''}</div>${r.f<15?'<small>ต้องสนิทกันมากกว่านี้ก่อนจึงจะโทรหาได้</small>':''}</div></div>`}
  openModal(h+'<div class="btns"><button data-a="close">ปิด</button></div>')}
 function menuModal(){openModal(`<h2>เมนู</h2><div class="btns" style="flex-direction:column"><button class="pri" data-a="save">บันทึกเกม</button><button data-a="cloud" id="cloudMsg">${esc(cloudLine())}</button>${window.trsApp?`<button data-a="appupd">🔄 ตรวจหาอัปเดต${(()=>{try{const v=trsApp.version();return v&&v.label?' (ตอนนี้ '+esc(v.label)+')':''}catch(e){return''}})()}</button>`:''}<button data-a="ward">👗 ตู้เสื้อผ้า เปลี่ยนชุดและเครื่องประดับ</button><button data-a="snd">🔊 ตั้งค่าเสียง</button><button data-a="free">ชีวิตอัตโนมัติ: ${S.free?'เปิด':'ปิด'}</button><button data-a="qual">คุณภาพกราฟิก: ${QA?'อัตโนมัติ ('+DEV.name+' · '+['ต่ำ','กลาง','สูง'][Q]+' · '+Math.round(pxr()*100)/100+'x)':['ต่ำ','กลาง','สูง'][Q]}</button><button data-a="models">ตัวละครโมเดลสมจริง: ${useModels?'เปิด':'ปิด'}</button><button data-a="adult">ฉากโรแมนติกผู้ใหญ่: ${S.adult===false?'ปิด':'เปิด'}</button><button data-a="help">วิธีเล่น</button><button data-a="totitle">กลับหน้าแรก (บันทึกให้อัตโนมัติ)</button><button data-a="close">กลับไปเล่น</button></div><p class="mut">ชีวิตอัตโนมัติ: เมื่อว่างนานๆ ตัวละครจะไปกิน นอน หรืออาบน้ำเองเมื่อความต้องการต่ำ เกมบันทึกอัตโนมัติทุก 2 นาที</p><p class="mut">ถ้าเกมกระตุก ให้ลดคุณภาพกราฟิกลง ฉากโรแมนติกผู้ใหญ่ (ใช้เวลาด้วยกันทั้งคืน) มีเฉพาะกับแฟนหรือคู่สมรส ที่บ้านซึ่งมีเตียงคู่ และจะตัดเป็นจอมืดอย่างสุภาพ</p>`)}
-function helpModal(){openModal(`<h2>วิธีเล่น The real sim</h2><p><b>กล้อง 3D</b> ลากบนจอเพื่อหมุนมุมมอง ใช้ล้อเมาส์หรือถ่างสองนิ้วเพื่อซูม หรือกดปุ่มหมุน/ซูมที่มุมขวาล่าง</p><p><b>ดูแลความต้องการ</b> แตะเฟอร์นิเจอร์ในบ้านเพื่อกิน นอน อาบน้ำ หรือหาความบันเทิง ถ้าความต้องการต่ำ อารมณ์จะแย่และทำงานได้ไม่ดี</p><p><b>ตกแต่งบ้าน</b> กด "ตกแต่งบ้าน" เพื่อซื้อและจัดวางเฟอร์นิเจอร์ เปลี่ยนพื้น สีผนัง หรือต่อเติมบ้านให้ใหญ่ขึ้น ของตกแต่งทำให้อารมณ์ดีขึ้น กด "🏠 เปลี่ยนสไตล์บ้านและหลังคา" เพื่อลองสไตล์บ้าน ทรง วัสดุ และสีหลังคาก่อนจ่ายเงิน</p><p><b>ออกกำลังกายที่บ้าน</b> ซื้อเครื่องได้ในหมวด "ออกกำลังกาย" แตะเครื่องเพื่อฝึกทักษะร่างกาย แต่ละเครื่องใช้แรงและให้ความสนุกต่างกัน</p><p><b>ชั้น 2 และดาดฟ้า</b> กด "ตกแต่งบ้าน" แล้วเลือก "สร้างชั้น 2" หรือ "สร้างดาดฟ้า" จะได้บันไดมาด้วย แตะบันไดหรือแตะพื้นชั้นอื่นเพื่อเดินขึ้นลง ปุ่มชื่อชั้นที่มุมขวาล่าง (หรือ PageUp/PageDown) ใช้สลับชั้นที่ดูอยู่</p><p><b>ห้องนอนของลูก</b> เมื่อลูกโตพ้นวัยหัดเดิน แตะที่ตัวลูกหรือเปิดแถบ "ผู้คน" แล้วกด "จัดห้องนอนให้ลูก" เลือกสีและดูผังห้องก่อนจ่ายเงินได้ ลูกจะเข้านอนเอง ทำการบ้าน และเล่นในห้อง หรือแตะเตียงเดี่ยวที่มีอยู่แล้วเพื่อยกให้ลูก</p><p><b>สร้างตัวละครเอง</b> ตอนเริ่มเกมใหม่กด "สร้างตัวละครเอง" หรือเปิดตู้เสื้อผ้าในเมนูแล้วกดปุ่มเดียวกัน ปรับหุ่น หน้า ผม สีผิว และเลือกแบบเสื้อผ้าแยกตามโอกาสได้</p><p><b>เปลี่ยนชุด</b> วางตู้เสื้อผ้าในบ้าน แล้วแตะตู้เพื่อเลือกชุด สี และลายผ้า หรือเปิดจากเมนู ตั้งชุดนอนกับชุดกีฬาแยกไว้ ตัวละครจะเปลี่ยนชุดเองตามกิจกรรม</p><p><b>ทำงาน</b> หางานผ่านโทรศัพท์ ไปทำงานให้ตรงเวลา ฝึกทักษะให้ถึงเกณฑ์แล้วผลงานเต็มเพื่อเลื่อนตำแหน่ง</p><p><b>พบผู้คน</b> กด "ออกไปในเมือง" ไปคาเฟ่ สวน ทะเล ห้องสมุด ตลาด หรือยิม แตะที่ผู้คนเพื่อคุย แต่ละคนมีนิสัยและตารางชีวิตต่างกัน สนิทกันมากพอจะจีบ เดท เป็นแฟน และแต่งงานได้</p><p><b>เวลา</b> ใช้ปุ่มหยุด 1x 2x 3x ด้านบน หรือกดปุ่มเว้นวรรคเพื่อหยุดเวลา ทุกวันจันทร์ต้องจ่ายบิล</p><div class="btns"><button class="pri" data-a="close">เริ่มเลย</button></div><p class="mut">เครดิต: เสียงประกอบจาก Kenney, OpenGameArt, Freesound และ SFX CC0 (CC0) · พื้นผิวและเฟอร์นิเจอร์สแกนจาก Poly Haven และ ambientCG (CC0) · หญ้าและใบไม้จาก ez-tree โดย Daniel Greenheck (MIT) · การเคลื่อนไหวจากการจับภาพคนจริง: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu) และ "Sophia Animated 003" โดย Renderpeople (CC BY 4.0) · ร่างกาย ผม และเสื้อผ้าของตัวละครที่สร้างเอง จาก MakeHuman (CC0) · โมเดลโซฟา "Glam Velvet Sofa" โดย Wayfair จาก Khronos glTF Sample Assets (CC BY 4.0) · โมเดลตัวละครและเฟอร์นิเจอร์อื่นๆ จากไฟล์ที่เจ้าของเกมจัดหามา</p>`)}
+function helpModal(){openModal(`<h2>วิธีเล่น The real sim</h2><p><b>กล้อง 3D</b> ลากบนจอเพื่อหมุนมุมมอง ใช้ล้อเมาส์หรือถ่างสองนิ้วเพื่อซูม หรือกดปุ่มหมุน/ซูมที่มุมขวาล่าง</p><p><b>ดูแลความต้องการ</b> แตะเฟอร์นิเจอร์ในบ้านเพื่อกิน นอน อาบน้ำ หรือหาความบันเทิง ถ้าความต้องการต่ำ อารมณ์จะแย่และทำงานได้ไม่ดี</p><p><b>ตกแต่งบ้าน</b> กด "ตกแต่งบ้าน" เพื่อซื้อและจัดวางเฟอร์นิเจอร์ เปลี่ยนพื้น สีผนัง หรือต่อเติมบ้านให้ใหญ่ขึ้น ของตกแต่งทำให้อารมณ์ดีขึ้น กด "🏠 เปลี่ยนสไตล์บ้านและหลังคา" เพื่อลองสไตล์บ้าน ทรง วัสดุ และสีหลังคาก่อนจ่ายเงิน</p><p><b>ออกกำลังกายที่บ้าน</b> ซื้อเครื่องได้ในหมวด "ออกกำลังกาย" แตะเครื่องเพื่อฝึกทักษะร่างกาย แต่ละเครื่องใช้แรงและให้ความสนุกต่างกัน</p><p><b>ชั้น 2 และดาดฟ้า</b> กด "ตกแต่งบ้าน" แล้วเลือก "สร้างชั้น 2" หรือ "สร้างดาดฟ้า" จะได้บันไดมาด้วย แตะบันไดหรือแตะพื้นชั้นอื่นเพื่อเดินขึ้นลง ปุ่มชื่อชั้นที่มุมขวาล่าง (หรือ PageUp/PageDown) ใช้สลับชั้นที่ดูอยู่</p><p><b>ห้องนอนของลูก</b> เมื่อลูกโตพ้นวัยหัดเดิน แตะที่ตัวลูกหรือเปิดแถบ "ผู้คน" แล้วกด "จัดห้องนอนให้ลูก" เลือกสีและดูผังห้องก่อนจ่ายเงินได้ ลูกจะเข้านอนเอง ทำการบ้าน และเล่นในห้อง หรือแตะเตียงเดี่ยวที่มีอยู่แล้วเพื่อยกให้ลูก</p><p><b>เวลาครอบครัว</b> คู่ชีวิตและลูกใช้ของในบ้านเอง เช่น ดูทีวี อ่านหนังสือ ทำกับข้าว หรือแตะที่ตัวเขาแล้วกด "ชวนใช้ของในบ้าน" กด "👪 ชวนครอบครัว" เพื่อกินข้าวพร้อมกันที่โต๊ะหรือไปเที่ยวในเมืองด้วยกัน แล้วกดปุ่ม 👪 ที่นั่นเพื่อทำกิจกรรมทั้งครอบครัว</p><p><b>สร้างตัวละครเอง</b> ตอนเริ่มเกมใหม่กด "สร้างตัวละครเอง" หรือเปิดตู้เสื้อผ้าในเมนูแล้วกดปุ่มเดียวกัน ปรับหุ่น หน้า ผม สีผิว และเลือกแบบเสื้อผ้าแยกตามโอกาสได้</p><p><b>เปลี่ยนชุด</b> วางตู้เสื้อผ้าในบ้าน แล้วแตะตู้เพื่อเลือกชุด สี และลายผ้า หรือเปิดจากเมนู ตั้งชุดนอนกับชุดกีฬาแยกไว้ ตัวละครจะเปลี่ยนชุดเองตามกิจกรรม</p><p><b>ทำงาน</b> หางานผ่านโทรศัพท์ ไปทำงานให้ตรงเวลา ฝึกทักษะให้ถึงเกณฑ์แล้วผลงานเต็มเพื่อเลื่อนตำแหน่ง</p><p><b>พบผู้คน</b> กด "ออกไปในเมือง" ไปคาเฟ่ สวน ทะเล ห้องสมุด ตลาด หรือยิม แตะที่ผู้คนเพื่อคุย แต่ละคนมีนิสัยและตารางชีวิตต่างกัน สนิทกันมากพอจะจีบ เดท เป็นแฟน และแต่งงานได้</p><p><b>เวลา</b> ใช้ปุ่มหยุด 1x 2x 3x ด้านบน หรือกดปุ่มเว้นวรรคเพื่อหยุดเวลา ทุกวันจันทร์ต้องจ่ายบิล</p><div class="btns"><button class="pri" data-a="close">เริ่มเลย</button></div><p class="mut">เครดิต: เสียงประกอบจาก Kenney, OpenGameArt, Freesound และ SFX CC0 (CC0) · พื้นผิวและเฟอร์นิเจอร์สแกนจาก Poly Haven และ ambientCG (CC0) · หญ้าและใบไม้จาก ez-tree โดย Daniel Greenheck (MIT) · การเคลื่อนไหวจากการจับภาพคนจริง: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu) และ "Sophia Animated 003" โดย Renderpeople (CC BY 4.0) · ร่างกาย ผม และเสื้อผ้าของตัวละครที่สร้างเอง จาก MakeHuman (CC0) · โมเดลโซฟา "Glam Velvet Sofa" โดย Wayfair จาก Khronos glTF Sample Assets (CC BY 4.0) · โมเดลตัวละครและเฟอร์นิเจอร์อื่นๆ จากไฟล์ที่เจ้าของเกมจัดหามา</p>`)}
 function aspModal(){openModal(`<h2>ความฝันเป็นจริงแล้ว!</h2><p>${esc(S.name)} ทำความฝัน "${ASPS[S.asp].n}" สำเร็จ ได้รับรางวัล ${fm(ASPS[S.asp].rw||10000)} ฿</p><h3>เลือกความฝันใหม่</h3><div class="opt">${Object.entries(ASPS).map(([k,a])=>`<button data-a="newasp" data-v="${k}"><b>${a.hard?'🔥 ':''}${a.n}</b><small>${a.d}${a.hard?' · ยาก รางวัล '+fm(a.rw)+' ฿':''}</small></button>`).join('')}</div>`)}
 
 // ================= save =================
@@ -10665,11 +10901,11 @@ function onTap(e){if(mode!='play'||ui.modal||!R)return;const p=cpt(e);ui.popAt=[
   if(h&&h.u.kind=='npc'){if(String(h.u.id).startsWith('kid_'))return popKid(h.u.id);return popNpc(NPCS.find(n=>n.id==h.u.id))}
   if(h&&h.u.kind=='item'){const it=S.house.items.find(i=>i.uid==h.u.id);if(it&&(!CAT[it.type].walk||CAT[it.type].acts.length))return popItem(it)}
   if(!inH(t.x,t.y))return;{const it2=itemAt(t.x,t.y);if(it2&&(CAT[it2.type].acts.length||it2.type=='stair'))return popItem(it2)}enqueue({kind:'goto',x:t.x,y:t.y});return updateDOM(true)}
- if(VEN[S.loc]){if(h&&h.u.kind=='npc')return popNpc(NPCS.find(n=>n.id==h.u.id));showPop(VEN[S.loc].n,VEN[S.loc].acts.map(a=>({l:a.l,sub:a.cost?a.cost+' ฿':a.dur+' นาที',f:()=>enqueue({kind:'venue',aid:a.id})})))}}
+ if(VEN[S.loc]){if(h&&h.u.kind=='npc'&&String(h.u.id).startsWith('kid_'))return showPop(famName(h.u.id),famMenu(h.u.id));if(h&&h.u.kind=='npc')return popNpc(NPCS.find(n=>n.id==h.u.id));showPop(VEN[S.loc].n,VEN[S.loc].acts.map(a=>({l:a.l,sub:a.cost?a.cost+' ฿':a.dur+' นาที',f:()=>enqueue({kind:'venue',aid:a.id})})))}}
 // ================= guests =================
 function guestStep(dt){const gs=guestsHere(),now=performance.now();for(const id in ui.gp)if(!gs.find(n=>n.id==id))delete ui.gp[id];
- for(const n of gs){let p=ui.gp[n.id];if(p&&lvOf(p.y)>nLv())p=null;if(!p){const d=freeNear(door());p=ui.gp[n.id]={x:d.x,y:d.y,path:[],next:now+1500,dir:'up'}}if(n.baby||(S.cur&&S.cur.kind=='kid'&&S.cur.npc==n.id)){p.path=[];p.ka=p.go=null;continue}if(kidLife(n,p,now))continue;
-  if(!p.path.length&&now>p.next&&S.speed>0){const s=sz(),nl=nLv(),l0=lvOf(p.y),go=nl&&!(n.st=='toddler')&&Math.random()<.14,l=go?(l0+1+Math.floor(Math.random()*nl))%(nl+1):l0,tx=go?Math.floor(Math.random()*s.c):clamp(Math.round(p.x+rnd(-3,3)),0,s.c-1),ty=l*UP+(go?Math.floor(Math.random()*s.r):clamp(Math.round(ly(p.y)+rnd(-3,3)),0,s.r-1));const pt=findPath({x:Math.round(p.x),y:Math.round(p.y)},new Set([tx+','+ty]));p.path=pt||[];p.next=now+rnd(2500,6000)}
+ for(const n of gs){let p=ui.gp[n.id];if(p&&lvOf(p.y)>nLv())p=null;if(!p){const d=freeNear(door());p=ui.gp[n.id]={x:d.x,y:d.y,path:[],next:now+1500,dir:'up'}}if(n.baby||(S.cur&&S.cur.kind=='kid'&&S.cur.npc==n.id)){p.path=[];p.ka=p.go=p.fa=p.fg=null;p.fs=0;continue}const fl=famLife(n,p,now);if(fl==1||(!fl&&kidLife(n,p,now)))continue;
+  if(!fl&&!p.path.length&&now>p.next&&S.speed>0){const s=sz(),nl=nLv(),l0=lvOf(p.y),go=nl&&!(n.st=='toddler')&&Math.random()<.14,l=go?(l0+1+Math.floor(Math.random()*nl))%(nl+1):l0,tx=go?Math.floor(Math.random()*s.c):clamp(Math.round(p.x+rnd(-3,3)),0,s.c-1),ty=l*UP+(go?Math.floor(Math.random()*s.r):clamp(Math.round(ly(p.y)+rnd(-3,3)),0,s.r-1));const pt=findPath({x:Math.round(p.x),y:Math.round(p.y)},new Set([tx+','+ty]));p.path=pt||[];p.next=now+rnd(2500,6000)}
   let rem=[0,1.35,2.4,3.6][S.speed]*dt*(nLv()&&stairAt(Math.round(p.x),Math.round(p.y))?.65:1);while(rem>0&&p.path.length){const t=p.path[0];lvShift(p,t);const dx=t.x-p.x,dy=t.y-p.y,dd=Math.hypot(dx,dy);p.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');if(dd<=rem){p.x=t.x;p.y=t.y;p.path.shift();rem-=dd}else{p.x+=dx/dd*rem;p.y+=dy/dd*rem;rem=0}}}}
 
 // ================= loop =================
