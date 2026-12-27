@@ -7306,11 +7306,11 @@ function fp(type,r){const d=CAT[type];return r&1?{w:d.h,h:d.w}:{w:d.w,h:d.h}}
 function addItem(type,x,y,r){const it={uid:S.house.uid++,type,x,y};if(r)it.r=r;S.house.items.push(it);return it}
 
 // ================= helpers =================
-function toast(m,k=''){const t=document.createElement('div');t.className='toast '+k;t.textContent=m;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),4200);while($('#toasts').children.length>4)$('#toasts').firstChild.remove()}
-function log(m){S.log.unshift('['+clockStr()+'] '+m);S.log.length=Math.min(S.log.length,40)}
+function toast(m,k=''){if(ui.quiet)return;const t=document.createElement('div');t.className='toast '+k;t.textContent=m;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),4200);while($('#toasts').children.length>4)$('#toasts').firstChild.remove()}
+function log(m){if(ui.quiet)return;S.log.unshift('['+clockStr()+'] '+m);S.log.length=Math.min(S.log.length,40)}
 function addMl(n,v,d){S.ml=S.ml.filter(m=>m.n!=n);S.ml.push({n,v,u:S.t+d})}
 function addXp(k,v,quiet){const m=(S.trait=='smart'?1.25:1)*(S.trait=='foodie'&&k=='cooking'?1.5:1);const b=lvl(k);S.xp[k]+=v*m;const a=lvl(k);if(a>b){toast('ทักษะ'+SKN[k]+' เพิ่มเป็นระดับ '+a,'good');log('ทักษะ'+SKN[k]+'ขึ้นเป็นระดับ '+a);emit('skillup')}}
-function emit(ev,n=1){for(const w of S.wants){if(w.done)continue;const d=WANTS.find(x=>x.id==w.id);if(d.ev!=ev)continue;w.p+=n;if(w.p>=(d.c||1)){w.done=true;S.money+=100;addMl('สมหวังเล็กๆ',8,360);toast('ทำสำเร็จ: '+d.n+' (+100 ฿)','good');log('ทำความปรารถนาสำเร็จ: '+d.n)}}}
+function emit(ev,n=1){if(ui.quiet)return;for(const w of S.wants){if(w.done)continue;const d=WANTS.find(x=>x.id==w.id);if(d.ev!=ev)continue;w.p+=n;if(w.p>=(d.c||1)){w.done=true;S.money+=100;addMl('สมหวังเล็กๆ',8,360);toast('ทำสำเร็จ: '+d.n+' (+100 ฿)','good');log('ทำความปรารถนาสำเร็จ: '+d.n)}}}
 function earn(p,msg){p=Math.round(p);S.money+=p;S.earnedToday+=p;S.stats.earned+=p;emit('earn',p);toast(msg+' '+fm(p)+' ฿','good');log(msg+' '+fm(p)+' ฿')}
 function payFor(a){const c=a.cost||0;if(c>S.money){toast('เงินไม่พอ ต้องใช้ '+fm(c)+' ฿','bad');return false}S.money-=c;return true}
 function reqFail(a){switch(a.req){case'fridge':return hasType('fridge')?null:'ต้องมีตู้เย็นในบ้านก่อน';case'cook3':return lvl('cooking')>=3?null:'ต้องมีทักษะทำอาหารระดับ 3';case'logic1':return lvl('logic')>=1?null:'ต้องมีทักษะตรรกะระดับ 1';case'cre2':return lvl('creativity')>=2?null:'ต้องมีความคิดสร้างสรรค์ระดับ 2'}return null}
@@ -7354,10 +7354,10 @@ function wallTap(f){const iw=S.house.iw=S.house.iw||[],m=iwMap(),t=build.tool;
 function extCost(dir){const s=sz();return(dir=='back'?s.c:s.r)*EXTP}
 function extOK(dir){const s=sz();return dir=='back'?s.r<14:s.c<20}
 function extend(dir){if(!extOK(dir))return;const cost=extCost(dir);if(S.money<cost){toast('เงินไม่พอ','bad');return}S.money-=cost;
- const e=S.house.ext=S.house.ext||{c:0,r:0};S.house.dx=door().x;const iw=S.house.iw||[];
+ const kh=kHold(),e=S.house.ext=S.house.ext||{c:0,r:0};S.house.dx=door().x;const iw=S.house.iw||[];
  if(dir=='back'){e.r++;S.house.items.forEach(i=>i.y++);iw.forEach(w=>w.y++);if(build&&build.held)build.held.y++;S.pos.y++}
  else if(dir=='left'){e.c++;S.house.items.forEach(i=>i.x++);iw.forEach(w=>w.x++);if(build&&build.held)build.held.x++;S.house.dx++;S.pos.x++}else e.c++;
- const nm={left:'ด้านซ้าย',right:'ด้านขวา',back:'ด้านหลัง'}[dir];toast('ต่อเติมบ้าน'+nm+'แล้ว ('+sz().c+'×'+sz().r+' ช่อง)','good');log('ต่อเติมบ้าน'+nm+' '+fm(cost)+' ฿');emit('buy')}
+ kHeld(kh,dir=='left'?1:0,dir=='back'?1:0);const nm={left:'ด้านซ้าย',right:'ด้านขวา',back:'ด้านหลัง'}[dir];toast('ต่อเติมบ้าน'+nm+'แล้ว ('+sz().c+'×'+sz().r+' ช่อง)','good');log('ต่อเติมบ้าน'+nm+' '+fm(cost)+' ฿');emit('buy')}
 const ptile=()=>({x:Math.round(S.pos.x),y:Math.round(S.pos.y)});
 const D4=[[1,0],[-1,0],[0,1],[0,-1]];
 function findPath(from,goals){const o=occ(),wm=iwMap(),k0=from.x+','+from.y,ST=stairs(),on=ST.length&&stairAt(from.x,from.y);
@@ -7376,7 +7376,7 @@ function jobLabel(j){if(j.kind=='obj'){const it=S.house.items.find(i=>i.uid==j.u
 function enqueue(j){if(S.cur&&S.cur.auto)S.cur=null;S.q=S.q.filter(x=>!x.auto);if(S.q.length>=5){toast('คิวเต็มแล้ว (สูงสุด 5 อย่าง)');return}S.q.push(j);S.idle=0;if(!S.cur)startNext()}
 function startNext(){
  if(S.cur||!S.q.length)return;const j=S.q.shift();
- if(j.kind=='obj'){if(S.loc!='home')return;const it=S.house.items.find(i=>i.uid==j.uid);if(!it)return;const a=CAT[it.type].acts.find(x=>x.id==j.aid);const why=reqFail(a);if(why){toast(why,'bad');return}
+ if(j.kind=='obj'){if(S.loc!='home')return;const it=S.house.items.find(i=>i.uid==j.uid);if(!it)return;const a=CAT[it.type].acts.find(x=>x.id==j.aid);const why=reqFail(a)||(a.sleep&&bedInUse(it)?'มีคนนอนอยู่บนเตียงนี้':'');if(why){toast(why,'bad');return}
   let seat=null;if(it.type=='tv'){const so=S.house.items.filter(i=>i.type=='sofa');seat=so.sort((p1,p2)=>Math.hypot(p1.x-it.x,p1.y-it.y)-Math.hypot(p2.x-it.x,p2.y-it.y))[0]||null}else if(it.type.startsWith('fridge')&&['snack','sandwich'].includes(a.id))seat=S.house.items.find(i=>i.type=='table')||null;
   let p=seat&&findPath(ptile(),itemGoals(seat));if(!p){seat=null;p=findPath(ptile(),itemGoals(it))}if(!p){toast('เดินไปไม่ถึง ลองจัดเฟอร์นิเจอร์ใหม่','bad');return}S.cur={kind:'obj',uid:it.uid,seat:seat?seat.uid:null,a,phase:'walk',path:p,el:0,auto:j.auto}}
  else if(j.kind=='goto'){const p=findPath(ptile(),new Set([j.x+','+j.y]));if(p)S.cur={kind:'goto',a:{l:'เดิน',dur:0},phase:'walk',path:p,el:0}}
@@ -7411,7 +7411,7 @@ function autonomy(){
  for(const k of order){const v=S.needs[k];if(v>45)break;
   if(k=='social'){const gs=guestsHere();if(gs.length){S.q.push({kind:'social',npc:gs[0].id,iid:'chat',auto:1});return}}
   let best=null,bs=0;
-  for(const it of S.house.items)for(const a of CAT[it.type].acts){const pv=a.per[k]||0;if(pv<=0||a.instant)continue;if(reqFail(a)||(a.cost||0)>S.money)continue;
+  for(const it of S.house.items)for(const a of it.own||it.type=='kbed'?[]:CAT[it.type].acts){const pv=a.per[k]||0;if(pv<=0||a.instant)continue;if(reqFail(a)||(a.cost||0)>S.money)continue;
    if(a.id=='sleep'&&!(v<25||hour()>=21||hour()<6))continue;if(a.id=='nap'&&v>35)continue;
    const sc=pv-(a.cost?.4:0)-(Object.values(a.per).some(x=>x<0)?.3:0);if(sc>bs){bs=sc;best={kind:'obj',uid:it.uid,aid:a.id,auto:1}}}
   if(best){S.q.push(best);return}}
@@ -7432,7 +7432,7 @@ function tick(){
  if(S.loc=='home'&&!S.cur&&!S.q.length){S.idle++;if(S.free&&S.idle>=25){S.idle=0;autonomy()}}else S.idle=0;
  if(S.t%10==0){S.ml=S.ml.filter(m=>m.u>S.t);for(const n of NPCS){const r=S.rel[n.id];if(r&&r.vu&&S.t>=r.vu){r.vu=0;if(S.loc=='home'&&r.st!='spouse'){toast(n.n+' ขอตัวกลับบ้านแล้ว');log(n.n+' กลับบ้านไปแล้ว')}}}}
  if(S.t%20==0)partnerInvite();
- kidsTick();careTick();careReport();
+ kidsTick();kidsRoomTick();careTick();careReport();
  if(S.t%60==0)hourly();
  if(sl&&!c.sp&&S.t%5==0){const it=S.house.items.find(i=>i.uid==(c.seat||c.uid)),sp=spouseInBed();if(it&&it.type=='bed2'&&sp){c.sp=1;const r=rel(sp.id);r.r=clamp(r.r+2,0,100);r.f=clamp(r.f+1,-100,100);addMl('นอนข้างคนที่รัก',8,600);log('เข้านอนพร้อม'+sp.n)}}
  if(S.t%1440==0)newDay();
@@ -7467,7 +7467,7 @@ function nbkAnswer(y){const p=ui.nbk;ui.nbk=null;closeModal();if(!p)return;const
  if(!r.met){r.met=1;emit('meet');log('ได้รู้จักกับเพื่อนบ้าน '+n.n)}r.f=clamp(r.f+6,-100,100);r.last=S.t;r.vf=S.t;r.vu=S.t+150;
  for(const k in p.gf[1])S.needs[k]=clamp(S.needs[k]+p.gf[1][k],0,100);addMl('เพื่อนบ้านใจดี',8,360);toast(n.n+' มาเยี่ยมพร้อม'+p.gf[0],'good');log(n.n+' มาเยี่ยมบ้าน')}
 function hourly(){if(S.preg&&S.t-S.preg.t0>=3*1440&&S.loc=='home'&&!ui.modal&&mode=='play'){babyBorn();return}neighborKnock();stockHour();if(!S.aspDone&&aspProg()>=1){S.aspDone=true;S.money+=ASPS[S.asp].rw||10000;log('ความฝันในชีวิตเป็นจริง: '+ASPS[S.asp].n);aspModal()}}
-function newDay(){S.stats.days++;kidsDay();stockDay();S.earnedToday=0;S.wants=pickWants();
+function newDay(){S.stats.days++;kidsDay();kidsRoomDay();stockDay();S.earnedToday=0;S.wants=pickWants();
  for(const id in S.rel){const r=S.rel[id];if(S.t-r.last>3*1440&&r.f>0)r.f=Math.max(0,r.f-1.5)}
  log('เริ่มวัน'+DAYS[wday()]+' วันที่ '+(day()+1));
  if(wday()==1&&S.job&&CAREERS[S.job.c].elite){const j=S.job,C=CAREERS[j.c];if(j.perf<25){if(j.lv>0){j.lv--;j.perf=45;toast('ผลประเมินรายสัปดาห์ไม่ผ่าน! ถูกลดตำแหน่งเป็น '+C.lv[j.lv].t,'bad');log('ถูกลดตำแหน่งเป็น '+C.lv[j.lv].t)}else{toast('ผลประเมินไม่ผ่าน ถูกให้ออกจากงาน'+C.lv[0].t,'bad');log('ถูกให้ออกจากงาน');S.job=null}}else{j.perf=clamp(j.perf-8,-50,100);log('ประเมินผลงานรายสัปดาห์ผ่าน (สายงานระดับสูงต้องรักษามาตรฐาน)')}}
@@ -7813,8 +7813,8 @@ function pose(g,{walk=false,dir='down',sit=false,lie=false,t=0,happy=true,talk=f
 // ---------- furniture ----------
 // front face of a model at a given height, so a TV picture sits on the glass and not at the edge of the foot
 function topZ(m,y){const v=new THREE.Vector3();let z=-9;m.updateMatrixWorld(true);m.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(v.y>y)z=Math.max(z,v.z)}});return z>-9?z-.35:0}
-function makeItem(type){const d=CAT[type],g=grp(),w=d.w,D=d.h,an={};g.userData.an=an;
- if(HITEM[type]){const B=BX(BK()),f=HITEM[type](B,w,D);B.flush(g);if(typeof f=='function')f(an,g);if(type=='stove'){for(const[x,z]of[[.29,.24],[.71,.24],[.29,.56],[.71,.56]]){const q=sp(g,.06,'#5aa8ff',x,.97,z,{basic:1,ns:1});q.visible=false;an.fl.push(q)}}if(!d.walk)blob(g,w*1.05,D*.95,w/2,D/2,.32);else g.traverse(o=>{o.castShadow=false});return g}
+function makeItem(type,it){const d=CAT[type],g=grp(),w=d.w,D=d.h,an={};g.userData.an=an;
+ if(HITEM[type]){const B=BX(BK()),f=HITEM[type](B,w,D,it);B.flush(g);if(typeof f=='function')f(an,g);if(type=='stove'){for(const[x,z]of[[.29,.24],[.71,.24],[.29,.56],[.71,.56]]){const q=sp(g,.06,'#5aa8ff',x,.97,z,{basic:1,ns:1});q.visible=false;an.fl.push(q)}}if(!d.walk)blob(g,w*1.05,D*.95,w/2,D/2,.32);else g.traverse(o=>{o.castShadow=false});return g}
  switch(type){
  case'bed1':case'bed2':{if(type=='bed2'&&(glbItem(g,'mbed',w,D)||glbItem(g,'bed',w,D)))break;const fr=type=='bed1'?'#a8744a':'#6b4a35',bc=type=='bed1'?'#5aa9a3':'#e86b5a';bx(g,w-.1,.28,D-.1,fr,w/2,.14,D/2);bx(g,w-.1,.8,.1,shade(fr,-15),w/2,.4,.07);bx(g,w-.2,.14,D-.3,'#fbfbfb',w/2,.35,D/2+.08);
   const n=type=='bed1'?1:2,pw=(w-.3)/n;for(let i=0;i<n;i++)bx(g,pw-.08,.1,.3,'#dfe9f2',.15+pw*(i+.5),.47,.38);bx(g,w-.16,.08,D*.56,bc,w/2,.46,D-D*.28-.08);bx(g,w-.16,.081,.12,shade(bc,30),w/2,.461,D*.44);break}
@@ -8007,9 +8007,9 @@ function buildHome(){const s=sz(),c=s.c,r=s.r,sc=new THREE.Scene(),dr=door();lig
   const px=c/2+2.45,pd=Math.max(3,r-2.2),pz=-r/2+.5+pd/2;blades(sc,[[-fx-3,fb-1,fx+3,-r/2-.3],[-fx-3,-r/2-.3,-c/2-.4,fz+.2],[c/2+.4,-r/2-.3,fx+3,fz+.2],[-c/2-.4,r/2+.9,c/2+.4,fz+.6]],(x,z)=>!(Math.abs(x-gx)<.68&&z>r/2)&&!(Math.abs(x-gx)<1.4&&z<r/2+1.45&&z>0)&&!(Math.abs(x-px)<1.62&&Math.abs(z-pz)<pd/2+.45)&&!(Math.abs(x)<c/2+.05&&z>r/2+.2&&z<r/2+1.02)&&!(z>fz+.9))}
  {const B=BX(BK());B.rb('carpet','#8a6a4c',.9,.022,.56,.008,dx+.5,.002,r/2-.34,{ao:0});for(const q of[-.23,.23])B.box('carpet','#4a3526',.82,.004,.03,dx+.5,.023,r/2-.34+q,{ao:0});B.flush(sc)};
  const UPL={walls,iws,lv:[]};for(let l=1;l<=nLv();l++)buildLevel(sc,s,dr,l,UPL);
- const items={},ilv={},ist={},blankets=[];let duvet=null;for(const it of S.house.items){const l0=lvOf(it.y),y0=ly(it.y);ilv[it.uid]=l0;ist[it.uid]=it.type=='stair';const d=CAT[it.type],m=makeItem(it.type),f=fp(it.type,it.r),pv=grp();m.userData.w=d.w;pv.position.set(it.x+f.w/2-c/2,baseY(l0),y0+f.h/2-r/2);pv.rotation.y=-(it.r||0)*Math.PI/2;m.position.set(-d.w/2,0,-d.h/2);pv.add(m);pickable(pv,'item',it.uid);sc.add(pv);items[it.uid]=m;
+ const items={},ilv={},ist={},blankets=[];let duvet=null;for(const it of S.house.items){const l0=lvOf(it.y),y0=ly(it.y);ilv[it.uid]=l0;ist[it.uid]=it.type=='stair';const d=CAT[it.type],m=makeItem(it.type,it),f=fp(it.type,it.r),pv=grp();m.userData.w=d.w;pv.position.set(it.x+f.w/2-c/2,baseY(l0),y0+f.h/2-r/2);pv.rotation.y=-(it.r||0)*Math.PI/2;m.position.set(-d.w/2,0,-d.h/2);pv.add(m);pickable(pv,'item',it.uid);sc.add(pv);items[it.uid]=m;
   if(d.light){const pl=new THREE.PointLight(LC('#ffc878'),0,5.5,1.6);pl.position.set(it.x-c/2+.5,baseY(l0)+1.35,y0-r/2+.5);sc.add(pl);sc.userData.L.lamps.push(pl)}
-  if(it.type=='bed1'||it.type=='bed2'){const bw=d.w==2?1.8:.9,bk=rb(m,bw,.36,1.44,.15,d.w==2?'#e9e1d4':'#7fa6d9',d.w/2,bedY(it)-.01,1.36,{r:.9});bk.userData.y0=bk.position.y;bk.visible=false;bk.castShadow=true;const fd=rb(bk,bw+.02,.06,.22,.03,'#f4f1ea',0,.17,-.61,{r:.8});blankets.push([it.uid,bk]);if(it.type=='bed2'&&!duvet)duvet=bk}}
+  if(it.type=='bed1'||it.type=='bed2'||it.type=='kbed'){const bw=d.w==2?1.8:.9,kb=it.type=='kbed',bk=rb(m,kb?.95:bw,kb?.42:.36,1.44,.15,d.w==2?'#e9e1d4':it.type=='kbed'?kth(it).a:'#7fa6d9',d.w/2,bedY(it)+(kb?.015:-.01),1.36,{r:.9});bk.userData.y0=bk.position.y;bk.visible=false;bk.castShadow=true;const fd=rb(bk,(kb?.95:bw)+.02,.06,.22,.03,'#f4f1ea',0,kb?.2:.17,-.61,{r:.8});blankets.push([it.uid,bk]);if(it.type=='bed2'&&!duvet)duvet=bk}}
  const cl=new THREE.PointLight(LC('#ffd9a0'),.4,Math.max(c,r)*1.4,1.2);cl.position.set(0,2.4,0);sc.add(cl);sc.userData.L.ceil=cl;
  const pts=[];for(let i=0;i<=c;i++)pts.push(i-c/2,.02,-r/2,i-c/2,.02,r/2);for(let j=0;j<=r;j++)pts.push(-c/2,.02,j-r/2,c/2,.02,j-r/2);const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));const grid=new THREE.LineSegments(gg,new THREE.LineBasicMaterial({color:'#ffffff',transparent:true,opacity:.45}));grid.raycast=()=>{};sc.add(grid);
  Object.assign(sc.userData,{roof:kRoof(sc,c,r,dx),walls,items,ilv,ist,lv:UPL.lv,grid,iws,ghost:null,gt:'',duvet,blankets,wg:null,wgk:''});return sc}
@@ -8037,13 +8037,13 @@ function updHome(t){const U=SC.userData,s=sz(),na=nightA(hour())/.45,c=S.cur,doi
  let yaw=0;const toW=(it,lx,lz)=>{const d=CAT[it.type],f=fp(it.type,it.r),a=-(it.r||0)*Math.PI/2,x=lx-d.w/2,z=lz-d.h/2,cs=Math.cos(a),sn=Math.sin(a);return[it.x+f.w/2-s.c/2+x*cs+z*sn,ly(it.y)+f.h/2-s.r/2-x*sn+z*cs]};
  if(doing&&c.kind!='kid'){const it=S.house.items.find(i=>i.uid==(c.seat||c.uid));if(it){const d=CAT[it.type],ix=0,iz=0;yaw=-(it.r||0)*Math.PI/2;
   if(['bed1','bed2'].includes(it.type)){px=ix+(it.type=='bed2'&&spB?.55:d.w/2);pz=iz+.19+LH;py=bedY(it);o={lie:1,bed:1,t}}
-  else if(it.type=='sofa'){if(c.a.sleep){px=ix+d.w-.12;pz=iz+.55;py=.5;o={lie:1,sofa:1,t}}else{px=ix+d.w/2;pz=iz+.5;py=-.46+.92-HY;o={sit:1,relax:1,dir:'down',t,happy}}}
+  else if(it.type=='sofa'||it.type=='kbean'){if(c.a.sleep){px=ix+d.w-.12;pz=iz+.55;py=.5;o={lie:1,sofa:1,t}}else{px=ix+d.w/2;pz=iz+.5;py=-.46+.92-HY;o={sit:1,relax:1,dir:'down',t,happy}}}
   else if(it.type=='bath'){px=ix+d.w/2;pz=iz+.5;py=-.55+.92-HY;o={sit:1,bath:1,dir:'right',t,happy}}
   else if(it.type=='shower'){px=ix+.5;pz=iz+.55;o={dir:'down',t,happy}}
   else if(it.type=='tread'){px=ix+.5;pz=iz+1.1;py=.16;o={walk:S.speed>0,dir:'up',t,v:3}}
   else if(it.type=='pc'){const gl=!!(GLB.desk&&GLB.laptop2);px=ix+d.w/2;pz=iz+(gl?1.0:.92);py=-.46+.92-HY+(gl?.02:.02);o={sit:1,dir:'up',t,happy,type:S.speed>0}}
   else if(it.type=='table'){const gl=!!GLB.table;if(gl){px=ix+1.33;pz=iz+1.25;py=-.46+.92-HY;o={sit:1,dir:'left',t,happy}}else{px=ix+d.w/2;pz=iz+d.h-.05;py=-.46+.92-HY;o={sit:1,dir:'up',t,happy}}}
-  else yaw=0;if(yaw||['bed1','bed2','sofa','bath','shower','tread','pc','table'].includes(it.type))[px,pz]=toW(it,px,pz)}}
+  else yaw=0;if(yaw||['bed1','bed2','sofa','kbean','bath','shower','tread','pc','table'].includes(it.type))[px,pz]=toW(it,px,pz)}}
  if(c&&c.a.lie)o={lie:1,t};
  const dine=c&&c.kind=='social'&&c.a.dine&&c.phase=='do',tb=dine&&S.house.items.find(i=>i.type=='table'),TS=(sd)=>GLB.table?[1+sd*.33,1.25,sd>0?'left':'right']:[1,sd>0?1.95:.05,sd>0?'up':'down'];
  if(tb){const[lx,lz,dd]=TS(1);[px,pz]=toW(tb,lx,lz);yaw=-(tb.r||0)*Math.PI/2;py=-.46+.92-HY;o={sit:1,dir:dd,t,happy,act:Math.floor(t/9)%2?'eat':'talk'}}
@@ -8058,7 +8058,8 @@ function updHome(t){const U=SC.userData,s=sz(),na=nightA(hour())/.45,c=S.cur,doi
    if((kPicked(kc)||cvm)&&carryKid(cvm||me,m,'k_hold',n,t)){const q=(cvm||me).position;p.x=kPicked(kc)?S.pos.x:p.x;p.y=kPicked(kc)?S.pos.y:p.y;U.gp.push([n,q.x,q.z,kPicked(kc)?meL:heightAt(q.x+s.c/2-.5,q.z+s.r/2-.5+lvOf((ui.gp[S.cgVis.sp]||S.pos).y)*UP)]);continue}
    const ks=kc&&!build?careKid(U,me,m,n,kc,t,toW):null;if(ks){U.gp.push([n,ks[0],ks[1],meL]);continue}
    const bu=kc&&kc.phase=='do'&&kc.a.go=='bed'?kc.uid:k&&kidSleeping(k)?k.bedU:null,bit=(bu&&S.house.items.find(i=>i.uid==bu))||((n.baby||(k&&kidSleeping(k)))&&S.house.items.find(i=>i.type=='crib'));
-   if(bit){const d=CAT[bit.type],cr=bit.type=='crib';const lx=!cr&&d.w==2?(kc?careBed(bit,toW,me.position.x,me.position.z).lx:.55):d.w/2;const[wx,wz]=toW(bit,lx,cr?.5+H2:Math.min(d.h-.1,.28+H2));m.position.set(wx,cr?.58:bedY(bit)+.03,wz);pose(m,{lie:1,bed:1,t,slp:!!(k&&kidSleeping(k))});m.rotation.order='YXZ';m.rotation.y=-(bit.r||0)*PI2;U.gp.push([n,wx,wz,iL(bit)]);continue}}
+   if(bit){const d=CAT[bit.type],cr=bit.type=='crib';const lx=!cr&&d.w==2?(kc?careBed(bit,toW,me.position.x,me.position.z).lx:.55):d.w/2;const[wx,wz]=toW(bit,lx,cr?.5+H2:Math.min(d.h-.1,.28+H2));m.position.set(wx,cr?.58:bedY(bit)+.03,wz);pose(m,{lie:1,bed:1,t,slp:!!(k&&kidSleeping(k))});m.rotation.order='YXZ';m.rotation.y=-(bit.r||0)*PI2;U.gp.push([n,wx,wz,iL(bit)]);continue}
+   const ka=!kc&&!build&&p.ka?kidPose(m,n,p,t,toW):null;if(ka){U.gp.push([n,...ka]);continue}}
   if(n.baby){const cr=S.house.items.find(i=>i.type=='crib');let wx,wz,wy=.03;if(cr){[wx,wz]=toW(cr,.5,.5+(m.userData.H||.62)*1.0);wy=.5}else[wx,wz]=homeXZ(p.x,p.y);m.position.set(wx,wy,wz);pose(m,{lie:1,t});m.rotation.order='YXZ';m.rotation.y=cr?-(cr.r||0)*Math.PI/2:0;U.gp.push([n,wx,wz,cr?iL(cr):baseY(lvOf(p.y))]);continue}
   if(tb&&c.npc==n.id){const[lx,lz,dd]=TS(-1),[wx,wz]=toW(tb,lx,lz);m.position.set(wx,-.46+.92-(m.userData.hipY||.92),wz);pose(m,{sit:1,dir:dd,t,happy:true,npc:1,act:Math.floor(t/9)%2?'talk':'eat',look:headOf(me)});m.rotation.order='YXZ';m.rotation.y+=-(tb.r||0)*Math.PI/2;U.gp.push([n,wx,wz,iL(tb)]);continue}
   if(spB&&spN.id==n.id){const[wx,wz]=toW(spB,1.45,.19+(m.userData.H||1.85)),[tx,tz]=toW(spB,1.45,1.2);m.position.set(wx,bedY(spB),wz);pose(m,{lie:1,bed:1,t});m.rotation.order='YXZ';m.rotation.y=-(spB.r||0)*Math.PI/2;U.gp.push([n,tx,tz,iL(spB)]);continue}
@@ -8067,7 +8068,7 @@ function updHome(t){const U=SC.userData,s=sz(),na=nightA(hour())/.45,c=S.cur,doi
   if(pair0&&!pair)m.position.set(x,0,z);if(pair){m.position.set(x,0,z);const[nx,nz]=socialPair(me,m,px,pz,c);U.gp.push([n,nx,nz]);continue}U.gp.push([n,x,z])}
  {const zS=s.r/2+4+1.55,L=60;sw.forEach((n,i)=>{const m=P(n.id,n.look);if(m.parent!==SC)SC.add(m);const v=1.05+(i%3)*.14,fw=i%2==0,ph=((t*v+i*17.3)%L+L)%L,x=fw?-L/2+ph:L/2-ph,z=zS+(fw?-.4:.4);m.position.set(x,.13,z);pose(m,{walk:true,dir:fw?'right':'left',t,happy:true,act:i%4==2?'phone':null});U.gp.push([n,x,z,0])})}
  lvLift(U,me,meL,rf);
- const ty=build&&(build.held?build.held.type:build.sel);if(U.gt!==ty){if(U.ghost)SC.remove(U.ghost);U.ghost=null;U.gt=ty;if(ty){const gh=makeItem(ty);gh.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.6;m.castShadow=false;m.raycast=()=>{}}});const d=CAT[ty],pl=new THREE.Mesh(new THREE.PlaneGeometry(d.w,d.h),new THREE.MeshBasicMaterial({color:'#3cc86e',transparent:true,opacity:.35}));pl.rotation.x=-Math.PI/2;pl.position.set(d.w/2,.03,d.h/2);pl.raycast=()=>{};gh.add(pl);const gp=grp();gh.position.set(-d.w/2,0,-d.h/2);gp.add(gh);gp.userData.pl=pl;U.ghost=gp;SC.add(gp)}}
+ const ty=build&&(build.held?build.held.type:build.sel);if(U.gt!==ty){if(U.ghost)SC.remove(U.ghost);U.ghost=null;U.gt=ty;if(ty){const gh=makeItem(ty,build.held);gh.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.6;m.castShadow=false;m.raycast=()=>{}}});const d=CAT[ty],pl=new THREE.Mesh(new THREE.PlaneGeometry(d.w,d.h),new THREE.MeshBasicMaterial({color:'#3cc86e',transparent:true,opacity:.35}));pl.rotation.x=-Math.PI/2;pl.position.set(d.w/2,.03,d.h/2);pl.raycast=()=>{};gh.add(pl);const gp=grp();gh.position.set(-d.w/2,0,-d.h/2);gp.add(gh);gp.userData.pl=pl;U.ghost=gp;SC.add(gp)}}
  if(U.ghost){if(ui.hover){const rr2=build.held?build.held.r||0:build.rot,f=fp(ty,rr2);U.ghost.visible=true;U.ghost.position.set(ui.hover.x+f.w/2-s.c/2,baseY(lvOf(ui.hover.y)),ly(ui.hover.y)+f.h/2-s.r/2);U.ghost.rotation.y=-rr2*Math.PI/2;U.ghost.userData.pl.material.color.set(canPlace(ty,ui.hover.x,ui.hover.y,build.held&&build.held.uid,rr2)?'#3cc86e':'#e63c32')}else U.ghost.visible=false}}
 
 // ---------- venues ----------
@@ -9959,8 +9960,8 @@ const KACT={
  child:[['feed','ทำอาหารให้ลูก',25,{h:45,l:6}],['play','เล่นด้วยกัน',30,{f:35,l:10}],['hw','สอนการบ้าน',40,{g:8,l:6,f:-5}],['talkk','คุยเรื่องที่โรงเรียน',20,{l:10,f:8}],['kbed','พาเข้านอน',10,{l:6},{go:'bed',sleep:480}]],
  teen:[['feed','ชวนกินข้าวด้วยกัน',25,{h:40,l:6}],['hw','ช่วยติวหนังสือ',40,{g:7,l:4}],['talkk','คุยเรื่องความฝัน',25,{l:12,f:6}],['play','เล่นเกมด้วยกัน',30,{f:30,l:8}]],
  adult:[['talkk','คุยกันแบบผู้ใหญ่',20,{l:8,f:6}]]};
-const BATHT=['bath','shower'],BEDT=['crib','bed1','bed2'];
-function kidSpot(k,go){const st=kstage(k)[0],its=S.house.items,pk=go=='bath'?BATHT:st=='baby'||st=='toddler'?BEDT:['bed1','bed2','crib'];for(const t of pk){const c=its.filter(i=>i.type==t);if(c.length)return c.sort((a,b)=>Math.hypot(a.x-S.pos.x,a.y-S.pos.y)-Math.hypot(b.x-S.pos.x,b.y-S.pos.y))[0]}return null}
+const BATHT=['bath','shower'],BEDT=['crib','kbed','bed1','bed2'];
+function kidSpot(k,go){if(go=='bed'){const b=kidBed(k);if(b)return b}const st=kstage(k)[0],its=S.house.items.filter(i=>!i.own),pk=go=='bath'?BATHT:st=='baby'||st=='toddler'?BEDT:['kbed','bed1','bed2','crib'];for(const t of pk){const c=its.filter(i=>i.type==t);if(c.length)return c.sort((a,b)=>Math.hypot(a.x-S.pos.x,a.y-S.pos.y)-Math.hypot(b.x-S.pos.x,b.y-S.pos.y))[0]}return null}
 function kidSleeping(k){return k.sl&&k.sl>S.t}
 function kids(){return S.kids||(S.kids=[])}
 function kstage(k){const a=(S.t-k.born)/1440;let s=KSTG[0];for(const x of KSTG)if(a>=x[2])s=x;return s}
@@ -9978,7 +9979,7 @@ function babyBorn(){const p=S.preg;S.preg=null;const g=Math.random()<.5?'f':'m';
 function addKid(n,g,npc){const ad=ADULTM().filter(k=>MODELS[k].g==g),used=new Set(Object.values(S.npcM||{}).concat([S.look.model]));const am=ad.find(k=>!used.has(k))||pick(ad);
  const id='kid_'+(kids().length+1)+'_'+Math.floor(Math.random()*1e4),k={id,n,g,born:S.t,par:npc,am,nd:{h:80,f:80,c:80},l:50,gr:50,last:S.t};kids().push(k);S.rel[id]={f:60,r:0,met:1,st:'kid',lastI:null,last:S.t,vu:0,vf:0};
  addMl('เพิ่งได้เป็นพ่อแม่!',30,2880);log('ต้อนรับ'+n+'สมาชิกใหม่ของบ้าน');emit('baby');save(true)}
-function kidsTick(){if(S.t%10)return;for(const k of kids()){const st=kstage(k)[0];if(st=='adult')continue;const m=(st=='baby'?1.6:st=='toddler'?1.3:1)*(kidSleeping(k)?.35:1);k.nd.h=clamp(k.nd.h-.9*m,0,100);k.nd.f=clamp(k.nd.f-.7*m,0,100);k.nd.c=clamp(k.nd.c-.45*m,0,100);
+function kidsTick(){if(S.t%10)return;for(const k of kids()){const st=kstage(k)[0];if(st=='adult')continue;const m=(st=='baby'?1.6:st=='toddler'?1.3:1)*(kidSleeping(k)?.35:1)*(kidBed(k)?.85:1);k.nd.h=clamp(k.nd.h-.9*m,0,100);k.nd.f=clamp(k.nd.f-.7*m,0,100);k.nd.c=clamp(k.nd.c-.45*m,0,100);
   const lo=Math.min(k.nd.h,k.nd.f,k.nd.c);if(lo<15&&S.loc=='home'&&(!k.warn||S.t-k.warn>120)){k.warn=S.t;toast(k.n+(st=='baby'?' ร้องไห้จ้า':' งอแง')+' ต้องการ'+(k.nd.h==lo?'กินข้าว':k.nd.f==lo?'คนเล่นด้วย':'อาบน้ำ'),'bad');addMl('ลูกงอแง',-6,120)}}}
 function kidsDay(){if(S.preg&&S.t-S.preg.t0>=3*1440&&S.loc!='home')toast('ใกล้คลอดแล้ว รีบกลับบ้านนะ!','bad');
  for(const k of kids()){const st=kstage(k)[0];if(k.ls&&k.ls!=st){const nm=KSTG.find(x=>x[0]==st)[1];toast(k.n+' โตเป็น'+nm+'แล้ว!','good');log(k.n+' โตเป็น'+nm);addMl('ลูกโตขึ้นอีกขั้น',12,1440);if(st=='adult')openModal(`<h2>🎓 ${esc(k.n)} โตเป็นผู้ใหญ่แล้ว</h2><p>${k.gr>=70?'เรียนจบเกียรตินิยม ได้งานดีในเมือง':k.gr>=45?'เรียนจบและเริ่มทำงานในเมือง':'ยังหาตัวเองอยู่ แต่ก็รักพ่อแม่มาก'} ความผูกพันกับคุณ ${Math.round(k.l)}/100</p><div class="btns"><button class="pri" data-a="close">ภูมิใจจัง</button></div>`)}k.ls=st}}
@@ -9988,7 +9989,7 @@ function kidAct(id,aid){const k=kids().find(x=>x.id==id);if(!k)return;const st=k
  if(S.loc!='home'){if(!op.go)S.cur={kind:'kid',npc:id,a:A,phase:'do',el:0};return}
  let it=null;if(op.go){it=kidSpot(k,op.go);if(!it){toast(op.go=='bath'?'ต้องมีฝักบัวหรืออ่างอาบน้ำในบ้านก่อน':'ต้องมีเปลเด็กหรือเตียงในบ้านก่อน','bad');return}}
  // first walk to the child, then (with the child) to the bath, the bed or a sofa to sit on
- const g=ui.gp[id],crib=(st=='baby'||wasSl)&&S.house.items.find(i=>i.type=='crib'),near=new Set();if(g)for(const[dx,dy]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const x=Math.round(g.x)+dx,y=Math.round(g.y)+dy;if((dx||dy)&&!occ()[x+','+y]&&inH(x,y))near.add(x+','+y)}
+ const g=ui.gp[id],crib=wasSl?S.house.items.find(i=>i.uid==wasSl):st=='baby'&&S.house.items.find(i=>i.type=='crib'),near=new Set();if(g)for(const[dx,dy]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const x=Math.round(g.x)+dx,y=Math.round(g.y)+dy;if((dx||dy)&&!occ()[x+','+y]&&inH(x,y))near.add(x+','+y)}
  const p1=(crib?findPath(ptile(),itemGoals(crib)):near.size?findPath(ptile(),near):null)||[],from=p1.length?p1[p1.length-1]:ptile();let p2=[];
  if(it){p2=findPath(from,op.go=='bed'?bedside(it):itemGoals(it))||findPath(from,itemGoals(it));if(!p2){toast('เดินไปไม่ถึง ลองจัดเฟอร์นิเจอร์ใหม่','bad');return}A.bu=it.uid}
  else if(st=='baby'&&aid=='feed'){A.carry=1;for(const s of S.house.items.filter(i=>i.type=='sofa').sort((a,b)=>Math.hypot(a.x-from.x,a.y-from.y)-Math.hypot(b.x-from.x,b.y-from.y))){const q=findPath(from,itemGoals(s));if(q){p2=q;it=s;A.seat=1;break}}}
@@ -9997,9 +9998,9 @@ function kidAct(id,aid){const k=kids().find(x=>x.id==id);if(!k)return;const st=k
 // free tiles beside the pillow end of a bed, where the parent can reach the child
 function bedside(it){const d=CAT[it.type],f=fp(it.type,it.r),a=-(it.r||0)*Math.PI/2,lz=(it.type=='crib'?.86:.75)-d.h/2,x=it.x+f.w/2+lz*Math.sin(a)-.5,y=it.y+f.h/2+lz*Math.cos(a)-.5,L=[...itemGoals(it)].map(k=>[k,Math.hypot(k.split(',')[0]-x,k.split(',')[1]-y)]),m=Math.min(...L.map(q=>q[1]));return new Set(L.filter(q=>q[1]<m+.15).map(q=>q[0]))}
 function kidInBed(uid,c){return kids().some(k=>(kidSleeping(k)&&k.bedU==uid)||(c&&c.kind=='kid'&&c.npc==k.id&&c.phase=='do'&&c.a.go=='bed'&&c.uid==uid))}
-function popKid(id){const k=kids().find(x=>x.id==id);if(!k)return;const st=kstage(k);const items=(KACT[st[0]]||[]).map(a=>({l:a[1],sub:a[2]+' นาที',f:()=>kidAct(id,a[0])}));showPop(k.n+' · '+st[1],items)}
+function popKid(id){const k=kids().find(x=>x.id==id);if(!k)return;const st=kstage(k);const items=(KACT[st[0]]||[]).map(a=>({l:a[1],sub:a[2]+' นาที',f:()=>kidAct(id,a[0])}));if(grown(k)&&S.loc=='home')items.push({l:kidBed(k)?'🛏️ ห้องของ'+k.n:'🛏️ จัดห้องนอนให้ลูก',f:()=>kRoomModal(id)});showPop(k.n+' · '+st[1],items)}
 function kidCard(k){const st=kstage(k),age=Math.floor((S.t-k.born)/1440),bar=(l,v)=>`<div style="display:flex;gap:6px;align-items:center"><small style="width:70px">${l}</small><div style="flex:1;height:6px;background:#e5ded2;border-radius:3px"><div style="width:${v}%;height:6px;border-radius:3px;background:${v<25?'#d64545':v<50?'#e0a030':'#2f9e60'}"></div></div></div>`;
- return`<div class="card"><b>${esc(k.n)}</b> <span class="tag">${st[1]} · อายุ ${age} วัน</span>${st[0]!='adult'?bar('อิ่ม',k.nd.h)+bar('สนุก',k.nd.f)+bar('สะอาด',k.nd.c):''}${bar('ผูกพัน',k.l)}${['child','teen'].includes(st[0])?bar('ผลการเรียน',k.gr):''}</div>`}
+ return`<div class="card"><b>${esc(k.n)}</b> <span class="tag">${st[1]} · อายุ ${age} วัน</span>${st[0]!='adult'?bar('อิ่ม',k.nd.h)+bar('สนุก',k.nd.f)+bar('สะอาด',k.nd.c):''}${bar('ผูกพัน',k.l)}${['child','teen'].includes(st[0])?bar('ผลการเรียน',k.gr):''}${kRoomLine(k)}</div>`}
 const KID_ACT={kname:()=>{$('#kname').value=pick(KNAMES[ui.newk.g])},kborn:()=>{const n=($('#kname').value.trim()||pick(KNAMES[ui.newk.g])).slice(0,14);closeModal();addKid(n,ui.newk.g,ui.newk.npc)},
  adopt:()=>{if(S.money<5000)return toast('ต้องใช้เงิน 5,000 ฿','bad');if(!NPCS.some(n=>S.rel[n.id]?.st=='spouse'))return toast('ต้องแต่งงานก่อนจึงจะรับเลี้ยงได้','bad');S.money-=5000;closeModal();const g=Math.random()<.5?'f':'m';ui.newk={g,npc:null};openModal(`<h2>💛 รับเลี้ยงบุตรบุญธรรม</h2><p>ได้ลูก${g=='f'?'สาว':'ชาย'}ตัวน้อยมาอยู่ด้วยกัน ตั้งชื่อให้หน่อย</p><div style="display:flex;gap:8px"><input id="kname" maxlength="14" value="${pick(KNAMES[g])}" style="flex:1"><button data-a="kname">สุ่มชื่อ</button></div><div class="btns"><button class="pri" data-a="kborn">ต้อนรับสมาชิกใหม่</button></div>`)}};
 // ---- spouse babysits while the player is away or busy ----
@@ -10008,7 +10009,7 @@ function needSit(){return kids().some(k=>['baby','toddler','child'].includes(kst
 function sitDuty(n){const r=S.rel[n.id],h=hour();return!!(r&&r.st=='spouse'&&S.care!==false&&S.loc!='home'&&h>=7&&h<22&&needSit())}
 const CGA={h:{baby:'ป้อนนม',toddler:'ป้อนข้าว',child:'ทำอาหารให้',teen:'ทำกับข้าวให้'},f:{baby:'อุ้มกล่อม',toddler:'เล่นต่อบล็อกกับ',child:'เล่นกับ',teen:'คุยเล่นกับ'},c:{baby:'อาบน้ำให้',toddler:'อาบน้ำให้',child:'พาอาบน้ำ',teen:'เตือนให้อาบน้ำ'}};
 function careTick(){const sp=spouseNpc();if(!sp||S.care===false||where(sp)!='home')return;const away=S.loc!='home',busy=!away&&S.cur&&S.cur.kind!='kid';
- const hr=hour();if(hr>=20||hr<6)for(const k of kids()){const st=kstage(k)[0];if(!['baby','toddler','child'].includes(st)||kidSleeping(k)||(S.cur&&S.cur.npc==k.id))continue;if(!away&&!busy&&hr<21)continue;const b=kidSpot(k,'bed');k.sl=S.t+(hr>=20?(31-hr)*60:(7-hr)*60);k.bedU=b?b.uid:null;const txt='พา'+k.n+'เข้านอน';if(away){const sm=S.cgSum||(S.cgSum={});sm[txt]=(sm[txt]||0)+1}else ui.bub={id:sp.id,txt:'เดี๋ยวพา'+k.n+'เข้านอนเองนะ',u:performance.now()+3500};return}
+ const hr=hour();if(hr>=20||hr<6)for(const k of kids()){const st=kstage(k)[0];if(!['baby','toddler','child'].includes(st)||kidSleeping(k)||kidBed(k)||(S.cur&&S.cur.npc==k.id))continue;if(!away&&!busy&&hr<21)continue;const b=kidSpot(k,'bed');k.sl=S.t+(hr>=20?(31-hr)*60:(7-hr)*60);k.bedU=b?b.uid:null;const txt='พา'+k.n+'เข้านอน';if(away){const sm=S.cgSum||(S.cgSum={});sm[txt]=(sm[txt]||0)+1}else ui.bub={id:sp.id,txt:'เดี๋ยวพา'+k.n+'เข้านอนเองนะ',u:performance.now()+3500};return}
  if(S.cgT&&S.t-S.cgT<30)return;let best=null,bn=null,bv=999;for(const k of kids()){const st=kstage(k)[0];if(st=='adult'||(S.cur&&S.cur.npc==k.id))continue;for(const n of['h','f','c']){const v=k.nd[n];if(v<bv){bv=v;best=k;bn=n}}}
  if(!best||bv>=(away||busy?60:25))return;const st=kstage(best)[0];best.nd[bn]=clamp(best.nd[bn]+(bn=='c'?45:40),0,100);if(bn=='f')best.nd.h=clamp(best.nd.h-3,0,100);best.l=clamp(best.l+1,0,100);S.cgT=S.t;
  const txt=CGA[bn][st]+best.n;if(away){const sm=S.cgSum||(S.cgSum={});sm[txt]=(sm[txt]||0)+1}else{ui.bub={id:sp.id,txt:txt.replace(best.n,best.n+'เองนะ'),u:performance.now()+3500};if(['baby','toddler'].includes(st)&&bn!='c'&&!kidSleeping(best))S.cgVis={k:best.id,sp:sp.id,u:S.t+25}}const r=S.rel[sp.id];if(r)r.r=clamp(r.r+.3,0,100)}
@@ -10018,6 +10019,164 @@ KID_ACT.care=()=>{S.care=S.care===false;toast(S.care?'ฝากคู่ชี�
 function bathTub(U){if(U.btub)return U.btub;const g=grp(),b=cy(g,.36,.3,.3,'#f4f8fb',0,.15,0,null,24);b.scale.z=1.55;const w=cy(g,.32,.32,.02,'#9fd8ec',0,.27,0,{ns:1},24);w.scale.z=1.5;
  for(let i=0;i<30;i++){const a=i*2.39,r=.16+(i%4)*.03;sp(g,.04+(i%3)*.014,'#ffffff',Math.cos(a)*r*.98,.29+(i%2)*.015,Math.sin(a)*r*1.75,{ns:1})}
  bx(g,.3,.05,.22,'#ffd6e0',.05,.03,.74);bx(g,.28,.04,.2,'#fff1f5',.05,.075,.74);g.visible=false;SC.add(g);U.btub=g;return g}
+// ================= bedrooms for grown children =================
+// A child, teen or adult child can own a bed: item.own = kid id. The room is the walled area round that bed; nothing else is saved.
+// Furniture of the room keeps its colours in item.th (index in KTH) and item.g = 1 for the teen/adult look.
+// kPlan() finds a place for a new room (an empty room, or a corner to wall off), if needed after extending the house or adding a second
+// floor. It works on a copy of S.house, and kApply() swaps the copy in once the player has agreed to the price.
+const KTH=[{n:'ฟ้าใส',a:'#5b9bd5',b:'#f4c95d',c:'#dcebf7'},{n:'ชมพูพีช',a:'#ee8fa3',b:'#ffd9a0',c:'#fdeaec'},{n:'เขียวป่า',a:'#6fa86a',b:'#e8b86a',c:'#e6f0df'},{n:'ม่วงลาเวนเดอร์',a:'#9a86c9',b:'#f2b8cf',c:'#ece7f6'},{n:'กรมท่าอวกาศ',a:'#34507f',b:'#f0a04b',c:'#d5deec'},{n:'เทาอบอุ่น',a:'#8b8781',b:'#d49a5b',c:'#efebe4'}];
+const kth=it=>KTH[it&&it.th||0]||KTH[0];
+Object.assign(CAT,{
+ kbed:{n:'เตียงลูก',c:'นอน',p:650,w:1,h:2,decor:1,acts:[A('kmake','เก็บที่นอนให้ลูก',10,{fun:.15})]},
+ kdesk:{n:'โต๊ะการบ้านลูก',c:'ทักษะ',p:480,w:1,h:1,decor:1,acts:[A('ktidy','จัดโต๊ะให้ลูก',10,{fun:.15})]},
+ ktoy:{n:'ชั้นของเล่น',c:'บันเทิง',p:320,w:1,h:1,decor:2,acts:[A('ktidy','เก็บของเล่น',10,{fun:.15})]},
+ kbean:{n:'เบาะบีนแบ็ก',c:'บันเทิง',p:380,w:1,h:1,decor:1,acts:[A('rest','นั่งเอนพักผ่อน',30,{energy:.35,fun:.3})]},
+ krug:{n:'พรมลายดาว',c:'ตกแต่ง',p:220,w:2,h:2,decor:1,walk:1,acts:[]}});
+Object.assign(OBJA,{kmake:'browse',ktidy:'browse'});
+// ---------- furniture ----------
+const kStar=(B,c,r,x,y,z,o)=>{const p=[];for(let i=0;i<10;i++){const a=i*Math.PI/5,q=i%2?r*.45:r;p.push([Math.sin(a)*q,Math.cos(a)*q])}B.prof('plain',c,p,.012,x,y,z,o)};
+Object.assign(HITEM,{
+ kbed(B,w,D,it){const T=kth(it),g=it&&it.g,f=g?'#a9805a':'#fbf8f1',k=g?'ven':'plain';
+  if(g){B.rb(k,f,w-.06,.78,.07,.02,w/2,.1,.07,{ao:0});B.rb('fabric',T.a,w-.2,.34,.06,.03,w/2,.5,.12)}
+  else{B.prof(k,f,[[-.45,0],[.45,0],[.45,.72],[0,1.08],[-.45,.72]],.06,w/2,.06,.07);kStar(B,T.b,.11,w/2,.78,.106);for(const s of[-1,1])B.sph('plain',T.a,.04,w/2+s*.3,.66,.1,{sz:.5})}
+  B.rb(k,f,w-.06,.36,.06,.02,w/2,.08,D-.07,{ao:0});for(const x of[.06,w-.06])B.rb(k,f,.05,.2,D-.16,.015,x,.17,D/2,{ao:0});for(const x of[.08,w-.08])for(const z of[.09,D-.09])B.cyl(k,f,.028,.022,.12,x,0,z,{sg:8,ao:0});
+  B.box('plain',T.a,w-.16,.1,.02,w/2,.22,D-.036,{ao:0});
+  B.rb('fabric','#fbf8f2',w-.16,.2,D-.2,.06,w/2,.26,D/2);B.rb('fabric','#ffffff',w-.34,.13,.34,.06,w/2,.45,.35,{rx:-.15});B.rb('fabric',T.a,w-.1,.13,D*.6,.055,w/2,.385,D*.65);B.rb('fabric',T.c,w-.09,.055,.2,.025,w/2,.49,D*.38);B.rb('fabric',T.b,w-.09,.045,.26,.02,w/2,.495,D-.36);
+  if(!g){for(let i=0;i<5;i++)kStar(B,T.b,.05,.24+(i%2)*.5,.52,.98+i*.12,{rx:-Math.PI/2});
+   const b='#b98555',x=w-.16,z=.2;B.sph('fabric',b,.075,x,.6,z,{h:.09});B.sph('fabric',b,.062,x,.73,z);for(const s of[-1,1]){B.sph('fabric',b,.024,x+s*.045,.785,z);B.sph('fabric',b,.03,x+s*.07,.61,z+.03);B.sph('fabric',b,.034,x+s*.045,.55,z+.07);B.sph('plain','#22180f',.007,x+s*.022,.745,z+.058)}B.sph('fabric','#e6c9a2',.026,x,.715,z+.045);B.sph('plain','#22180f',.009,x,.724,z+.069)}},
+ kdesk(B,w,D,it){const T=kth(it),g=it&&it.g,f=g?'#a9805a':'#fbf8f1',k=g?'ven':'plain',top=.63;B.rb('ven','#d9b98a',w-.06,.035,.5,.012,w/2,top-.035,.31,{ao:0});
+  B.rb(k,f,.3,.5,.44,.012,.22,.06,.31,{ao:0});for(let i=0;i<3;i++){B.box('plain',i==1?T.b:T.a,.25,.135,.012,.22,.09+i*.155,.532,{ao:0});B.sph('plain','#ffffff',.013,.22,.16+i*.155,.545)}for(const z of[.1,.51])B.box(k,f,.04,top-.035,.04,w-.08,0,z,{ao:0});
+  B.box(k,f,w-.1,.025,.17,w/2,1.02,.13,{ao:0});for(const x of[.07,w-.07])B.box(k,f,.022,.4,.17,x,top,.13,{ao:0});const bc=[T.a,'#f3ead8',T.b,'#d9695a','#6fa3a0',T.a,'#efe3c8'];bc.forEach((c,i)=>B.box('plain',c,.032,.16+(i*7%4)*.018,.12,.14+i*.04,1.045,.13,{ao:0}));B.sph('gloss','#5fa3d0',.07,.72,1.15,.13);B.cyl('metal','#c9a45a',.035,.045,.03,.72,1.045,.13,{sg:12});
+  if(g){B.rb('plain','#c9ccd0',.32,.014,.22,.005,.53,top,.36);B.rb('plain','#2b3036',.32,.21,.012,.005,.53,top+.015,.245,{rx:-.22});B.quad('glow','#8fb9e8',.28,.17,.53,top+.035,.254,{rx:-.22})}
+  else{B.box('plain','#fffdf5',.2,.008,.25,.52,top,.4,{ao:0});B.box('plain',T.a,.21,.004,.26,.52,top-.001,.4,{ao:0});for(let i=0;i<6;i++)B.box('plain','#a9b6c4',.15,.002,.005,.52,top+.008,.31+i*.03,{ao:0})}
+  B.cyl('plain',T.b,.03,.026,.08,.83,top,.2,{sg:12});['#e5533d','#3a8fc9','#f2c230','#5fae5a'].forEach((c,i)=>B.cyl('plain',c,.005,.005,.13,.815+(i%2)*.028,top+.02,.188+(i>>1)*.022,{sg:5}));
+  B.cyl('metal','#8c9196',.05,.055,.015,.2,top,.2,{sg:14});B.cyl('metal','#8c9196',.007,.007,.22,.2,top+.01,.2,{sg:6});B.cyl('plain',T.a,.03,.07,.08,.22,top+.21,.23,{sg:14,open:1});B.sph('glow','#fff0cc',.028,.22,top+.225,.23);
+  // chair: seat 0.40 high, back towards the room
+  B.rb('plain',T.a,.36,.04,.34,.018,.5,.36,.84);for(const x of[.36,.64])for(const z of[.71,.97])B.cyl('ven','#c79a68',.014,.018,.36,x,0,z,{sg:7,ao:0});for(const x of[.37,.63])B.cyl('ven','#c79a68',.013,.013,.36,x,.38,1.0,{sg:7,ao:0});B.rb('plain',T.a,.32,.15,.025,.012,.5,.62,1.0)},
+ ktoy(B,w,D,it){const T=kth(it),f='#fbf8f1';B.box('plain',f,w-.08,.025,.34,w/2,.04,.23,{ao:0});B.box('plain',f,w-.08,.025,.34,w/2,.34,.23,{ao:0});B.box('plain',f,w-.08,.03,.36,w/2,.64,.23,{ao:0});B.box('plain',T.c,w-.1,.6,.015,w/2,.05,.07,{ao:0});for(const x of[.05,w/2,w-.05])B.box('plain',f,.028,.63,.34,x,.02,.23,{ao:0});
+  [[.27,.065,T.a],[w-.27,.065,T.b],[.27,.365,T.b]].forEach(([x,y,c])=>{B.rb('fabric',c,.36,.2,.28,.02,x,y,.24);B.box('plain','#ffffff',.1,.03,.006,x,y+.12,.382,{ao:0})});
+  ['#e5533d','#3a8fc9','#f2c230','#5fae5a','#b06fd0'].forEach((c,i)=>B.box('plain',c,.035,.17+(i%3)*.02,.2,w-.4+i*.045,.365,.22,{ao:0}));
+  // rocket, bear and train on top
+  B.cyl('gloss','#f7f4ee',.045,.05,.17,.24,.7,.22,{sg:16});B.cone('gloss',T.a,.047,.1,.24,.87,.22,{sg:16});B.sph('gloss','#7fc3e8',.02,.24,.8,.265);for(let i=0;i<3;i++)B.at(.24,.67,.22,i*2.094,1,()=>B.box('plain',T.a,.012,.09,.05,0,0,.055,{ao:0}));
+  const b='#b98555',x=.55,z=.24;B.sph('fabric',b,.065,x,.735,z,{h:.075});B.sph('fabric',b,.055,x,.85,z);for(const s of[-1,1]){B.sph('fabric',b,.021,x+s*.04,.9,z);B.sph('fabric',b,.028,x+s*.045,.69,z+.06);B.sph('plain','#22180f',.0065,x+s*.02,.862,z+.05)}B.sph('fabric','#e6c9a2',.023,x,.837,z+.04);
+  [['#e5533d',.74],['#3a8fc9',.85]].forEach(([c,q],i)=>{B.box('plain',c,.09,i?.05:.075,.07,q,.685,.24,{ao:0});for(const s of[-1,1])for(const e of[-1,1])B.cyl('plain','#2b2e33',.016,.016,.012,q+s*.026,.682,.24+e*.037,{rx:Math.PI/2,sg:10})});B.cyl('plain','#2b2e33',.012,.012,.04,.72,.755,.24,{sg:8});
+  // blocks on the floor in front
+  [['#e5533d',.42,0,.2],['#f2b632',.52,0,-.2],['#3a8fc9',.47,.08,.4],['#5fae5a',.72,0,.7],['#b06fd0',.26,0,1.1],['#ff8fa3',.47,.16,.1]].forEach(([c,q,y,r],i)=>B.box('plain',c,.08,.08,.08,q,y+.002,i>2&&i<5?.72+i*.02:.74,{ry:r,ao:0}))},
+ kbean(B,w,D,it){const T=kth(it);B.lathe('fabric',T.a,[[0,0],[.32,0],[.43,.06],[.46,.16],[.43,.26],[.34,.33],[.15,.34],[0,.335]],.5,0,.53,{sg:24});B.at(.5,0,.5,0,1,()=>{B.sph('fabric',T.a,.38,0,.34,-.13,{h:.34,ao:0})});B.cyl('plain',T.b,.02,.03,.04,.5,.67,.37,{sg:8});
+  B.box('plain','#d9695a',.17,.03,.22,.88,0,.75,{ry:.3,ao:0});B.box('plain','#fffdf5',.165,.025,.21,.88,.03,.75,{ry:.5,ao:0});B.box('plain','#4f8fb8',.165,.02,.21,.88,.055,.75,{ry:.1,ao:0})},
+ krug(B,w,D,it){const T=kth(it);B.cyl('fabric',T.c,.92,.92,.014,1,0,1,{sg:40,ao:0});B.cyl('fabric',T.a,.84,.84,.016,1,0,1,{sg:40,ao:0});B.cyl('fabric',T.c,.76,.76,.018,1,0,1,{sg:40,ao:0});kStar(B,T.b,.4,1,.016,1,{rx:-Math.PI/2});for(let i=0;i<5;i++){const a=i*1.2566+.63;kStar(B,T.a,.1,1+Math.sin(a)*.55,.014,1+Math.cos(a)*.55,{rx:-Math.PI/2,ry:0})}}});
+// writing at a desk
+ACTS.kdraw=(P,c)=>{const w=Math.sin(c.t*8.6)*.011+(frac(c.t/4.5)-.5)*.045,th=sstep(.74,.82,frac(c.t/10+c.s))*(1-sstep(.93,1,frac(c.t/10+c.s)));hand(c.K,P,'R',-.045+w,-.125+th*.05,mix(.2,.16,th),.7,-1,-.4);hand(c.K,P,'L',-.02,-.13,.18,.7,-1,-.4);P[6]+=.13-th*.1;P[9]+=.26-th*.3;P[10]+=th*.25};
+// ---------- who owns what ----------
+const grown=k=>['child','teen','adult'].includes(kstage(k)[0]),bigKid=k=>['teen','adult'].includes(kstage(k)[0]);
+const grownKids=()=>kids().filter(grown),kidBed=k=>S.house.items.find(i=>i.own==k.id)||null;
+const bedInUse=(it,k)=>!!(S.cur&&S.cur.phase=='do'&&S.cur.a.sleep&&(S.cur.seat||S.cur.uid)==it.uid)||kids().some(q=>q!==k&&kidSleeping(q)&&q.bedU==it.uid);
+function kGive(k,it){for(const i of S.house.items)if(i.own==k.id)delete i.own;if(it){it.own=k.id;toast('เตียงนี้เป็นของ'+k.n+'แล้ว','good')}else toast(k.n+'ไม่มีเตียงประจำแล้ว')}
+// tiles that can be reached from (x,y) without passing a wall or a door, and the doors round them
+function kRegion(x,y,wm=iwMap()){const T=new Set([x+','+y]),q=[[x,y]],doors=[];while(q.length){const[a,b]=q.shift();for(const[dx,dy]of D4){const u=a+dx,v=b+dy,k=u+','+v;if(!inH(u,v)||lvOf(v)!=lvOf(b))continue;const w=dx?wm[iwKey('v',Math.max(a,u),b)]:wm[iwKey('h',a,Math.max(b,v))];if(w){if(w.d)doors.push({x:a,y:b,ox:u,oy:v});continue}if(!T.has(k)){T.add(k);q.push([u,v])}}}
+ const d=door(),st=stairs();return{T,doors,l:lvOf(y),shut:!T.has(d.x+','+d.y)&&!st.some(G=>[G.entry,G.land].some(e=>T.has(e.x+','+e.y)))&&!isDeck(lvOf(y))}}
+function kidRoom(k){const b=kidBed(k);if(!b)return null;const r=kRegion(b.x,b.y);r.own=r.shut&&r.doors.length>0;return r}
+// When the house grows, the outer wall of a child's room moves away. kHold() remembers the rooms, kHeld() closes them again with inner walls.
+function kHold(){return S.house.items.filter(i=>i.own).map(b=>{const r=kRegion(b.x,b.y);if(!r.shut||!r.doors.length)return null;const out=[];for(const k of r.T){const[x,y]=k.split(',').map(Number);for(const[dx,dy]of D4)if(!inH(x+dx,y+dy)||lvOf(y+dy)!=lvOf(y))out.push([x,y,dx,dy])}return out}).filter(Boolean)}
+function kHeld(L,mx,my){const iw=S.house.iw=S.house.iw||[];for(const r of L)for(const[a,b,dx,dy]of r){const x=a+mx,y=b+my,s=dx?['v',Math.max(x,x+dx),y]:['h',x,Math.max(y,y+dy)];if(segOK(...s)&&!iwMap()[iwKey(...s)])iw.push({o:s[0],x:s[1],y:s[2],d:0})}}
+// ---------- finding a place ----------
+const KWALK=()=>{const o=occ(),d=door(),wm=iwMap(),ST=stairs(),seen=new Set(),q=[];const add=(x,y)=>{const k=x+','+y;if(inH(x,y)&&!o[k]&&!seen.has(k)){seen.add(k);q.push([x,y])}};add(d.x,d.y);while(q.length){const[x,y]=q.shift();for(const[dx,dy]of D4)if(inH(x+dx,y+dy)&&lvOf(y+dy)==lvOf(y)&&!wallBetween(wm,x,y,x+dx,y+dy))add(x+dx,y+dy);for(const G of ST){if(G.entry.x==x&&G.entry.y==y)add(G.land.x,G.land.y);if(G.land.x==x&&G.land.y==y)add(G.entry.x,G.entry.y)}}return seen};
+// furniture somebody can walk up to (w = KWALK())
+const kOpen=w=>S.house.items.filter(i=>i.type!='stair'&&!CAT[i.type].walk&&[...itemGoals(i)].some(k=>w.has(k))).map(i=>i.uid);
+// put the furniture into the tiles T; keep: tiles that must stay free (inside the doors). Returns the number of main pieces, items are added to S.house
+const KFRONT=[[0,1],[-1,0],[0,-1],[1,0]];// where the front of an item looks for r = 0..3
+function kFurnish(T,keep,big){const W=iwMap(),own=S.house.items,uid=S.house.uid,has=(x,y)=>T.has(x+','+y);
+ const linked=(res)=>{const o=occ(),F=[...T].filter(k=>!o[k]);if(!F.length||res.some(k=>o[k]))return false;const s=new Set([F[0]]),q=[F[0]];while(q.length){const[x,y]=q.shift().split(',').map(Number);for(const[dx,dy]of D4){const k=(x+dx)+','+(y+dy);if(T.has(k)&&!o[k]&&!s.has(k)&&!wallBetween(W,x,y,x+dx,y+dy)){s.add(k);q.push(k)}}}return s.size==F.length};
+ const spots=(type,res)=>{const L=[];for(const k of T){const[x,y]=k.split(',').map(Number);for(let r=0;r<4;r++){const f=fp(type,r),[fx,fy]=KFRONT[r];let ok=true,wall=0,open=0;const tl=[];for(let i=0;i<f.w;i++)for(let j=0;j<f.h;j++)tl.push([x+i,y+j]);
+   if(!tl.every(([a,b])=>has(a,b)&&!res.includes(a+','+b))||!canPlace(type,x,y,null,r))continue;const mine=(a,b)=>tl.some(q=>q[0]==a&&q[1]==b);for(const[a,b]of tl){if(!mine(a-fx,b-fy)&&has(a-fx,b-fy))ok=false;for(const[dx,dy]of D4)if(!mine(a+dx,b+dy)&&!has(a+dx,b+dy))wall++}if(!ok)continue;
+   const fr=type=='kbed'?[]:[(x+fx)+','+(y+fy)];if(fr.some(q=>!T.has(q)||occ()[q]))continue;for(const e of res){const[a,b]=e.split(',').map(Number);open+=Math.hypot(a-x-f.w/2+.5,b-y-f.h/2+.5)}L.push({x,y,r,fr,v:wall*2+(res.length?open/res.length*.35:0)})}}return L.sort((a,b)=>b.v-a.v)};
+ const seq=['kbed','kdesk',big?'kbean':'ktoy'];let best=null,tries=0;const go=(i,res,n,v)=>{if(tries++>90||(best&&best.n==seq.length))return;if(i==seq.length){if(!best||n>best.n||(n==best.n&&v>best.v))best={n,v,it:S.house.items.slice(own.length),res};return}
+  let any=0;for(const s of spots(seq[i],res).slice(0,i?4:8)){const q=res.concat(s.fr),L=S.house.items;S.house.items=L.concat({uid:0,type:seq[i],x:s.x,y:s.y,...(s.r?{r:s.r}:{})});if(linked(q)){any=1;go(i+1,q,n+1,v+s.v)}S.house.items=L;if(best&&best.n==seq.length)return}if(i&&!any)go(i+1,res,n,v)};
+ go(0,keep,0,0);if(!best||!best.n||best.it[0].type!='kbed')return null;S.house.uid=uid;const put=best.it.map(q=>({...q,uid:S.house.uid++,...(big?{g:1}:{})}));S.house.items=own.concat(put);
+ {let b=null,bv=0;const o=occ();for(const k of T){const[x,y]=k.split(',').map(Number),t=[[x,y],[x+1,y],[x,y+1],[x+1,y+1]];if(!t.every(([a,c])=>has(a,c))||!canPlace('krug',x,y,null,0))continue;const v=t.filter(([a,c])=>!o[a+','+c]).length;if(v>bv){bv=v;b={x,y}}}if(b&&bv>=2){const it=addItem('krug',b.x,b.y);if(big)it.g=1;put.push(it)}}
+ return{n:best.n,put}}
+// one try on the present S.house (a copy): an empty room first, then a corner to wall off
+function kPlace(big,only){const s=sz(),wm=iwMap(),o=occ(),d=door(),C=[],reach=KWALK(),open=kOpen(reach);
+ for(let l=0;l<=nLv();l++){if(isDeck(l)||(only!=null&&l!=only))continue;const y0=l*UP,seen=new Set(),reg={};
+  for(let y=0;y<s.r;y++)for(let x=0;x<s.c;x++){const k=x+','+(y+y0);if(seen.has(k))continue;const R=kRegion(x,y+y0,wm);for(const q of R.T){seen.add(q);reg[q]=R}if(R.shut&&R.doors.length&&R.T.size>=8&&R.T.size<=30&&![...R.T].some(q=>o[q])&&R.doors.some(q=>reach.has(q.ox+','+q.oy)))C.push({v:60-Math.abs(R.T.size-12)*.5,T:R.T,segs:[],doors:R.doors.map(q=>q.x+','+q.y),l})}
+  for(const[w,h]of[[4,3],[3,4],[3,3],[4,4]])for(let y=0;y+h<=s.r;y++)for(let x=0;x+w<=s.c;x++){const T=new Set();let ok=true;const R=reg[x+','+(y+y0)];for(let i=0;i<w&&ok;i++)for(let j=0;j<h&&ok;j++){const a=x+i,b=y+y0+j,k=a+','+b;if(o[k]||reg[k]!==R||(a==d.x&&Math.abs(b-d.y)<2)||stairs().some(G=>[G.entry,G.land].some(e=>e.x==a&&e.y==b))||(i&&wm[iwKey('v',a,b)])||(j&&wm[iwKey('h',a,b)]))ok=false;T.add(k)}if(!ok)continue;
+   if(R.shut&&[...R.T].some(q=>{const i=o[q];return i&&/bed|crib|bath|shower/.test(i.type)}))continue;
+   const E=[];for(let i=0;i<w;i++){E.push(['h',x+i,y+y0,x+i,y+y0,x+i,y+y0-1]);E.push(['h',x+i,y+y0+h,x+i,y+y0+h-1,x+i,y+y0+h])}for(let j=0;j<h;j++){E.push(['v',x,y+y0+j,x,y+y0+j,x-1,y+y0+j]);E.push(['v',x+w,y+y0+j,x+w-1,y+y0+j,x+w,y+y0+j])}
+   const segs=[],dr=[],od=[];for(const[a,b,c,ix,iy,ox,oy]of E){if(!segOK(a,b,c))continue;const W=wm[iwKey(a,b,c)];if(W){if(W.d)od.push(ix+','+iy)}else{if(segCuts(a,b,c)){ok=false;break}segs.push([a,b,c])}if(!(W&&W.d)&&reach.has(ox+','+oy))dr.push({s:[a,b,c],i:ix+','+iy,o:ox+','+oy,W})}if(!ok||(!dr.length&&!od.length))continue;
+   const m=[x+w/2-.5,y+y0+h/2-.5];C.push({v:-segs.length*1.1-Math.abs(w*h-12)*1.3+(l?2.5:0)+Math.hypot(m[0]-d.x,m[1]-d.y-(l?y0:0))*.25,T,segs,dr,od,l})}}
+ C.sort((a,b)=>b.v-a.v);let best=null,n=0;const h=S.house,I=h.items,W0=h.iw,U0=h.uid;
+ for(const c of C){if(n++>26)break;const D=c.doors||c.od.length?[null]:c.dr.sort((a,b)=>Math.abs(+a.i.split(',')[0]-+[...c.T][4].split(',')[0])-Math.abs(+b.i.split(',')[0]-+[...c.T][4].split(',')[0])).slice(0,5);
+  for(const q of D){h.items=I;h.uid=U0;h.iw=(W0||[]).map(w=>({...w}));let cost=0;for(const[a,b,e]of c.segs){h.iw.push({o:a,x:b,y:e,d:0});cost+=WALLP}if(q){iwMap()[iwKey(...q.s)].d=1;cost+=DOORP}
+   const keep=c.doors||(q?[q.i]:c.od),f=kFurnish(c.T,[...new Set(keep)],big);if(!f)continue;const now=KWALK(),oc=occ();let ok=[...reach].every(k=>c.T.has(k)||now.has(k))&&[...c.T].every(k=>oc[k]||now.has(k));if(ok){const q=new Set(kOpen(now));ok=open.every(u=>q.has(u))}if(!ok)continue;for(const it of f.put)cost+=CAT[it.type].p;
+   if(!best||f.n>best.n)best={n:f.n,cost,l:c.l,T:c.T,walls:c.segs.length,put:f.put.map(i=>i.uid),items:h.items,iw:h.iw,uid:h.uid,ready:!!c.doors};if(best.n==3)break}
+  if(best&&best.n==3)break}
+ h.items=I;h.iw=W0;h.uid=U0;if(!best||best.n<2)return null;h.items=best.items;h.iw=best.iw;h.uid=best.uid;return best}
+// run f on a copy of the house with unlimited money and no messages; what it spends is the price
+function kTrial(f){const h=S.house,p=S.pos,m=S.money,lv=ui.lv,b=build,cu=S.cur;S.house=JSON.parse(JSON.stringify(h));S.pos={...p};S.money=1e9;build=null;ui.quiet=1;let r=null;try{const a=f();if(a)r={...a,house:S.house,pos:S.pos,cost:a.cost+1e9-S.money}}finally{S.house=h;S.pos=p;S.money=m;ui.lv=lv;build=b;S.cur=cu;ui.quiet=0}return r}
+// the new stairs may not cut anything off: move them until all furniture can still be reached
+function kStairClear(was){const it=S.house.items.find(i=>i.type=='stair'&&lvOf(i.y)==0),s=sz(),good=()=>{const q=new Set(kOpen(KWALK()));return was.every(u=>q.has(u))};if(good())return true;for(let r=0;r<4;r++){const f=fp('stair',r);for(let x=0;x<=s.c-f.w;x++)for(let y=0;y<=s.r-f.h;y++){if(!canPlace('stair',x,y,it.uid,r))continue;const o={...it};it.x=x;it.y=y;it.r=r;if(good())return true;Object.assign(it,o)}}return false}
+function kPlans(k){const big=bigKid(k),L=[];const a=kTrial(()=>kPlace(big));if(a){a.how='';return[a]}
+ for(const[d,n]of[['left','ซ้าย'],['right','ขวา'],['back','หลัง']])for(let i=2;i<=4;i++){const q=kTrial(()=>{for(let j=0;j<i;j++){if(!extOK(d))return null;extend(d)}return kPlace(big)});if(q){q.how='ต่อเติมบ้านด้าน'+n+' '+i+' แถว';q.dx=d=='left'?i:0;q.dy=d=='back'?i:0;L.push(q);break}}
+ L.sort((x,y)=>x.cost-y.cost);const out=L.slice(0,1);if(lvCan('room')){const q=kTrial(()=>{const n=nLv(),was=kOpen(KWALK());lvBuy('room');if(nLv()==n||!kStairClear(was))return null;return kPlace(big,1)});if(q){q.how='สร้างชั้น 2 พร้อมบันได';q.up=1;out.push(q)}}return out}
+// ---------- the window ----------
+function kMap(p){const h0=S.house;S.house=p.house;const s=sz(),y0=p.l*UP,u=20;let o='';try{for(const k of p.T){const[x,y]=k.split(',').map(Number);o+=`<rect x="${x*u}" y="${(y-y0)*u}" width="${u}" height="${u}" fill="${KTH[ui.kr.th].c}"/>`}
+ for(const it of p.house.items){const f=fp(it.type,it.r),mine=p.put.includes(it.uid),d=CAT[it.type],st=it.type=='stair';if(lvOf(it.y)!=p.l&&!(st&&lvOf(it.y)==p.l-1))continue;if(d.walk&&!mine)continue;o+=`<rect x="${it.x*u+2}" y="${ly(it.y)*u+2}" width="${f.w*u-4}" height="${f.h*u-4}" rx="${d.walk?u:3}" fill="${mine?d.walk?KTH[ui.kr.th].b+'88':KTH[ui.kr.th].a:'#c9c2b4'}"/>`}
+ for(const w of p.house.iw||[]){if(lvOf(w.y)!=p.l)continue;const x=w.x*u,y=(w.y-y0)*u;o+=w.d?`<path d="M${x} ${y}${w.o=='h'?'h':'v'}${u}" stroke="#e0793c" stroke-width="3" stroke-dasharray="3 3"/>`:`<path d="M${x} ${y}${w.o=='h'?'h':'v'}${u}" stroke="#5a4a3c" stroke-width="3.5" stroke-linecap="round"/>`}
+ if(!p.l)o+=`<path d="M${door().x*u} ${s.r*u}h${u}" stroke="#e0793c" stroke-width="7"/>`;return`<svg role="img" aria-label="ผัง${lvName(p.l)} ห้องใหม่คือส่วนที่ระบายสี" viewBox="-3 -3 ${s.c*u+6} ${s.r*u+6}" style="display:block;width:100%;max-height:200px;margin:8px 0"><rect width="${s.c*u}" height="${s.r*u}" fill="#fffdf8" stroke="#5a4a3c" stroke-width="4"/>${o}</svg>`}finally{S.house=h0}}
+const kSw=(a,id)=>'<div class="sw">'+KTH.map((t,i)=>`<button aria-label="${t.n}" title="${t.n}" aria-pressed="${ui.kr.th==i}" class="${ui.kr.th==i?'on':''}" style="background:linear-gradient(135deg,${t.a} 0 55%,${t.b} 55%)" data-a="${a}" data-v="${i}"></button>`).join('')+'</div>';
+function kRoomModal(id){const k=kids().find(q=>q.id==id);if(!k||!grown(k))return;if(S.loc!='home')return toast('กลับบ้านก่อนจึงจะจัดห้องให้ลูกได้');if(S.designing)return toast('ย้ายเข้าบ้านก่อน แล้วค่อยจัดห้องให้ลูก');hidePop();putBack();const b=kidBed(k);ui.kr={id,th:b?b.th||0:ui.kr&&ui.kr.id==id&&ui.kr.th!=null?ui.kr.th:kids().indexOf(k)%KTH.length,plans:b?null:kPlans(k)};kRoomDraw()}
+const kSpare=()=>S.house.items.filter(i=>['bed1','kbed'].includes(i.type)&&!i.own&&S.house.items.some(q=>q!==i&&['bed1','bed2'].includes(q.type)&&!q.own));
+function kRoomDraw(){const R=ui.kr,k=kids().find(q=>q.id==R.id);if(!k)return closeModal();const b=kidBed(k);
+ if(b){const r=kidRoom(k),I=S.house.items.filter(i=>i===b||(r.own&&r.T.has(i.x+','+i.y))),old=bigKid(k)&&I.some(i=>i.type=='ktoy'||(/^k(bed|desk)$/.test(i.type)&&!i.g));
+  return openModal(`<h2>🛏️ ห้องของ${esc(k.n)}</h2><p>${r.own?'อยู่ที่'+lvName(r.l)+' ขนาด '+r.T.size+' ช่อง':'มีเตียงของตัวเองที่'+lvName(r.l)+' แต่ยังไม่ได้กั้นเป็นห้อง กั้นผนังและทำประตูได้ใน "ตกแต่งบ้าน"'}</p><h3>สีของห้อง</h3>${kSw('kroomre')}${old?`<p>${esc(k.n)}โตแล้ว เปลี่ยนเฟอร์นิเจอร์เด็กเป็นแบบวัยรุ่นได้</p><button class="sea" data-a="kroomup" ${S.money<400?'disabled':''}>เปลี่ยนเป็นห้องวัยรุ่น · 400 ฿</button>`:''}<div class="btns"><button class="pri" data-a="close">เสร็จแล้ว</button><button data-a="kroomoff">ยกเลิกเตียงประจำ</button></div>`)}
+ const P=R.plans,sp=kSpare().filter(i=>!bedInUse(i)).slice(0,2);let h=`<h2>🛏️ จัดห้องนอนให้${esc(k.n)}</h2>`;
+ if(P.length)h+=`<p>${P[0].how?'ในบ้านไม่มีที่ว่างพอสำหรับห้องใหม่ เลือกได้ว่าจะเพิ่มพื้นที่แบบไหน':P[0].ready?'มีห้องว่างอยู่แล้ว จะจัดเฟอร์นิเจอร์ให้ในห้องนั้น':'จะกั้นห้องใหม่พร้อมประตูและเฟอร์นิเจอร์ให้ ย้ายหรือเปลี่ยนทีหลังได้ใน "ตกแต่งบ้าน"'}</p><h3>เลือกสีห้อง</h3>${kSw('kroomth')}`+P.map((p,i)=>`<div class="card"><b>${p.how||lvName(p.l)}</b>${kMap(p)}<p class="mut">${p.house.items.filter(q=>p.put.includes(q.uid)).map(q=>CAT[q.type].n).join(' · ')}${p.walls?' · ผนังและประตู':''}</p><button class="pri" style="width:100%" data-a="kroomok" data-i="${i}" ${S.money<p.cost?'disabled':''}>${S.money<p.cost?'เงินไม่พอ ต้องใช้ ':'จัดห้องนี้ · '}${fm(p.cost)} ฿</button></div>`).join('');
+ else h+='<p>ยังหาที่สำหรับห้องใหม่ไม่ได้ ลองย้ายหรือขายเฟอร์นิเจอร์บางชิ้นใน "ตกแต่งบ้าน" ให้มีที่โล่งอย่างน้อย 3×3 ช่อง แล้วกลับมากดอีกครั้ง</p>';
+ if(sp.length)h+='<h3>หรือใช้เตียงที่มีอยู่แล้ว</h3><div class="cat">'+sp.map(i=>`<button data-a="kroomown" data-v="${i.uid}">${CAT[i.type].n} · ${lvName(lvOf(i.y))}</button>`).join('')+'</div>';
+ openModal(h+'<div class="btns"><button data-a="close">ไว้ทีหลัง</button></div>')}
+function kApply(p,k){if(!p||S.money<p.cost)return toast('เงินไม่พอ','bad');S.money-=p.cost;S.cur=null;S.q=[];for(const it of p.house.items)if(p.put.includes(it.uid)){if(ui.kr.th)it.th=ui.kr.th;if(it.type=='kbed')it.own=k.id}
+ S.house=p.house;S.pos=p.pos;for(const id in ui.gp){const g=ui.gp[id];g.path=[];g.go=g.ka=null;const y=g.y;g.x+=p.dx||0;g.y+=p.dy||0;const l=lvOf(y);if(p.up&&l>=1&&hasDeck())g.y+=UP;const f=freeNear({x:Math.round(g.x),y:Math.round(g.y)});g.x=f.x;g.y=f.y}
+ ensureFree();closeModal();lvSet(p.l);k.rh=1;k.l=clamp(k.l+8,0,100);k.nd.f=clamp(k.nd.f+20,0,100);toast(k.n+'มีห้องนอนของตัวเองแล้ว','good');log('จัดห้องนอนให้'+k.n+' '+fm(p.cost)+' ฿');addMl('ลูกมีห้องของตัวเอง',10,1440);emit('buy');ui.bub={id:k.id,txt:pick(['ห้องของเราเหรอ ขอบคุณนะ!','ว้าว ชอบมากเลย!']),u:performance.now()+5000};save(true)}
+Object.assign(KID_ACT,{kroom:d=>kRoomModal(d.v),kroomth:d=>{ui.kr.th=+d.v;kRoomDraw()},kroomok:d=>{const k=kids().find(q=>q.id==ui.kr.id);if(k)kApply((ui.kr.plans||[])[+d.i],k)},
+ kroomre:d=>{const k=kids().find(q=>q.id==ui.kr.id),b=k&&kidBed(k);if(!b)return;const r=kidRoom(k);ui.kr.th=+d.v;for(const i of S.house.items)if(i===b||(r.own&&/^k/.test(i.type)&&r.T.has(i.x+','+i.y)))i.th=+d.v;kRoomDraw()},
+ kroomup:()=>{const k=kids().find(q=>q.id==ui.kr.id),b=k&&kidBed(k);if(!b||S.money<400)return;S.money-=400;const r=kidRoom(k);for(const i of S.house.items)if(i===b||(r.own&&/^k/.test(i.type)&&r.T.has(i.x+','+i.y))){if(i.type=='ktoy')i.type='kbean';i.g=1}const g=ui.gp[k.id];if(g)g.ka=g.go=null;toast('เปลี่ยนเป็นห้องวัยรุ่นแล้ว','good');kRoomDraw()},
+ kroomoff:()=>{const k=kids().find(q=>q.id==ui.kr.id);if(k){kGive(k,null);if(k.sl&&k.sl>S.t)k.sl=0;k.rh=2}closeModal()},kroomown:d=>{const k=kids().find(q=>q.id==ui.kr.id),it=S.house.items.find(i=>i.uid==+d.v);if(k&&it){kGive(k,it);k.rh=1}closeModal()}});
+// line for the family card, and the entries for the menu of a bed
+function kRoomLine(k){if(!grown(k))return'';const b=kidBed(k);return`<div class="btns" style="margin-top:8px"><button ${b?'':'class="sea"'} data-a="kroom" data-v="${k.id}">🛏️ ${b?'ห้องของ'+esc(k.n)+' · '+lvName(lvOf(b.y)):'จัดห้องนอนให้'+esc(k.n)}</button></div>`}
+function kBedMenu(it){if(!['bed1','kbed'].includes(it.type))return[];const o=kids().find(k=>k.id==it.own);return[...(o?[{l:'ห้องของ'+o.n,sub:'เปลี่ยนสี',f:()=>kRoomModal(o.id)}]:[]),...grownKids().filter(k=>k.id!=it.own).slice(0,4).map(k=>({l:'ให้เป็นเตียงของ'+k.n,f:()=>{kGive(k,it);k.rh=1}}))]}
+// ---------- living in it ----------
+const KBT={child:[20.5,6.5],teen:[22.5,7],adult:[23.5,7]};
+function kNightOf(k){const q=KBT[kstage(k)[0]];if(!q)return null;const h=hour();return h>=q[0]||h<q[1]?{late:((h-q[0]+24)%24)*60,left:((q[1]-h+24)%24)*60}:null}
+function kidSleep(k,b,n){k.sl=S.t+Math.max(10,Math.round(n.left));k.bedU=b.uid;const p=ui.gp[k.id];if(p){p.go=p.ka=null;p.path=[]}}
+function kidsRoomTick(){if(S.t%10)return;const G=grownKids();if(!G.length)return;
+ // a child's bed bought by hand goes to the first child without one
+ if(!build)for(const it of S.house.items)if(it.type=='kbed'&&!it.own){const k=G.find(q=>!kidBed(q)&&q.rh!=2);if(k){it.own=k.id;k.rh=1;toast(k.n+'ได้เตียงของตัวเองแล้ว','good')}}
+ for(const k of G){const b=kidBed(k);if(kidSleeping(k)&&k.bedU&&!S.house.items.some(i=>i.uid==k.bedU))k.sl=0;
+  if(!b){if(!k.rh&&S.loc=='home'&&mode=='play'&&!ui.modal&&!build&&!S.designing&&!S.cur&&hour()>=8&&hour()<20){k.rh=1;openModal(`<h2>🛏️ ${esc(k.n)}โตแล้ว</h2><p>${esc(k.n)}โตพอที่จะมีห้องนอนของตัวเอง ในห้องจะมีเตียง โต๊ะทำการบ้าน และมุมพักผ่อน ลูกจะเข้านอนเอง ทำการบ้าน และใช้เวลาในห้อง</p><div class="btns"><button class="pri" data-a="kroom" data-v="${k.id}">จัดห้องให้ลูก</button><button data-a="close">ไว้ทีหลัง</button></div><p class="mut">จัดทีหลังได้โดยแตะที่ตัวลูก หรือกดในแถบ "ผู้คน"</p>`);return}continue}
+  const p=ui.gp[k.id],n=kNightOf(k),busy=S.cur&&S.cur.npc==k.id;
+  if(n&&!kidSleeping(k)&&!busy&&!bedInUse(b,k)&&(S.loc!='home'||(S.cur&&S.cur.phase=='do'&&S.cur.a.fast)||(n.late>=90&&!(p&&p.go))))kidSleep(k,b,n);
+  if(p&&p.ka&&S.loc=='home'){if(p.ka.k=='desk'){k.gr=clamp(k.gr+.5,0,100);k.nd.f=clamp(k.nd.f-.4,0,100)}else k.nd.f=clamp(k.nd.f+2.4,0,100)}}}
+function kidsRoomDay(){for(const k of grownKids()){const r=kidRoom(k);if(!r||!r.own)continue;k.l=clamp(k.l+1.5,0,100);if(kstage(k)[0]!='adult'&&S.house.items.some(i=>i.type=='kdesk'&&r.T.has(i.x+','+i.y)))k.gr=clamp(k.gr+1.5,0,100);addMl('ลูกมีห้องของตัวเอง',4,1440)}}
+// things to do: furniture in the child's own room, else the children's furniture anywhere in the house
+const KDO={kdesk:'desk',pc:0,ktoy:'toy',kbean:'bean'};
+function kFrontTile(it){const f=fp(it.type,it.r),[fx,fy]=KFRONT[it.r||0];return{x:it.x+(fx>0?f.w:fx),y:it.y+(fy>0?f.h:fy)}}
+function kChoose(k,me){const r=kidRoom(k),st=kstage(k)[0],o=occ(),h=hour(),used=new Set(Object.values(ui.gp).flatMap(p=>[p.ka&&p.ka.uid,p.go&&p.go.uid]).concat(S.cur?[S.cur.uid,S.cur.seat]:[]));
+ const L=S.house.items.filter(i=>KDO[i.type]&&!used.has(i.uid)&&(!(r&&r.own)||r.T.has(i.x+','+i.y))&&!(i.type=='ktoy'&&st!='child')).filter(i=>{const f=kFrontTile(i);return inH(f.x,f.y)&&!o[f.x+','+f.y]});if(!L.length)return null;
+ const w=i=>i.type=='kdesk'?(st=='adult'?.5:h>=16&&h<20?2.2:1):1;let q=Math.random()*L.reduce((a,i)=>a+w(i),0);for(const i of L)if((q-=w(i))<=0)return i;return L[0]}
+// called every frame for each guest; true = the child is busy (asleep or using something) and must not wander
+function kidLife(n,p,now){if(!n.kidOf||n.baby||n.st=='toddler')return false;const k=kids().find(q=>q.id==n.id),b=k&&kidBed(k);if(!b){p.ka=p.go=null;return false}
+ if(kidSleeping(k)){if(p.slp!=k.bedU){p.slp=k.bedU;const it=S.house.items.find(i=>i.uid==k.bedU),g=it&&[...itemGoals(it)][0];if(g){const[x,y]=g.split(',').map(Number);p.x=x;p.y=y}}p.path=[];p.ka=p.go=null;p.next=now+600;return true}p.slp=0;
+ const nt=kNightOf(k),here={x:Math.round(p.x),y:Math.round(p.y)};
+ if(p.ka){const it=S.house.items.find(i=>i.uid==p.ka.uid);if(!it||nt||S.t>=p.ka.u){p.ka=null;p.next=now+500}else{p.path=[];return true}}
+ if(p.path.length){if(nt&&!(p.go&&p.go.bed)&&!stairAt(here.x,here.y)){p.path=[];p.go=null;p.next=now}return false}
+ if(p.go){const g=p.go,it=S.house.items.find(i=>i.uid==g.uid);p.go=null;if(it&&itemGoals(it).has(here.x+','+here.y)){if(g.bed){if(nt&&!bedInUse(it,k)){kidSleep(k,it,nt);return true}}else{p.ka={k:KDO[it.type],uid:it.uid,u:S.t+30+Math.round(Math.random()*50)};return true}}p.next=now+1500;return false}
+ if(now<p.next||S.speed==0)return false;
+ if(nt){if(bedInUse(b,k))return false;const q=findPath(here,itemGoals(b));if(!q)return false;p.path=q;p.go={uid:b.uid,bed:1};p.next=now+9e4;if(!ui.bub||ui.bub.u<now)ui.bub={id:k.id,txt:pick(['ง่วงแล้ว ไปนอนก่อนนะ','ราตรีสวัสดิ์','ไปนอนแล้วนะ ฝันดี']),u:now+3500};return false}
+ if(Math.random()<.6){const it=kChoose(k,here);if(it){const f=kFrontTile(it),q=findPath(here,new Set([f.x+','+f.y]));if(q){p.path=q;p.go={uid:it.uid};p.next=now+9e4;return false}}}
+ return false}
+// how a child looks while using a piece of furniture. Returns [x, z, level height]
+function kidPose(m,n,p,t,toW){const it=S.house.items.find(i=>i.uid==p.ka.uid);if(!it)return null;const u=m.userData,sc=n.sc||1,HY=(u.hipY||.92)*sc,k=p.ka.k,ry=-(it.r||0)*Math.PI/2,sit=k!='toy',sh=k=='desk'?.42:.36,[x,z]=toW(it,.5,k=='desk'?.83:k=='bean'?.6:1.2),bk=k!='bean',seg=Math.floor(t/14+(u.seed||0))%3;
+ glide(m,x,sit?sh-HY:0,z,t,6);pose(m,{t,npc:1,sit:sit?1:0,rec:k=='bean',relax:k=='bean',sh:sit?sh/sc:0,dir:bk?'up':'down',happy:true,act:k=='desk'?(it.g?'type':'kdraw'):k=='toy'?'k_blocks':n.st=='child'?'read':['read','phone','read'][seg]});m.rotation.order='YXZ';m.rotation.y=(bk?Math.PI:0)+ry;u.yaw=u.ra=m.rotation.y;return[x,z,baseY(lvOf(it.y))]}
 // ================= cloud save =================
 // The save stays in localStorage (SAVE) and a copy goes to the artifact's private per-player store:
 //   data/users/<id>/save = newest save, data/users/<id>/prev = the save it last replaced.
@@ -10191,7 +10350,7 @@ const SNA={shower:()=>snWant('water:sh',.5,{bus:'fx',tc:.2}),wash(){snWant('wate
  swim:()=>snEvery('sw',.7,1.3,()=>snPlay('splash',{v:.4,rate:.8}),.1),tsplash(){snEvery('sw',.6,1.6,()=>snPlay('splash',{v:.45}),.1);snEvery('lg',5,9,()=>snPlay('laugh',{v:.2,bus:'voc'}),2)},castle:()=>snEvery('sand',.6,1.4,()=>snNoise({v:.12,a:.06,d:.3,f0:1500,f1:700,q:.5,pink:1}),.2),
  sing(){snEvery('sg',.4,1.2,()=>snTalk(snWho('me'),{v:.9,fast:.55,up:1.35,...snAt(PP.me)}),.5)},help:()=>snEvery('hp',1.5,3.5,()=>snPlay(pick(['block','cloth','drop']),{v:.25}),.3),shop:()=>snEvery('sh',4,8,()=>snPlay(pick(['cloth','coin']),{v:.22}),1),
  speech:()=>snEvery('sp',.4,1.1,()=>snTalk(snWho('me'),{v:.8,...snPan('me')}),.3)};
-Object.assign(SNA,{shower2:SNA.shower,gshower:SNA.shower,feast:SNA.cook,tvcook:SNA.tv,chat:SNA.code,free:SNA.code});
+Object.assign(SNA,{kmake(){snEvery('km',1.2,2.2,()=>snPlay('cloth',{v:.3}),.2)},ktidy(){snEvery('kt',1,2,()=>snPlay('block',{v:.25}),.2)},shower2:SNA.shower,gshower:SNA.shower,feast:SNA.cook,tvcook:SNA.tv,chat:SNA.code,free:SNA.code});
 const snPan=id=>({pan:snAt(PP[id]).pan});
 function snChat(c,L,o={}){snEvery('talk',.25,.9,()=>{SN.turn=(SN.turn||0)+1;const id=L[SN.turn%L.length],w=snWho(id);return snTalk(w,{v:o.v||.85,n:w.b?1+Math.floor(Math.random()*3):0,...o,...snPan(id)})},.25)}
 function snDoing(c){const a=c.a,id=a.id;if(a.lie||a.intimate)return;
@@ -10275,7 +10434,7 @@ function showPop(title,items){const p=$('#pop');ui.popFns=items.map(i=>i.f);p.in
 function openModal(h){$('#mbox').innerHTML=h;$('#modal').style.display='grid';ui.modal=true}
 function closeModal(){$('#modal').style.display='none';ui.modal=false}
 function popItem(it){if(it.type=='stair')return popStair(it);const d=CAT[it.type];if(!d.acts.length){showPop(d.n,[{l:'ของตกแต่ง ช่วยให้บ้านน่าอยู่',f:null,dis:1}]);return}
- showPop(d.n,d.acts.map(a=>{const why=reqFail(a);return{l:a.l,sub:why?why:(a.cost?a.cost+' ฿':'')+(a.dur=='until'?' จนอิ่มหนำ':a.dur?' · '+a.dur+' นาที':''),dis:!!why,f:()=>{if(a.instant)ACT[a.instant]();else enqueue({kind:'obj',uid:it.uid,aid:a.id})}}}))}
+ showPop(d.n,kBedMenu(it).concat(d.acts.map(a=>{const why=reqFail(a);return{l:a.l,sub:why?why:(a.cost?a.cost+' ฿':'')+(a.dur=='until'?' จนอิ่มหนำ':a.dur?' · '+a.dur+' นาที':''),dis:!!why,f:()=>{if(a.instant)ACT[a.instant]();else enqueue({kind:'obj',uid:it.uid,aid:a.id})}}})))}
 function popNpc(n){const r=rel(n.id);const items=availInter(n).map(i=>{const tag=i.cost?fm(i.cost)+' ฿':'';return{l:i.l,sub:tag,f:()=>enqueue({kind:'social',npc:n.id,iid:i.id})}});
  showPop(n.n+' · '+(r.met?relLabel(r):'คนแปลกหน้า'),items)}
 function needCol(v){return v>60?'#35a05a':v>30?'#e19a12':'#dd4637'}
@@ -10337,7 +10496,7 @@ function phoneModal(){const fr=NPCS.filter(n=>S.rel[n.id]&&S.rel[n.id].met);let 
  for(const n of fr){const r=S.rel[n.id];h+=`<div class="card person"><img alt="" src="${portrait(n.look,n.id)}"><div style="flex:1"><b>${esc(n.n)}</b> <span class="tag">${relLabel(r)}</span><div class="btns" style="margin-top:6px"><button data-a="call" data-v="${n.id}" ${r.f<15?'disabled':''}>โทรคุย</button>${S.loc=='home'?`<button data-a="invitep" data-v="${n.id}" ${r.f<30?'disabled':''}>ชวนมาบ้าน</button>`:''}</div>${r.f<15?'<small>ต้องสนิทกันมากกว่านี้ก่อนจึงจะโทรหาได้</small>':''}</div></div>`}
  openModal(h+'<div class="btns"><button data-a="close">ปิด</button></div>')}
 function menuModal(){openModal(`<h2>เมนู</h2><div class="btns" style="flex-direction:column"><button class="pri" data-a="save">บันทึกเกม</button><button data-a="cloud" id="cloudMsg">${esc(cloudLine())}</button>${window.trsApp?`<button data-a="appupd">🔄 ตรวจหาอัปเดต${(()=>{try{const v=trsApp.version();return v&&v.label?' (ตอนนี้ '+esc(v.label)+')':''}catch(e){return''}})()}</button>`:''}<button data-a="ward">👗 ตู้เสื้อผ้า เปลี่ยนชุดและเครื่องประดับ</button><button data-a="snd">🔊 ตั้งค่าเสียง</button><button data-a="free">ชีวิตอัตโนมัติ: ${S.free?'เปิด':'ปิด'}</button><button data-a="qual">คุณภาพกราฟิก: ${QA?'อัตโนมัติ ('+DEV.name+' · '+['ต่ำ','กลาง','สูง'][Q]+' · '+Math.round(pxr()*100)/100+'x)':['ต่ำ','กลาง','สูง'][Q]}</button><button data-a="models">ตัวละครโมเดลสมจริง: ${useModels?'เปิด':'ปิด'}</button><button data-a="adult">ฉากโรแมนติกผู้ใหญ่: ${S.adult===false?'ปิด':'เปิด'}</button><button data-a="help">วิธีเล่น</button><button data-a="totitle">กลับหน้าแรก (บันทึกให้อัตโนมัติ)</button><button data-a="close">กลับไปเล่น</button></div><p class="mut">ชีวิตอัตโนมัติ: เมื่อว่างนานๆ ตัวละครจะไปกิน นอน หรืออาบน้ำเองเมื่อความต้องการต่ำ เกมบันทึกอัตโนมัติทุก 2 นาที</p><p class="mut">ถ้าเกมกระตุก ให้ลดคุณภาพกราฟิกลง ฉากโรแมนติกผู้ใหญ่ (ใช้เวลาด้วยกันทั้งคืน) มีเฉพาะกับแฟนหรือคู่สมรส ที่บ้านซึ่งมีเตียงคู่ และจะตัดเป็นจอมืดอย่างสุภาพ</p>`)}
-function helpModal(){openModal(`<h2>วิธีเล่น The real sim</h2><p><b>กล้อง 3D</b> ลากบนจอเพื่อหมุนมุมมอง ใช้ล้อเมาส์หรือถ่างสองนิ้วเพื่อซูม หรือกดปุ่มหมุน/ซูมที่มุมขวาล่าง</p><p><b>ดูแลความต้องการ</b> แตะเฟอร์นิเจอร์ในบ้านเพื่อกิน นอน อาบน้ำ หรือหาความบันเทิง ถ้าความต้องการต่ำ อารมณ์จะแย่และทำงานได้ไม่ดี</p><p><b>ตกแต่งบ้าน</b> กด "ตกแต่งบ้าน" เพื่อซื้อและจัดวางเฟอร์นิเจอร์ เปลี่ยนพื้น สีผนัง หรือต่อเติมบ้านให้ใหญ่ขึ้น ของตกแต่งทำให้อารมณ์ดีขึ้น กด "🏠 เปลี่ยนสไตล์บ้านและหลังคา" เพื่อลองสไตล์บ้าน ทรง วัสดุ และสีหลังคาก่อนจ่ายเงิน</p><p><b>ชั้น 2 และดาดฟ้า</b> กด "ตกแต่งบ้าน" แล้วเลือก "สร้างชั้น 2" หรือ "สร้างดาดฟ้า" จะได้บันไดมาด้วย แตะบันไดหรือแตะพื้นชั้นอื่นเพื่อเดินขึ้นลง ปุ่มชื่อชั้นที่มุมขวาล่าง (หรือ PageUp/PageDown) ใช้สลับชั้นที่ดูอยู่</p><p><b>สร้างตัวละครเอง</b> ตอนเริ่มเกมใหม่กด "สร้างตัวละครเอง" หรือเปิดตู้เสื้อผ้าในเมนูแล้วกดปุ่มเดียวกัน ปรับหุ่น หน้า ผม สีผิว และเลือกแบบเสื้อผ้าแยกตามโอกาสได้</p><p><b>เปลี่ยนชุด</b> วางตู้เสื้อผ้าในบ้าน แล้วแตะตู้เพื่อเลือกชุด สี และลายผ้า หรือเปิดจากเมนู ตั้งชุดนอนกับชุดกีฬาแยกไว้ ตัวละครจะเปลี่ยนชุดเองตามกิจกรรม</p><p><b>ทำงาน</b> หางานผ่านโทรศัพท์ ไปทำงานให้ตรงเวลา ฝึกทักษะให้ถึงเกณฑ์แล้วผลงานเต็มเพื่อเลื่อนตำแหน่ง</p><p><b>พบผู้คน</b> กด "ออกไปในเมือง" ไปคาเฟ่ สวน ทะเล ห้องสมุด ตลาด หรือยิม แตะที่ผู้คนเพื่อคุย แต่ละคนมีนิสัยและตารางชีวิตต่างกัน สนิทกันมากพอจะจีบ เดท เป็นแฟน และแต่งงานได้</p><p><b>เวลา</b> ใช้ปุ่มหยุด 1x 2x 3x ด้านบน หรือกดปุ่มเว้นวรรคเพื่อหยุดเวลา ทุกวันจันทร์ต้องจ่ายบิล</p><div class="btns"><button class="pri" data-a="close">เริ่มเลย</button></div><p class="mut">เครดิต: เสียงประกอบจาก Kenney, OpenGameArt, Freesound และ SFX CC0 (CC0) · พื้นผิวและเฟอร์นิเจอร์สแกนจาก Poly Haven และ ambientCG (CC0) · หญ้าและใบไม้จาก ez-tree โดย Daniel Greenheck (MIT) · การเคลื่อนไหวจากการจับภาพคนจริง: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu) และ "Sophia Animated 003" โดย Renderpeople (CC BY 4.0) · ร่างกาย ผม และเสื้อผ้าของตัวละครที่สร้างเอง จาก MakeHuman (CC0) · โมเดลโซฟา "Glam Velvet Sofa" โดย Wayfair จาก Khronos glTF Sample Assets (CC BY 4.0) · โมเดลตัวละครและเฟอร์นิเจอร์อื่นๆ จากไฟล์ที่เจ้าของเกมจัดหามา</p>`)}
+function helpModal(){openModal(`<h2>วิธีเล่น The real sim</h2><p><b>กล้อง 3D</b> ลากบนจอเพื่อหมุนมุมมอง ใช้ล้อเมาส์หรือถ่างสองนิ้วเพื่อซูม หรือกดปุ่มหมุน/ซูมที่มุมขวาล่าง</p><p><b>ดูแลความต้องการ</b> แตะเฟอร์นิเจอร์ในบ้านเพื่อกิน นอน อาบน้ำ หรือหาความบันเทิง ถ้าความต้องการต่ำ อารมณ์จะแย่และทำงานได้ไม่ดี</p><p><b>ตกแต่งบ้าน</b> กด "ตกแต่งบ้าน" เพื่อซื้อและจัดวางเฟอร์นิเจอร์ เปลี่ยนพื้น สีผนัง หรือต่อเติมบ้านให้ใหญ่ขึ้น ของตกแต่งทำให้อารมณ์ดีขึ้น กด "🏠 เปลี่ยนสไตล์บ้านและหลังคา" เพื่อลองสไตล์บ้าน ทรง วัสดุ และสีหลังคาก่อนจ่ายเงิน</p><p><b>ชั้น 2 และดาดฟ้า</b> กด "ตกแต่งบ้าน" แล้วเลือก "สร้างชั้น 2" หรือ "สร้างดาดฟ้า" จะได้บันไดมาด้วย แตะบันไดหรือแตะพื้นชั้นอื่นเพื่อเดินขึ้นลง ปุ่มชื่อชั้นที่มุมขวาล่าง (หรือ PageUp/PageDown) ใช้สลับชั้นที่ดูอยู่</p><p><b>ห้องนอนของลูก</b> เมื่อลูกโตพ้นวัยหัดเดิน แตะที่ตัวลูกหรือเปิดแถบ "ผู้คน" แล้วกด "จัดห้องนอนให้ลูก" เลือกสีและดูผังห้องก่อนจ่ายเงินได้ ลูกจะเข้านอนเอง ทำการบ้าน และเล่นในห้อง หรือแตะเตียงเดี่ยวที่มีอยู่แล้วเพื่อยกให้ลูก</p><p><b>สร้างตัวละครเอง</b> ตอนเริ่มเกมใหม่กด "สร้างตัวละครเอง" หรือเปิดตู้เสื้อผ้าในเมนูแล้วกดปุ่มเดียวกัน ปรับหุ่น หน้า ผม สีผิว และเลือกแบบเสื้อผ้าแยกตามโอกาสได้</p><p><b>เปลี่ยนชุด</b> วางตู้เสื้อผ้าในบ้าน แล้วแตะตู้เพื่อเลือกชุด สี และลายผ้า หรือเปิดจากเมนู ตั้งชุดนอนกับชุดกีฬาแยกไว้ ตัวละครจะเปลี่ยนชุดเองตามกิจกรรม</p><p><b>ทำงาน</b> หางานผ่านโทรศัพท์ ไปทำงานให้ตรงเวลา ฝึกทักษะให้ถึงเกณฑ์แล้วผลงานเต็มเพื่อเลื่อนตำแหน่ง</p><p><b>พบผู้คน</b> กด "ออกไปในเมือง" ไปคาเฟ่ สวน ทะเล ห้องสมุด ตลาด หรือยิม แตะที่ผู้คนเพื่อคุย แต่ละคนมีนิสัยและตารางชีวิตต่างกัน สนิทกันมากพอจะจีบ เดท เป็นแฟน และแต่งงานได้</p><p><b>เวลา</b> ใช้ปุ่มหยุด 1x 2x 3x ด้านบน หรือกดปุ่มเว้นวรรคเพื่อหยุดเวลา ทุกวันจันทร์ต้องจ่ายบิล</p><div class="btns"><button class="pri" data-a="close">เริ่มเลย</button></div><p class="mut">เครดิต: เสียงประกอบจาก Kenney, OpenGameArt, Freesound และ SFX CC0 (CC0) · พื้นผิวและเฟอร์นิเจอร์สแกนจาก Poly Haven และ ambientCG (CC0) · หญ้าและใบไม้จาก ez-tree โดย Daniel Greenheck (MIT) · การเคลื่อนไหวจากการจับภาพคนจริง: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu) และ "Sophia Animated 003" โดย Renderpeople (CC BY 4.0) · ร่างกาย ผม และเสื้อผ้าของตัวละครที่สร้างเอง จาก MakeHuman (CC0) · โมเดลโซฟา "Glam Velvet Sofa" โดย Wayfair จาก Khronos glTF Sample Assets (CC BY 4.0) · โมเดลตัวละครและเฟอร์นิเจอร์อื่นๆ จากไฟล์ที่เจ้าของเกมจัดหามา</p>`)}
 function aspModal(){openModal(`<h2>ความฝันเป็นจริงแล้ว!</h2><p>${esc(S.name)} ทำความฝัน "${ASPS[S.asp].n}" สำเร็จ ได้รับรางวัล ${fm(ASPS[S.asp].rw||10000)} ฿</p><h3>เลือกความฝันใหม่</h3><div class="opt">${Object.entries(ASPS).map(([k,a])=>`<button data-a="newasp" data-v="${k}"><b>${a.hard?'🔥 ':''}${a.n}</b><small>${a.d}${a.hard?' · ยาก รางวัล '+fm(a.rw)+' ฿':''}</small></button>`).join('')}</div>`)}
 
 // ================= save =================
@@ -10362,7 +10521,7 @@ const ACT={
  pop:d=>{const f=ui.popFns[+d.i];hidePop();if(f)f()},brot:rotBuild,bcat:d=>{build.cat=d.v},btool:d=>{build.tool=build.tool==d.v?null:d.v;build.wa=null;build.sel=null;putBack()},extend:d=>extend(d.v),bsel:d=>{build.tool=null;build.wa=null;build.sel=build.sel==d.v?null:d.v;putBack()},
  floor:d=>{const f=FLOORS.find(x=>x[0]==d.v);if(flNow()==d.v)return;if(S.money<f[2])return toast('เงินไม่พอ','bad');S.money-=f[2];const l=vLv();if(l)S.house.lv[l-1].f=d.v;else S.house.floor=d.v},
  wall:d=>{const f=WALLS.find(x=>x[0]==d.v);if(S.house.wall==d.v)return;if(S.money<f[2])return toast('เงินไม่พอ','bad');S.money-=f[2];S.house.wall=d.v},
- expand:()=>{const nx=SIZES[S.house.size+1];if(!nx||S.money<nx.p)return;S.money-=nx.p;S.house.size++;toast('ต่อเติมบ้านเป็น'+nx.n+'แล้ว','good');log('ต่อเติมบ้านเป็น'+nx.n)},
+ expand:()=>{const nx=SIZES[S.house.size+1];if(!nx||S.money<nx.p)return;const kh=kHold();S.money-=nx.p;S.house.size++;kHeld(kh,0,0);toast('ต่อเติมบ้านเป็น'+nx.n+'แล้ว','good');log('ต่อเติมบ้านเป็น'+nx.n)},
  appupd:()=>{closeModal();try{trsApp.check(true)}catch(e){toast('ตรวจหาอัปเดตไม่ได้','bad')}},
  jobs:jobsModal,apply:d=>{if(reqMiss(CAREERS[d.v].lv[0]).length)return;S.job={c:d.v,lv:0,perf:40,done:null};noteJob();closeModal();const C=CAREERS[d.v];toast('ได้งาน'+C.lv[0].t+'แล้ว! เข้างาน '+C.start+':00 วัน '+C.days.map(x=>DAB[x]).join(' '),'good');log('ได้งานเป็น'+C.lv[0].t);ui.tab='career'},
  quit:()=>{log('ลาออกจากงาน'+CAREERS[S.job.c].lv[S.job.lv].t);S.job=null;closeModal();toast('ลาออกจากงานแล้ว')},
@@ -10410,7 +10569,7 @@ function onTap(e){if(mode!='play'||ui.modal||!R)return;const p=cpt(e);ui.popAt=[
  if(VEN[S.loc]){if(h&&h.u.kind=='npc')return popNpc(NPCS.find(n=>n.id==h.u.id));showPop(VEN[S.loc].n,VEN[S.loc].acts.map(a=>({l:a.l,sub:a.cost?a.cost+' ฿':a.dur+' นาที',f:()=>enqueue({kind:'venue',aid:a.id})})))}}
 // ================= guests =================
 function guestStep(dt){const gs=guestsHere(),now=performance.now();for(const id in ui.gp)if(!gs.find(n=>n.id==id))delete ui.gp[id];
- for(const n of gs){let p=ui.gp[n.id];if(p&&lvOf(p.y)>nLv())p=null;if(!p){const d=freeNear(door());p=ui.gp[n.id]={x:d.x,y:d.y,path:[],next:now+1500,dir:'up'}}if(n.baby||(S.cur&&S.cur.kind=='kid'&&S.cur.npc==n.id)){p.path=[];continue}
+ for(const n of gs){let p=ui.gp[n.id];if(p&&lvOf(p.y)>nLv())p=null;if(!p){const d=freeNear(door());p=ui.gp[n.id]={x:d.x,y:d.y,path:[],next:now+1500,dir:'up'}}if(n.baby||(S.cur&&S.cur.kind=='kid'&&S.cur.npc==n.id)){p.path=[];p.ka=p.go=null;continue}if(kidLife(n,p,now))continue;
   if(!p.path.length&&now>p.next&&S.speed>0){const s=sz(),nl=nLv(),l0=lvOf(p.y),go=nl&&!(n.st=='toddler')&&Math.random()<.14,l=go?(l0+1+Math.floor(Math.random()*nl))%(nl+1):l0,tx=go?Math.floor(Math.random()*s.c):clamp(Math.round(p.x+rnd(-3,3)),0,s.c-1),ty=l*UP+(go?Math.floor(Math.random()*s.r):clamp(Math.round(ly(p.y)+rnd(-3,3)),0,s.r-1));const pt=findPath({x:Math.round(p.x),y:Math.round(p.y)},new Set([tx+','+ty]));p.path=pt||[];p.next=now+rnd(2500,6000)}
   let rem=[0,1.35,2.4,3.6][S.speed]*dt*(nLv()&&stairAt(Math.round(p.x),Math.round(p.y))?.65:1);while(rem>0&&p.path.length){const t=p.path[0];lvShift(p,t);const dx=t.x-p.x,dy=t.y-p.y,dd=Math.hypot(dx,dy);p.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');if(dd<=rem){p.x=t.x;p.y=t.y;p.path.shift();rem-=dd}else{p.x+=dx/dd*rem;p.y+=dy/dd*rem;rem=0}}}}
 
