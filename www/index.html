@@ -27,47 +27,52 @@ button.sea{background:var(--sea);color:#fff;border-color:transparent}
 button:disabled{opacity:.45;cursor:not-allowed}
 input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:100%}
 small,.mut{color:var(--mut);font-size:13px}
-#hud{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 16px;background:var(--sea);color:#fff}
 .brand{font-size:22px;margin-right:auto}
 .clock{font-size:18px}
 .money{font-size:18px;background:#0004;padding:4px 14px;border-radius:99px}
 .speed{display:flex;gap:4px}
 .speed button{min-width:46px;background:#0003;color:#fff;border-color:#fff4;padding:4px 8px}
 .speed button.on{background:#fff;color:var(--sea)}
-#hud .menu{background:#fff;color:var(--sea);border:0}
-#game{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:14px;padding:14px;max-width:1440px;margin:0 auto}
-@media(max-width:920px){#game{grid-template-columns:minmax(0,1fr);padding:8px}}
-@media(max-width:600px){#hud{padding:6px 10px;gap:6px 8px}.brand{display:none}.clock{font-size:15px;flex-basis:100%}.money{font-size:15px;margin-right:auto}.speed button{min-width:40px;min-height:40px;padding:2px 6px}#hud .menu{min-height:40px}#create canvas{max-width:230px;display:block;margin:0 auto}#cam{right:6px;bottom:6px;gap:4px}#cam button{min-width:36px;min-height:34px;font-size:15px}}
-#stage{position:relative}
-#view{position:relative;flex:1 1 auto;min-height:0;border-radius:16px;overflow:hidden;background:#1b3a3c}
-html,body{height:100%}body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;box-sizing:border-box}
-#hud{flex:none}
-#game{flex:1 1 auto;min-height:0;width:100%;box-sizing:border-box;max-width:none!important;grid-template-columns:minmax(0,1fr) clamp(270px,25vw,380px)!important;grid-template-rows:minmax(0,1fr)}
-#stage{display:flex;flex-direction:column;min-height:0;min-width:0}
-#bar{flex:none}
-#side{align-self:stretch!important;min-height:0;max-height:none!important;overflow:auto!important;position:static!important;box-sizing:border-box}
-@media(max-width:920px) and (orientation:portrait),(max-aspect-ratio:4/5){#game{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) minmax(140px,36%);gap:8px;padding:8px}#view{border-radius:12px}#bar{margin-top:6px;gap:6px}}
-@media(max-height:560px) and (orientation:landscape){#hud{padding:3px 10px;gap:4px 10px}.brand{display:none}#game{padding:6px;gap:6px;grid-template-columns:minmax(0,1fr) clamp(200px,30vw,300px)!important}#view{border-radius:10px}#bar{margin-top:4px;gap:6px}#bar button{min-height:34px;padding:2px 10px;font-size:13px}#side{padding:8px;font-size:13px}}
-@supports(padding:env(safe-area-inset-left)){body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom)}}
+/* full-screen game: the 3D view fills the window and everything else lies on top (src/8u.js) */
+#create canvas{max-width:100%}@media(max-width:600px){#create canvas{max-width:230px;display:block;margin:0 auto}}
+html,body{height:100%}body{height:100vh;height:100dvh;overflow:hidden}
+#game,#stage,#view{position:absolute;inset:0}#view{background:#1b3a3c}
+#hud{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;align-items:center;gap:6px 10px;padding:calc(8px + var(--sat)) calc(12px + var(--sar)) 14px calc(12px + var(--sal));color:#fff;background:linear-gradient(#0a2426c9,#0a242600);pointer-events:none}
+#hud button{pointer-events:auto}#hud .menu{background:#fff;color:var(--sea);border:0}
+.clock{text-shadow:0 1px 3px #000a}
+#dock{display:contents}
+#tabs{position:absolute;z-index:3;top:calc(var(--hud,60px) - 4px);right:calc(12px + var(--sar));width:min(370px,44vw);display:flex;gap:4px}
+#tabs button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:50px;padding:4px 2px;font-size:12px;line-height:1.25;white-space:nowrap;background:color-mix(in srgb,var(--panel) 90%,transparent);box-shadow:0 2px 8px #0003}
+#tabs button:first-child{flex-grow:1.35}#tabs button.on{background:var(--sea);color:#fff;border-color:transparent}#tabs button.wide{flex-direction:row;font-size:14px;min-height:44px}
+#tabs i{font-style:normal;font-size:17px;height:21px;display:flex;align-items:flex-end;justify-content:center;gap:2px}#tabs u{width:6px;border-radius:2px;box-shadow:0 0 0 1px #0002}#tabs button.on u{box-shadow:0 0 0 1px #fff8}
+#side{position:absolute;z-index:2;top:calc(var(--tabs,120px) + 6px);right:calc(12px + var(--sar));width:min(370px,44vw);max-height:calc(100dvh - var(--tabs,120px) - 72px - var(--sab));overflow:auto;overscroll-behavior:contain;background:color-mix(in srgb,var(--panel) 95%,transparent);border-radius:16px;border:1px solid var(--line);padding:12px;box-shadow:0 6px 24px #0003}
+#side:empty{display:none}
+.ph{position:sticky;top:-12px;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:-12px -12px 8px;padding:6px 6px 6px 14px;background:var(--panel);border-bottom:1px solid var(--line)}.ph h2{font-size:18px}.ph button{border:0;min-width:44px;background:none;font-size:18px}
+#bar{position:absolute;z-index:2;left:calc(12px + var(--sal));right:calc(var(--camw,350px) + 24px + var(--sar));bottom:calc(10px + var(--sab));display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#now,#acts{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;pointer-events:auto;width:fit-content;max-width:100%}#now::-webkit-scrollbar,#acts::-webkit-scrollbar{display:none}#now:empty,#acts:empty{display:none}
+#acts button,#now button{flex:none;white-space:nowrap}#acts button:not(.pri):not(.sea),#now>*{box-shadow:0 2px 8px #0003}
+@media(max-height:560px){#hud{padding-top:calc(4px + var(--sat));padding-bottom:8px}.brand{display:none}.clock{margin-right:auto}#hud .speed button,#hud .menu{min-height:36px}#tabs button{min-height:40px}#tabs i{height:16px;font-size:13px}#side{padding:10px;font-size:13px;max-height:calc(100dvh - var(--tabs,100px) - 60px - var(--sab))}.ph{top:-10px;margin:-10px -10px 6px}#acts button,.cur{min-height:40px}}
+@media(max-aspect-ratio:1/1){
+#hud{flex-wrap:wrap;padding-left:calc(10px + var(--sal));padding-right:calc(10px + var(--sar))}.brand{display:none}.clock{font-size:15px;flex:1 1 auto}.money{font-size:15px}.speed{flex:1 0 auto}.speed button{min-width:44px;min-height:40px}#hud .menu{min-height:40px}
+#dock{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:6px;padding:0 calc(8px + var(--sar)) max(8px,var(--sab)) calc(8px + var(--sal));pointer-events:none}
+#dock>*{position:static;width:100%;max-width:680px;margin:0 auto;pointer-events:auto}#dock>#bar{pointer-events:none}
+#side{max-height:min(42dvh,440px)}.build #side{max-height:36dvh}
+.items:not([style]){grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:128px;overflow-x:auto;overflow-y:hidden}}
 #gl,#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #cv{touch-action:none;cursor:pointer}
-#cam{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
+#cam{position:absolute;right:calc(12px + var(--sar));bottom:calc(10px + var(--sab));display:flex;gap:6px}
+@media(max-aspect-ratio:1/1){#cam{bottom:auto;right:calc(8px + var(--sar));top:calc(var(--hud,100px) + 2px);flex-direction:column;align-items:flex-end}.open #fsb,.open #sndb,.open #roofb,.open #cam [data-a=zoom]{display:none}}
 #cam button[hidden]{display:none}
 #cam button[aria-pressed=true]{background:#ffd166!important}
-#cam button{min-width:44px;min-height:40px;padding:2px 8px;background:#fffffff0;color:#1d2b2b;border:0;font-family:Mitr;font-size:18px;box-shadow:0 2px 8px #0003}
-#banner{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:none}
+#cam button{min-width:44px;min-height:40px;padding:2px 8px;background:#ffffffe6;color:#1d2b2b;border:0;font-family:Mitr;font-size:18px;box-shadow:0 2px 8px #0003}
+#banner{position:absolute;left:calc(12px + var(--sal));right:calc(min(370px,44vw) + 24px + var(--sar));top:calc(var(--hud,60px) - 2px);display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:none}
+@media(max-width:600px) and (max-aspect-ratio:1/1){.clock{flex-basis:55%}}
+@media(max-aspect-ratio:1/1){#banner{left:10px;right:62px;top:calc(var(--hud,100px) + 2px);font-size:14px}}
 #banner>div{pointer-events:auto;background:#1d2b2bee;color:#fff;padding:8px 14px;border-radius:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 4px 16px #0003}
 #banner button{min-height:38px}
-#bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
 .cur{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 6px 4px 12px;min-height:44px}
 .cur .bar{width:90px}
 .q{font-size:13px;padding:4px 10px;min-height:36px;border-style:dashed}
-.sp{flex:1}
-#side{background:var(--panel);border-radius:16px;border:1px solid var(--line);padding:12px;align-self:start}
-@media(min-width:921px){#side{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}}
-.tabs{display:flex;gap:4px;overflow-x:auto;margin-bottom:10px}
-.tabs button{flex:1 0 auto;padding:4px 7px;font-size:13.5px}
-.tabs button.on{background:var(--sea);color:#fff;border-color:transparent}
 .row{display:flex;align-items:center;gap:10px;margin:7px 0}
 .row>span:first-child{width:118px;flex:none}
 .bar{flex:1;height:12px;background:var(--line);border-radius:99px;overflow:hidden}
@@ -99,10 +104,10 @@ html,body{height:100%}body{display:flex;flex-direction:column;height:100vh;heigh
 #modal{position:fixed;inset:0;background:#0008;display:none;place-items:center;z-index:30;padding:14px}
 #modal .box{background:var(--panel);border-radius:18px;max-width:600px;width:100%;max-height:88vh;overflow:auto;padding:20px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-#toasts{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:grid;gap:6px;z-index:40;width:min(94vw,440px);pointer-events:none}
+#toasts{position:fixed;left:50%;top:calc(var(--hud,60px) + 52px);transform:translateX(-50%);display:grid;gap:6px;z-index:40;width:min(calc(100vw - 124px),440px);pointer-events:none}
 .toast{background:#1d2b2b;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px #0004;border-left:5px solid var(--coral);animation:tin .25s ease-out}
 .toast.good{border-left-color:#4cd07d}.toast.bad{border-left-color:#ff5a4a}
-@keyframes tin{from{opacity:0;transform:translateY(10px)}}
+@keyframes tin{from{opacity:0;transform:translateY(-10px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .screen{position:fixed;inset:0;z-index:50;overflow:auto;background:var(--bg)}
 #title{background:linear-gradient(#127a7a,#0c5556);color:#fff;display:grid;place-items:center;padding:20px}
@@ -142,14 +147,10 @@ html,body{height:100%}body{display:flex;flex-direction:column;height:100vh;heigh
 @media(max-width:640px){.cu .cutb{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.cu .cutb button{flex:none}.cu h2{display:none}.cu .wdL canvas{height:33vh}#modal .box:has(.cu){max-height:96vh;padding:12px 14px}#modal .box:has(.cu) .btns{bottom:-12px;padding:6px 0 10px}}
 /* iPhone notch / Dynamic Island safe areas */
 :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
-html{background:#127a7a}
-#toasts{bottom:calc(14px + var(--sab))}
+html{background:#0e1c1e}
 #modal{padding:calc(14px + var(--sat)) calc(14px + var(--sar)) calc(14px + var(--sab)) calc(14px + var(--sal))}
 #mbox{max-height:calc(100dvh - 28px - var(--sat) - var(--sab));overflow:auto}
 .screen{padding-top:calc(20px + var(--sat))!important;padding-bottom:calc(20px + var(--sab))!important;padding-left:calc(20px + var(--sal))!important;padding-right:calc(20px + var(--sar))!important;box-sizing:border-box}
-@media(pointer:coarse){#hud{padding-top:max(3px,var(--sat))!important;padding-left:max(10px,var(--sal))!important;padding-right:max(10px,var(--sar))!important}
-@supports(padding:env(safe-area-inset-left)){body{padding:0!important}}
-#game{padding-left:max(6px,var(--sal))!important;padding-right:max(6px,var(--sar))!important;padding-bottom:max(6px,var(--sab))!important}}
 #pop{max-height:calc(70dvh - var(--sat) - var(--sab))}
 </style>
 </head>
@@ -185,8 +186,8 @@ html{background:#127a7a}
 <button class="menu" data-a="menu">เมนู</button>
 </header>
 <main id="game">
-<section id="stage"><div id="view"><canvas id="gl"></canvas><canvas id="cv" width="960" height="640"></canvas><div id="banner"></div><div id="cam"><button id="sndb" data-a="sndq">🔊</button><button id="lvb" data-a="lv" hidden></button><button id="roofb" data-a="roof" aria-label="ดูบ้านจากข้างนอกพร้อมหลังคา" aria-pressed="false" hidden>🏠</button><button data-a="rot" data-v="-1" aria-label="หมุนกล้องซ้าย">⟲</button><button data-a="rot" data-v="1" aria-label="หมุนกล้องขวา">⟳</button><button data-a="zoom" data-v="1" aria-label="ซูมเข้า">+</button><button data-a="zoom" data-v="-1" aria-label="ซูมออก">−</button></div></div><div id="bar"></div></section>
-<aside id="side"></aside>
+<section id="stage"><div id="view"><canvas id="gl"></canvas><canvas id="cv" width="960" height="640"></canvas><div id="banner"></div><div id="cam"><button id="fsb" data-a="fs" hidden>⛶</button><button id="sndb" data-a="sndq">🔊</button><button id="lvb" data-a="lv" hidden></button><button id="roofb" data-a="roof" aria-label="ดูบ้านจากข้างนอกพร้อมหลังคา" aria-pressed="false" hidden>🏠</button><button data-a="rot" data-v="-1" aria-label="หมุนกล้องซ้าย">⟲</button><button data-a="rot" data-v="1" aria-label="หมุนกล้องขวา">⟳</button><button data-a="zoom" data-v="1" aria-label="ซูมเข้า">+</button><button data-a="zoom" data-v="-1" aria-label="ซูมออก">−</button></div></div></section>
+<div id="dock"><aside id="side" aria-label="ข้อมูลตัวละคร"></aside><div id="bar"><div id="now"></div><div id="acts"></div></div><nav id="tabs" aria-label="แท็บข้อมูล"></nav></div>
 </main>
 <div id="pop"></div>
 <div id="modal"><div class="box" id="mbox"></div></div>
@@ -7557,7 +7558,7 @@ function doSocial(id,iid,auto,force){const n=NPCS.find(x=>x.id==id),it=INTER.fin
 function canPlace(type,x,y,ign,r){const d0=CAT[type],d=fp(type,r),s=sz();if(!inH(x,y)||x+d.w>s.c||ly(y)+d.h>s.r)return false;if(!stairFree(d0,x,y,d,ign)||(type=='stair'&&!stairOK(x,y,ign,r)))return false;const dr=door();
  for(const it of S.house.items){if(it.uid===ign)continue;const e0=CAT[it.type],e=fp(it.type,it.r);if(!!e0.walk!==!!d0.walk)continue;if(x<it.x+e.w&&x+d.w>it.x&&y<it.y+e.h&&y+d.h>it.y)return false}
  if(!d0.walk&&dr.x>=x&&dr.x<x+d.w&&dr.y>=y&&dr.y<y+d.h)return false;const wm=iwMap();for(let i=0;i<d.w;i++)for(let j=0;j<d.h;j++){if(i>0&&wm[iwKey('v',x+i,y+j)])return false;if(j>0&&wm[iwKey('h',x+i,y+j)])return false}return true}
-function enterBuild(){if(S.loc!='home')return;ui.hd=null;S.q=[];S.cur=null;hidePop();build={sel:null,held:null,cat:'ทั้งหมด',fresh:new Set(),freshW:new Set(),rot:0,tool:null,wa:null}}
+function enterBuild(){if(S.loc!='home')return;ui.shop=true;ui.hd=null;S.q=[];S.cur=null;hidePop();build={sel:null,held:null,cat:'ทั้งหมด',fresh:new Set(),freshW:new Set(),rot:0,tool:null,wa:null}}
 function rotBuild(){if(!build)return;if(build.held)build.held.r=((build.held.r||0)+1)%4;else build.rot=(build.rot+1)%4}
 const ESS=[['เตียงนอน',['bed1','bed2']],['ตู้เย็น',['fridge1','fridge2']],['ที่อาบน้ำ',['shower','bath']]];
 function missingEss(){return ESS.filter(([n,ts])=>!S.house.items.some(i=>ts.includes(i.type))).map(x=>x[0])}
@@ -8160,7 +8161,7 @@ function updWork(t){const pl=SC.userData.plane;if(pl&&SC.userData.glbPlane){cons
 
 // ---------- camera / scene manager ----------
 function viewKey(){if(ui.map||S.loc=='travel')return'map';if(S.loc=='home')return'home|'+JSON.stringify([S.house.items,S.house.size,S.house.floor,S.house.wall,S.house.iw||0,S.house.ext||0,S.house.dx,hKey(),S.house.lv||0]);if(S.loc=='work')return'work|'+(S.job?S.job.c:'');return'v|'+S.loc}
-function setCam(base){const s=sz(),bt=baseY(nLv());orb.ly=0;if(base=='home')Object.assign(orb,{th:0,ph:.95,d:Math.max(s.c,s.r)*1.05+4.5,tx:0,ty:.3,tz:.3},outV()?{th:.5,ph:.4,ty:(hTall()&&!hasDeck()?1.7:1)+bt*.45,d:Math.max(s.c,s.r)*1.1+(hTall()&&!hasDeck()?8:6)+bt*1.1}:{});else if(base=='map')Object.assign(orb,{th:0,ph:1.1,d:27,tx:0,ty:0,tz:.2});else if(base=='work')Object.assign(orb,{th:.45,ph:.35,d:17,tx:0,ty:2.6,tz:0});else Object.assign(orb,S.loc=='beach'?{th:-.32,ph:.4,d:12.5,tx:0,ty:1,tz:.6}:S.loc in VROOM?{th:0,ph:.52,d:11.4,tx:0,ty:1,tz:-.2}:{th:0,ph:.5,d:11.5,tx:0,ty:.9,tz:.4})}
+function setCam(base){const s=sz(),bt=baseY(nLv());orb.ly=0;if(base=='home')Object.assign(orb,{th:0,ph:.95,d:Math.max(s.c,s.r)*1.05+4.5,tx:0,ty:.3,tz:.3},outV()?{th:.5,ph:.4,ty:(hTall()&&!hasDeck()?1.7:1)+bt*.45,d:Math.max(s.c,s.r)*1.1+(hTall()&&!hasDeck()?8:6)+bt*1.1}:{});else if(base=='map')Object.assign(orb,{th:0,ph:1.1,d:cam&&cam.aspect<1?32:27,tx:0,ty:0,tz:.2});else if(base=='work')Object.assign(orb,{th:.45,ph:.35,d:17,tx:0,ty:2.6,tz:0});else Object.assign(orb,S.loc=='beach'?{th:-.32,ph:.4,d:12.5,tx:0,ty:1,tz:.6}:S.loc in VROOM?{th:0,ph:.52,d:11.4,tx:0,ty:1,tz:-.2}:{th:0,ph:.5,d:11.5,tx:0,ty:.9,tz:.4})}
 function hipTo(m,x,y,z){const u=m.userData;if(u.ctr===undefined){u.ctr=null;m.traverse(o=>{if(!u.ctr&&o.isBone&&/spine0?3|spine_?02|Hips|pelvis/i.test(o.name))u.ctr=o})}if(!u.ctr)return;m.updateMatrixWorld(true);const h=u.ctr.getWorldPosition(V3());m.position.x+=x-h.x;m.position.y+=y-h.y;m.position.z+=z-h.z}
 function freeScene(old,nw){if(!old||old===nw)return;const keepT=new Set(),keepG=new Set(),keepM=new Set(),tx=(mt,set)=>{for(const k in mt){const t=mt[k];if(t&&t.isTexture)set.add(t)}};
  const mark=o=>{if(!o||!o.traverse)return;o.traverse(m=>{if(m.geometry)keepG.add(m.geometry);const ms=m.material?(Array.isArray(m.material)?m.material:[m.material]):[];ms.forEach(mt=>{keepM.add(mt);tx(mt,keepT)})})};
@@ -8168,7 +8169,9 @@ function freeScene(old,nw){if(!old||old===nw)return;const keepT=new Set(),keepG=
  const dT=new Set(),dG=new Set(),dM=new Set();old.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(m.geometry&&!keepG.has(m.geometry))dG.add(m.geometry);const ms=m.material?(Array.isArray(m.material)?m.material:[m.material]):[];ms.forEach(mt=>{if(!keepM.has(mt))dM.add(mt);for(const k in mt){const t=mt[k];if(t&&t.isTexture&&!keepT.has(t)&&!t.isRenderTargetTexture)dT.add(t)}})});
  dT.forEach(t=>t.dispose());dG.forEach(g=>g.dispose());dM.forEach(m=>m.dispose())}
 function ensureScene(){const k=viewKey();if(k==SK)return;const ob=SK.split('|')[0],nb=k.split('|')[0];SK=k;if(nb!='home'){ui.roof=false;ui.mlv=null}const oSC=SC;SC=nb=='home'?buildHome():nb=='map'?buildMap():nb=='work'?buildWork():buildVenue(S.loc);try{freeScene(oSC,SC)}catch(e){}if(ob!==nb||(nb=='home'&&orb.hs!==S.house.size))setCam(nb);if(SC.userData.cam&&orb.wc!==SC)Object.assign(orb,SC.userData.cam,{wc:SC});if(nb=='home')orb.hs=S.house.size;const me=PP.me;if(me)me.scale.setScalar(1)}
-function updateCam(){orb.ph=clamp(orb.ph,.25,1.45);orb.d=clamp(orb.d,4,45);const cp=Math.cos(orb.ph),dd=orb.d*Math.max(1,Math.pow(1.5/(cam.aspect||1.5),.75));cam.position.set(orb.tx+dd*cp*Math.sin(orb.th),orb.ty+dd*Math.sin(orb.ph),orb.tz+dd*cp*Math.cos(orb.th));cam.lookAt(orb.tx,orb.ty,orb.tz);
+function updateCam(){orb.ph=clamp(orb.ph,.25,1.45);orb.d=clamp(orb.d,4,45);const cp=Math.cos(orb.ph),I=insNow(),dd=orb.d*Math.max(1,Math.pow(1.5/(I?I.vw/I.vh:cam.aspect||1.5),.75))*(I?I.h/I.vh:1);if(I){const ox=Math.round(I.r/2),oy=Math.round((I.b-I.t)/2),k=[I.w,I.h,ox,oy].join();if(k!=orb.vo){orb.vo=k;cam.setViewOffset(I.w,I.h,ox,oy,I.w,I.h)}}cam.position.set(orb.tx+dd*cp*Math.sin(orb.th),orb.ty+dd*Math.sin(orb.ph),orb.tz+dd*cp*Math.cos(orb.th));cam.lookAt(orb.tx,orb.ty,orb.tz);
+ // a narrow screen moves the camera back; the haze moves back with it
+ const fg=SC&&SC.fog;if(fg&&fg.far){if(fg.n0===undefined){fg.n0=fg.near;fg.f0=fg.far}const e=Math.max(0,dd-orb.d);fg.near=fg.n0+e;fg.far=fg.f0+e}
  // a nearer plane that follows the zoom keeps thin wall details from flickering (the effects buffer only has 16-bit depth)
  const nr=clamp(dd*.07,.12,1.6);if(Math.abs(nr-cam.near)>cam.near*.12){cam.near=nr;cam.updateProjectionMatrix();}}
 let lastSz='';function resize3(){const w=GL.clientWidth,h=GL.clientHeight,k=w+'x'+h;if(k==lastSz||!w)return;lastSz=k;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
@@ -8187,16 +8190,16 @@ function censor(U){if(!isShower()||!U.me||build||(SK.startsWith('home')&&U.meV==
 function zz(x,y){const t=performance.now()/600;for(let i=0;i<3;i++){const k=(t+i/3)%1;g.globalAlpha=1-k;txt('z',x+k*18+i*4,y-k*30,15+i*3,'#ffffff');g.globalAlpha=1}}
 function bubbleSmall(x,y,t){const z=Z();g.font='500 '+14*z+'px Mitr,sans-serif';const w=g.measureText(t).width+18*z;rr(x-w/2,y-26*z,w,26*z,13*z,'#fff');txt(t,x,y-8*z,14*z,'#dd4637')}
 function thought(x,y){if(S.cur&&S.cur.phase=='do')return;let k=null,v=101;for(const[n,l]of NEEDS)if(S.needs[n]<18&&S.needs[n]<v){v=S.needs[n];k=n}if(!k)return;bubbleSmall(x,y,{hunger:'หิวจัง',energy:'ง่วงมาก',fun:'เบื่อจัง',social:'เหงาจัง',hygiene:'อยากอาบน้ำ'}[k])}
-function overlay(base){g=cx;g.clearRect(0,0,W,H);ui.os=clamp(413/(cv.clientHeight||640),1,2.2);const z=Z();const U=SC.userData,b=ui.bub,showB=b&&performance.now()<b.u;
+function overlay(base){g=cx;g.clearRect(0,0,W,H);ui.os=clamp(413/(cv.clientHeight||640),Math.min(1,W/425),2.2);const C=insO();const z=Z();const U=SC.userData,b=ui.bub,showB=b&&performance.now()<b.u;
  const tagPeople=list=>{for(const[n,x,z,y=0]of list){const f=proj(x,y,z),hd=proj(x,y+2.05,z);if(f.b)continue;const r=S.rel[n.id];nameTag(f.x,f.y+4,r&&r.met?n.n:'คนแปลกหน้า',showB&&b.id==n.id);if(showB&&b.id==n.id)bubble(hd.x,hd.y,b.txt)}};
  if(base!='town')censor(U);
  if(base=='home'){if(U.gp)tagPeople(U.gp);if(U.me&&!build&&U.meV!==false){const[x,y,z,lie]=U.me,hp=proj(x,y+(lie?.5:2),z);if(isIntimate()){}else if(S.cur&&S.cur.a.sleep||lie)zz(hp.x+10,hp.y);else thought(hp.x,hp.y)}}
  else if(base=='v'){const V=VEN[S.loc];if(U.np)tagPeople(U.np);if(U.me){const f=proj(U.me[0],0,U.me[2]);nameTag(f.x,f.y+4,S.name,true);if(U.me[3]){const hp=proj(U.me[0],.5,U.me[2]);zz(hp.x,hp.y)}}
-  const h=hour();if(!isOpen(V,h)){rr(W/2-170*z,H/2-40*z,340*z,64*z,14,'rgba(29,43,43,.85)');txt('ปิดแล้ว · เปิด '+V.o[0]+':00 ถึง '+pad(V.o[1])+':00',W/2,H/2,18*z,'#fff')}
-  else if(!U.np||!U.np.length){rr(W/2-150*z,H-64*z,300*z,40*z,12,'rgba(29,43,43,.75)');txt('ตอนนี้ยังไม่มีใครอยู่ที่นี่',W/2,H-38*z,15*z,'#fff')}}
- else if(base=='map'){for(const id in TOWN){const[x,y,w,h]=TOWN[id],[cx2,cz]=id=='beach'?m2w(480,505):m2w(x+w/2,y+h/2),p=proj(cx2,id=='beach'?.3:(MAPC[id]?2.6:1.2),cz);if(p.b)continue;const name=id=='home'?'บ้านของฉัน':VEN[id].n;g.font='500 '+15*z+'px Mitr';const tw=g.measureText(name).width+20*z;rr(p.x-tw/2,p.y-26*z,tw,26*z,13*z,'rgba(255,255,255,.94)');txt(name,p.x,p.y-8*z,15*z,'#1d2b2b');
+  const h=hour();if(!isOpen(V,h)){rr(C.x-170*z,C.y-40*z,340*z,64*z,14,'rgba(29,43,43,.85)');txt('ปิดแล้ว · เปิด '+V.o[0]+':00 ถึง '+pad(V.o[1])+':00',C.x,C.y,18*z,'#fff')}
+  else if(!U.np||!U.np.length){rr(C.x-150*z,C.b-64*z,300*z,40*z,12,'rgba(29,43,43,.75)');txt('ตอนนี้ยังไม่มีใครอยู่ที่นี่',C.x,C.b-38*z,15*z,'#fff')}}
+ else if(base=='map'){for(const id in TOWN){const[x,y,w,h]=TOWN[id],[cx2,cz]=id=='beach'?m2w(480,505):m2w(x+w/2,y+h/2),p=proj(cx2,id=='beach'?.3:(MAPC[id]?2.6:1.2),cz);if(p.b)continue;const name=id=='home'?'บ้านของฉัน':VEN[id].n;g.font='500 '+15*z+'px Mitr';const tw=g.measureText(name).width+20*z;p.x=clamp(p.x,tw/2+4,W-tw/2-4);rr(p.x-tw/2,p.y-26*z,tw,26*z,13*z,'rgba(255,255,255,.94)');txt(name,p.x,p.y-8*z,15*z,'#1d2b2b');
    if(id!='home'){const n=peopleAt(id).length;if(n){circ(p.x+tw/2,p.y-26*z,12*z,'#ff6a45');txt(String(n),p.x+tw/2,p.y-21*z,13*z,'#fff')}}}
-  if(S.loc=='travel'){rr(W/2-210*z,16,420*z,46*z,14,'rgba(29,43,43,.85)');txt('กำลังเดินทางไป'+(S.trav.to=='home'?'บ้าน':VEN[S.trav.to].n),W/2,16+31*z,19*z,'#fff')}}
+  if(S.loc=='travel'){rr(C.x-210*z,C.t+44*z,420*z,46*z,14,'rgba(29,43,43,.85)');txt('กำลังเดินทางไป'+(S.trav.to=='home'?'บ้าน':VEN[S.trav.to].n),C.x,C.t+75*z,19*z,'#fff')}}
  if(base=='home'&&isIntimate())intimateFX();
  if(base=='work'){const s=shift();if(s){const p=proj(0,6.6,1.2);g.font='500 '+20*z+'px Mitr';const tw=g.measureText(s.C.place).width+28*z;rr(p.x-tw/2,p.y-30*z,tw,36*z,12,'rgba(29,43,43,.85)');txt(s.C.place,p.x,p.y-6*z,20*z,'#fff')}}}
 const FPS={n:0,t0:0,low:0,last:0,stall:0,sk:''};
@@ -9221,7 +9224,7 @@ const hNow=()=>hFull(build&&ui.hd||S.house.sty),hLook=()=>HSTY[hNow().s],hKey=()
 // the outside view: the 🏠 button in play, or while trying styles in decorating mode
 const outV=()=>build?!!ui.hd:!!ui.roof;
 function hCost(d){const a=hFull(S.house.sty),b=hFull(d),q=HSTY[b.s].r,ch=a.s!=b.s;return(ch?HSTY[b.s].p:0)+(b.r!=a.r&&!(ch&&b.r==q[0])?HRP:0)+((b.m!=a.m||b.c!=a.c)&&!(ch&&b.m==q[1]&&b.c==q[2])?HRC:0)}
-function hOpen(){const rf=!build&&ui.roof;if(!build)enterBuild();if(!build)return;if(build.held)putBack();build.sel=build.tool=build.wa=null;ui.hd=hFull(S.house.sty);ui.hdR=rf;setCam('home');const e=$('#side');if(e)e.scrollTop=0}
+function hOpen(){const rf=!build&&ui.roof;if(!build)enterBuild();if(!build)return;if(build.held)putBack();build.sel=build.tool=build.wa=null;ui.hd=hFull(S.house.sty);ui.hdR=rf;setCam('home');ui.shop=true;const e=$('#side');if(e)e.scrollTop=0}
 function hShut(){const rf=ui.hdR;ui.hd=null;ui.hdR=false;if(rf&&build)exitBuild();setCam('home')}
 function hApply(){if(!ui.hd)return;const c=hCost(ui.hd);if(c>S.money)return toast('เงินไม่พอ','bad');const a=hFull(S.house.sty),b=hFull(ui.hd);if(a.s+a.r+a.m+a.c!=b.s+b.r+b.m+b.c){S.money-=c;S.house.sty=b;const n='เปลี่ยนบ้านเป็น'+HSTY[b.s].n+' หลังคา'+HROOF[b.r][0]+'แล้ว';toast(n,'good');if(!S.designing)log(n)}hShut()}
 
@@ -10816,6 +10819,28 @@ const snModal=()=>openModal(`<h2>เสียง</h2><button data-a="sndmute" cl
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.snd;if(!k)return;SN.V[k]=e.target.value/100;e.target.nextElementSibling.textContent=e.target.value+'%';snVol();snSave()});
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.snd;if(!k||!snOn())return;if(k=='mus')[65,69,72,77].forEach((m,i)=>SNI.pluck(SN.x.currentTime+i*.13,m,.3,SN.mus));else if(k!='amb')snPlay('ui_ok',{v:.35,fix:1})});
 const SND_ACT={snd:snModal,sndmute:()=>{snMute();if(ui.modal)snModal()},sndq:snMute};snBtn();
+// ================= full-screen layout =================
+// The 3D view fills the whole window. The five tabs, their panel, the action bar and the clock lie on top of it.
+// viewIns() is the part of the window those cover; updateCam() keeps the scene centred in what is left.
+const TABS=[['needs','ความต้องการ',''],['skills','ทักษะ','📚'],['career','อาชีพ','💼'],['people','ผู้คน','👥'],['goals','เป้าหมาย','🎯']];
+ui.side=false;ui.shop=true;
+const sideOpen=()=>build?ui.shop:ui.side;
+function tabTo(k){if(ui.side&&ui.tab==k)ui.side=false;else{ui.side=true;ui.tab=k;$('#side').scrollTop=0}}
+function tabsHTML(){if(build)return`<button class="wide" data-a="shop" aria-expanded="${ui.shop}">${ui.shop?'▾ ซ่อน':'▴ เปิด'}${ui.hd?'แบบบ้าน':'ร้านเฟอร์นิเจอร์'}</button>`;
+ return TABS.map(([k,l,ic])=>{const on=ui.side&&ui.tab==k;return`<button class="${on?'on':''}" data-a="tab" data-v="${k}" aria-expanded="${on}"><i aria-hidden="true">${k=='needs'?NEEDS.map(([n])=>{const v=Math.round(S.needs[n]);return`<u style="height:${Math.max(12,v)}%;background:${needCol(v)}"></u>`}).join(''):ic}</i>${l}</button>`}).join('')}
+const INS={t:0,r:0,b:0,l:0,w:0,h:0,c:null};
+function viewIns(){const v=cv.getBoundingClientRect(),hud=$('#hud').getBoundingClientRect(),bar=$('#bar').getBoundingClientRect(),sd=$('#side').getBoundingClientRect(),tb=$('#tabs').getBoundingClientRect(),port=getComputedStyle($('#dock')).display!='contents';if(!v.height)return;
+ INS.w=v.width;INS.h=v.height;INS.t=hud.bottom;INS.r=!port&&sd.width?v.right-sd.left:0;INS.b=v.bottom-(port?$('#dock').getBoundingClientRect().top:Math.min(bar.height?bar.top:v.bottom,v.bottom-8));
+ const st=document.documentElement.style,set=(k,x)=>{x=Math.round(x)+'px';if(INS[k]!==x){INS[k]=x;st.setProperty(k,x)}};set('--hud',hud.bottom);set('--tabs',tb.bottom);if(!port)set('--camw',$('#cam').getBoundingClientRect().width)}
+// eased copy of the insets, so opening a panel slides the scene instead of jumping
+function insNow(still){if(!INS.h)return null;if(!still||!INS.c){const T=[INS.t,INS.r,INS.b],key=INS.w+'x'+INS.h;if(!INS.c||INS.key!=key||matchMedia('(prefers-reduced-motion:reduce)').matches)INS.c=T;else INS.c=INS.c.map((x,i)=>Math.abs(T[i]-x)<.5?T[i]:x+(T[i]-x)*.2);INS.key=key}
+ const[t,r,b]=INS.c,w=INS.w,h=INS.h;return{t,r,b,w,h,vw:Math.max(w*.3,w-r),vh:Math.max(h*.3,h-t-b)}}
+// centre and edges of the uncovered part, in overlay units
+function insO(){const i=insNow(1);if(!i)return{x:W/2,y:H/2,t:0,b:H};const k=H/i.h;return{x:(i.w-i.r)/2*k,y:(i.t+i.h-i.b)/2*k,t:i.t*k,b:(i.h-i.b)*k}}
+let fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function fsInit(){const b=$('#fsb'),d=document;if(!b||!(d.fullscreenEnabled||d.webkitFullscreenEnabled))return;b.hidden=false;const u=()=>{const on=!!fsOn();b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'ออกจากโหมดเต็มจอ':'เล่นเต็มจอ')};u();d.addEventListener('fullscreenchange',u);d.addEventListener('webkitfullscreenchange',u)}
+function fsToggle(){const d=document,e=d.documentElement;try{const p=fsOn()?(d.exitFullscreen||d.webkitExitFullscreen).call(d):(e.requestFullscreen||e.webkitRequestFullscreen).call(e);if(p&&p.catch)p.catch(()=>{$('#fsb').hidden=true;toast('ที่นี่เปิดเต็มจอไม่ได้')})}catch(x){$('#fsb').hidden=true}}
+fsInit();addEventListener('resize',()=>{if(mode=='play')viewIns()});if(window.ResizeObserver){const o=new ResizeObserver(()=>{if(mode=='play')viewIns()});for(const q of['#hud','#dock','#bar','#side','#tabs','#cam'])o.observe($(q))}
 function drawFloor(x,y,w,h,ts){const f=S.house.floor;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
  if(FIMG[f]&&typeof HIMG!='undefined'&&HIMG[FIMG[f][0]]){const im=HIMG[FIMG[f][0]],tw=ts*FIMG[f][1];for(let xx=x;xx<x+w;xx+=tw)for(let yy=y;yy<y+h;yy+=tw)g.drawImage(im,xx,yy,tw,tw)}
  else if(FIMG[f]){g.fillStyle={parquet:'#5a3a22',marble:'#e8dcc8',granite:'#a9a9a9',gcarpet:'#5c5c5c',bamboo:'#4a2c1a',ceramic:'#d9cdb4'}[f];g.fillRect(x,y,w,h)}
@@ -10837,8 +10862,7 @@ function popNpc(n){const r=rel(n.id);const items=famMenu(n.id).concat(availInter
 function needCol(v){return v>60?'#35a05a':v>30?'#e19a12':'#dd4637'}
 function sideHTML(){
  if(build)return buildHTML();
- const tabs=[['needs','ความต้องการ'],['skills','ทักษะ'],['career','อาชีพ'],['people','ผู้คน'],['goals','เป้าหมาย']];
- let h='<div class="tabs">'+tabs.map(([k,l])=>`<button class="${ui.tab==k?'on':''}" data-a="tab" data-v="${k}">${l}</button>`).join('')+'</div>';
+ let h=`<div class="ph"><h2>${TABS.find(t=>t[0]==ui.tab)[1]}</h2><button data-a="tabx" aria-label="ปิด">✕</button></div>`;
  if(ui.tab=='needs'){const m=mood(),e=envScore();h+=`<div class="moodbox"><div class="face" style="background:${moodCol(m)}">${m>0?'+':''}${m}</div><div><b>${esc(S.name)} · ${moodLabel(m)}</b><div class="mut">นิสัย${TRAITS[S.trait].n} · ${S.loc=='home'?'อยู่บ้าน':S.loc=='work'?'กำลังทำงาน':S.loc=='travel'?'กำลังเดินทาง':VEN[S.loc].n}</div></div></div>`;
   h+=NEEDS.map(([k,l])=>{const v=Math.round(S.needs[k]);return`<div class="row"><span>${l}</span><div class="bar"><i style="width:${v}%;background:${needCol(v)}"></i></div></div>`}).join('');
   const ml=S.ml.map(x=>`<span class="${x.v>0?'p':'n'}">${esc(x.n)} ${x.v>0?'+':''}${x.v}</span>`);if(e>=4)ml.push(`<span class="p">บ้านน่าอยู่ +${e}</span>`);if(S.money<0)ml.push('<span class="n">เครียดเรื่องเงิน -12</span>');
@@ -10857,9 +10881,9 @@ function sideHTML(){
   h+=`<h3>สถิติชีวิต</h3><p>ใช้ชีวิตมาแล้ว ${S.stats.days} วัน<br>หาเงินได้ทั้งหมด ${fm(S.stats.earned)} ฿<br>บิลรายสัปดาห์ถัดไป ${fm(bills())} ฿ (ทุกวันจันทร์)</p>`}
  return h}
 const flNow=()=>vLv()?S.house.lv[vLv()-1].f:S.house.floor;
-function buildHTML(){if(ui.hd)return hPanel();let h='';if(S.designing){const m=missingEss();h+=`<div class="card"><b>ออกแบบบ้านหลังแรกของคุณ</b><p class="mut">มีงบ ${fm(S.money)} ฿ เลือกขนาดบ้าน สีผนัง พื้น แล้ววางเฟอร์นิเจอร์ให้ครบของจำเป็นก่อนย้ายเข้าอยู่ เงินที่เหลือจะติดตัวไปใช้ในชีวิตจริง</p>${ESS.map(([n])=>`<div style="color:${m.includes(n)?'var(--bad)':'var(--ok)'}">${m.includes(n)?'ยังไม่มี':'มีแล้ว'}: ${n}</div>`).join('')}</div>`}h+='<button class="sea" data-a="hopen" style="width:100%;margin-bottom:10px">🏠 เปลี่ยนสไตล์บ้านและหลังคา</button>'+lvHTML()+'<h3>ร้านเฟอร์นิเจอร์</h3><div class="cat">'+CATS.map(c=>`<button class="${build.cat==c?'on':''}" data-a="bcat" data-v="${c}">${c}</button>`).join('')+'</div><div class="items">';
+function buildHTML(){if(ui.hd)return hPanel();let h='';if(S.designing){const m=missingEss();h+=`<div class="card"><b>ออกแบบบ้านหลังแรกของคุณ</b><p class="mut">มีงบ ${fm(S.money)} ฿ เลือกขนาดบ้าน สีผนัง พื้น แล้ววางเฟอร์นิเจอร์ให้ครบของจำเป็นก่อนย้ายเข้าอยู่ เงินที่เหลือจะติดตัวไปใช้ในชีวิตจริง</p>${ESS.map(([n])=>`<div style="color:${m.includes(n)?'var(--bad)':'var(--ok)'}">${m.includes(n)?'ยังไม่มี':'มีแล้ว'}: ${n}</div>`).join('')}</div>`}h+='<h3 style="margin-top:0">ร้านเฟอร์นิเจอร์</h3><div class="cat">'+CATS.map(c=>`<button class="${build.cat==c?'on':''}" data-a="bcat" data-v="${c}">${c}</button>`).join('')+'</div><div class="items">';
  for(const k in CAT){const d=CAT[k];if(d.hid)continue;if(build.cat!='ทั้งหมด'&&d.c!=build.cat)continue;h+=`<button class="item ${build.sel==k?'on':''}" data-a="bsel" data-v="${k}" ${S.money<d.p?'disabled':''}><img alt="" src="${thumb(k)}"><b>${d.n}</b><small>${fm(d.p)} ฿${d.decor?' · ตกแต่ง +'+d.decor:''}</small></button>`}
- h+='</div><h3>พื้น'+(nLv()?lvName(vLv()):'บ้าน')+'</h3><div class="cat">'+FLOORS.map(([k,n,p])=>`<button class="${flNow()==k?'on':''}" data-a="floor" data-v="${k}">${n}${p&&flNow()!=k?' '+p+' ฿':''}</button>`).join('')+'</div>';
+ h+='</div><button class="sea" data-a="hopen" style="width:100%;margin:12px 0 10px">🏠 เปลี่ยนสไตล์บ้านและหลังคา</button>'+lvHTML()+'<h3>พื้น'+(nLv()?lvName(vLv()):'บ้าน')+'</h3><div class="cat">'+FLOORS.map(([k,n,p])=>`<button class="${flNow()==k?'on':''}" data-a="floor" data-v="${k}">${n}${p&&flNow()!=k?' '+p+' ฿':''}</button>`).join('')+'</div>';
  h+='<h3>สีผนัง</h3><div class="sw">'+WALLS.map(([c,n,p])=>`<button aria-label="${n}" title="${n} ${p} ฿" class="${S.house.wall==c?'on':''}" style="background:${c}" data-a="wall" data-v="${c}"></button>`).join('')+'</div>';
  const tl=build.tool;h+='<h3>กั้นห้องและผนังภายใน</h3><div class="cat">'+[['wall','กั้นผนัง',WALLP+' ฿/ช่อง'],['door','ทำประตูภายใน',DOORP+' ฿'],['erase','ทุบผนัง','']].map(([k,n,p])=>`<button class="${tl==k?'on':''}" data-a="btool" data-v="${k}">${n}${p?' · '+p:''}</button>`).join('')+'</div>'+(tl=='wall'?`<p class="mut">${build.wa?'แตะจุดปลายผนังบนเส้นตาราง (แตะจุดเดิมเพื่อยกเลิก)':'แตะมุมตารางจุดเริ่มต้น แล้วแตะอีกจุดในแนวตรง ระบบจะกั้นผนังให้ตลอดแนว'}</p>`:tl=='door'?'<p class="mut">แตะที่ผนังภายในเพื่อเจาะช่องประตู แตะซ้ำเพื่อปิดกลับเป็นผนัง</p>':tl=='erase'?'<p class="mut">แตะที่ผนังภายในเพื่อทุบออก</p>':'')+`<p class="mut">ผนังภายในตอนนี้ ${(S.house.iw||[]).length} ช่อง</p>`;
  const nx=SIZES[S.house.size+1];h+='<h3>ต่อเติมบ้าน</h3><p>'+SIZES[S.house.size].n+' ('+sz().c+'×'+sz().r+' ช่อง)</p><div class="cat">'+[['left','ต่อเติมด้านซ้าย'],['right','ต่อเติมด้านขวา'],['back','ต่อเติมด้านหลัง']].map(([k,n])=>`<button data-a="extend" data-v="${k}" ${!extOK(k)||S.money<extCost(k)?'disabled':''}>${n} +1 แถว · ${fm(extCost(k))} ฿</button>`).join('')+'</div>'+(nx?`<button class="sea" data-a="expand" ${S.money<nx.p?'disabled':''}>อัปเกรดเป็น${nx.n} · ${fm(nx.p)} ฿</button>`:'');
@@ -10881,7 +10905,7 @@ function bannerHTML(){
  if(S.speed==0)return'<div>หยุดเวลาอยู่</div>';return''}
 function hudHTML(){return[`${DAYS[wday()]} · วันที่ ${day()+1} · ${clockStr()}`,`${fm(S.money)} ฿`,['หยุด','1x','2x','3x'].map((l,i)=>`<button class="${S.speed==i?'on':''}" data-a="speed" data-v="${i}" aria-label="ความเร็ว ${l}">${l}</button>`).join('')]}
 function setH(el,k,h){if(ui.last[k]!==h){el.innerHTML=h;ui.last[k]=h}}
-function updateDOM(force){if(mode!='play')return;if(ui.pd&&!force)return;const[c,m,sp]=hudHTML();setH($('#clock'),'c',c);setH($('#money'),'m',m);setH($('#speed'),'s',sp);setH($('#side'),'side',sideHTML());setH($('#bar'),'bar',barHTML());setH($('#banner'),'ban',bannerHTML())}
+function updateDOM(force){if(mode!='play')return;if(ui.pd&&!force)return;const[c,m,sp]=hudHTML();setH($('#clock'),'c',c);setH($('#money'),'m',m);setH($('#speed'),'s',sp);document.body.classList.toggle('build',!!build);document.body.classList.toggle('open',sideOpen());{const a=$('#side .items'),x=a?a.scrollLeft:0,y=a?a.scrollTop:0;setH($('#side'),'side',sideOpen()?sideHTML():'');const b=$('#side .items');if(a&&b&&a!==b){b.scrollLeft=x;b.scrollTop=y}}setH($('#tabs'),'tabs',tabsHTML());const[bn,ba]=barHTML().split('<span class="sp"></span>');setH($('#now'),'now',bn);setH($('#acts'),'acts',ba);setH($('#banner'),'ban',bannerHTML());viewIns()}
 
 // ================= modals =================
 function jobsModal(){let h='<h2>ตำแหน่งงานว่างในเมืองฟ้าใส</h2><p class="mut">เริ่มจากตำแหน่งแรกของสายงาน แล้วไต่เต้าด้วยผลงานและทักษะ บางสายงานต้องมีทักษะพื้นฐานก่อนสมัคร</p>';
@@ -10893,7 +10917,7 @@ function phoneModal(){const fr=NPCS.filter(n=>S.rel[n.id]&&S.rel[n.id].met);let 
  for(const n of fr){const r=S.rel[n.id];h+=`<div class="card person"><img alt="" src="${portrait(n.look,n.id)}"><div style="flex:1"><b>${esc(n.n)}</b> <span class="tag">${relLabel(r)}</span><div class="btns" style="margin-top:6px"><button data-a="call" data-v="${n.id}" ${r.f<15?'disabled':''}>โทรคุย</button>${S.loc=='home'?`<button data-a="invitep" data-v="${n.id}" ${r.f<30?'disabled':''}>ชวนมาบ้าน</button>`:''}</div>${r.f<15?'<small>ต้องสนิทกันมากกว่านี้ก่อนจึงจะโทรหาได้</small>':''}</div></div>`}
  openModal(h+'<div class="btns"><button data-a="close">ปิด</button></div>')}
 function menuModal(){openModal(`<h2>เมนู</h2><div class="btns" style="flex-direction:column"><button class="pri" data-a="save">บันทึกเกม</button><button data-a="cloud" id="cloudMsg">${esc(cloudLine())}</button>${window.trsApp?`<button data-a="appupd">🔄 ตรวจหาอัปเดต${(()=>{try{const v=trsApp.version();return v&&v.label?' (ตอนนี้ '+esc(v.label)+')':''}catch(e){return''}})()}</button>`:''}<button data-a="ward">👗 ตู้เสื้อผ้า เปลี่ยนชุดและเครื่องประดับ</button><button data-a="snd">🔊 ตั้งค่าเสียง</button><button data-a="free">ชีวิตอัตโนมัติ: ${S.free?'เปิด':'ปิด'}</button><button data-a="qual">คุณภาพกราฟิก: ${QA?'อัตโนมัติ ('+DEV.name+' · '+['ต่ำ','กลาง','สูง'][Q]+' · '+Math.round(pxr()*100)/100+'x)':['ต่ำ','กลาง','สูง'][Q]}</button><button data-a="models">ตัวละครโมเดลสมจริง: ${useModels?'เปิด':'ปิด'}</button><button data-a="adult">ฉากโรแมนติกผู้ใหญ่: ${S.adult===false?'ปิด':'เปิด'}</button><button data-a="help">วิธีเล่น</button><button data-a="totitle">กลับหน้าแรก (บันทึกให้อัตโนมัติ)</button><button data-a="close">กลับไปเล่น</button></div><p class="mut">ชีวิตอัตโนมัติ: เมื่อว่างนานๆ ตัวละครจะไปกิน นอน หรืออาบน้ำเองเมื่อความต้องการต่ำ เกมบันทึกอัตโนมัติทุก 2 นาที</p><p class="mut">ถ้าเกมกระตุก ให้ลดคุณภาพกราฟิกลง ฉากโรแมนติกผู้ใหญ่ (ใช้เวลาด้วยกันทั้งคืน) มีเฉพาะกับแฟนหรือคู่สมรส ที่บ้านซึ่งมีเตียงคู่ และจะตัดเป็นจอมืดอย่างสุภาพ</p>`)}
-function helpModal(){openModal(`<h2>วิธีเล่น The real sim</h2><p><b>กล้อง 3D</b> ลากบนจอเพื่อหมุนมุมมอง ใช้ล้อเมาส์หรือถ่างสองนิ้วเพื่อซูม หรือกดปุ่มหมุน/ซูมที่มุมขวาล่าง</p><p><b>ดูแลความต้องการ</b> แตะเฟอร์นิเจอร์ในบ้านเพื่อกิน นอน อาบน้ำ หรือหาความบันเทิง ถ้าความต้องการต่ำ อารมณ์จะแย่และทำงานได้ไม่ดี</p><p><b>ตกแต่งบ้าน</b> กด "ตกแต่งบ้าน" เพื่อซื้อและจัดวางเฟอร์นิเจอร์ เปลี่ยนพื้น สีผนัง หรือต่อเติมบ้านให้ใหญ่ขึ้น ของตกแต่งทำให้อารมณ์ดีขึ้น กด "🏠 เปลี่ยนสไตล์บ้านและหลังคา" เพื่อลองสไตล์บ้าน ทรง วัสดุ และสีหลังคาก่อนจ่ายเงิน</p><p><b>ออกกำลังกายที่บ้าน</b> ซื้อเครื่องได้ในหมวด "ออกกำลังกาย" แตะเครื่องเพื่อฝึกทักษะร่างกาย แต่ละเครื่องใช้แรงและให้ความสนุกต่างกัน</p><p><b>ชั้น 2 และดาดฟ้า</b> กด "ตกแต่งบ้าน" แล้วเลือก "สร้างชั้น 2" หรือ "สร้างดาดฟ้า" จะได้บันไดมาด้วย แตะบันไดหรือแตะพื้นชั้นอื่นเพื่อเดินขึ้นลง ปุ่มชื่อชั้นที่มุมขวาล่าง (หรือ PageUp/PageDown) ใช้สลับชั้นที่ดูอยู่</p><p><b>ห้องนอนของลูก</b> เมื่อลูกโตพ้นวัยหัดเดิน แตะที่ตัวลูกหรือเปิดแถบ "ผู้คน" แล้วกด "จัดห้องนอนให้ลูก" เลือกสีและดูผังห้องก่อนจ่ายเงินได้ ลูกจะเข้านอนเอง ทำการบ้าน และเล่นในห้อง หรือแตะเตียงเดี่ยวที่มีอยู่แล้วเพื่อยกให้ลูก</p><p><b>เวลาครอบครัว</b> คู่ชีวิตและลูกใช้ของในบ้านเอง เช่น ดูทีวี อ่านหนังสือ ทำกับข้าว หรือแตะที่ตัวเขาแล้วกด "ชวนใช้ของในบ้าน" กด "👪 ชวนครอบครัว" เพื่อกินข้าวพร้อมกันที่โต๊ะ สังสรรค์ที่บ้าน (ปิ้งย่าง เล่นเกมกระดาน ร้องเพลง) หรือไปเที่ยวในเมืองด้วยกัน เตาปิ้งย่างอยู่ในหมวดครัว วางบนดาดฟ้าก็ได้ แล้วกดปุ่ม 👪 ที่นั่นเพื่อทำกิจกรรมทั้งครอบครัว</p><p><b>สร้างตัวละครเอง</b> ตอนเริ่มเกมใหม่กด "สร้างตัวละครเอง" หรือเปิดตู้เสื้อผ้าในเมนูแล้วกดปุ่มเดียวกัน ปรับหุ่น หน้า ผม สีผิว และเลือกแบบเสื้อผ้าแยกตามโอกาสได้</p><p><b>เปลี่ยนชุด</b> วางตู้เสื้อผ้าในบ้าน แล้วแตะตู้เพื่อเลือกชุด สี และลายผ้า หรือเปิดจากเมนู ตั้งชุดนอนกับชุดกีฬาแยกไว้ ตัวละครจะเปลี่ยนชุดเองตามกิจกรรม</p><p><b>ทำงาน</b> หางานผ่านโทรศัพท์ ไปทำงานให้ตรงเวลา ฝึกทักษะให้ถึงเกณฑ์แล้วผลงานเต็มเพื่อเลื่อนตำแหน่ง</p><p><b>พบผู้คน</b> กด "ออกไปในเมือง" ไปคาเฟ่ สวน ทะเล ห้องสมุด ตลาด หรือยิม แตะที่ผู้คนเพื่อคุย แต่ละคนมีนิสัยและตารางชีวิตต่างกัน สนิทกันมากพอจะจีบ เดท เป็นแฟน และแต่งงานได้</p><p><b>เวลา</b> ใช้ปุ่มหยุด 1x 2x 3x ด้านบน หรือกดปุ่มเว้นวรรคเพื่อหยุดเวลา ทุกวันจันทร์ต้องจ่ายบิล</p><div class="btns"><button class="pri" data-a="close">เริ่มเลย</button></div><p class="mut">เครดิต: เสียงประกอบจาก Kenney, OpenGameArt, Freesound และ SFX CC0 (CC0) · พื้นผิวและเฟอร์นิเจอร์สแกนจาก Poly Haven และ ambientCG (CC0) · หญ้าและใบไม้จาก ez-tree โดย Daniel Greenheck (MIT) · การเคลื่อนไหวจากการจับภาพคนจริง: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu) และ "Sophia Animated 003" โดย Renderpeople (CC BY 4.0) · ร่างกาย ผม และเสื้อผ้าของตัวละครที่สร้างเอง จาก MakeHuman (CC0) · โมเดลโซฟา "Glam Velvet Sofa" โดย Wayfair จาก Khronos glTF Sample Assets (CC BY 4.0) · โมเดลตัวละครและเฟอร์นิเจอร์อื่นๆ จากไฟล์ที่เจ้าของเกมจัดหามา</p>`)}
+function helpModal(){openModal(`<h2>วิธีเล่น The real sim</h2><p><b>กล้อง 3D</b> ลากบนจอเพื่อหมุนมุมมอง ใช้ล้อเมาส์หรือถ่างสองนิ้วเพื่อซูม หรือกดปุ่มหมุน/ซูมที่ขอบขวาของจอ</p><p><b>แท็บข้อมูล</b> แตะความต้องการ ทักษะ อาชีพ ผู้คน หรือเป้าหมายบนจอเพื่อเปิดดู แตะซ้ำเพื่อปิด แถบสีบนแท็บความต้องการบอกว่าความต้องการไหนใกล้หมด</p><p><b>ดูแลความต้องการ</b> แตะเฟอร์นิเจอร์ในบ้านเพื่อกิน นอน อาบน้ำ หรือหาความบันเทิง ถ้าความต้องการต่ำ อารมณ์จะแย่และทำงานได้ไม่ดี</p><p><b>ตกแต่งบ้าน</b> กด "ตกแต่งบ้าน" เพื่อซื้อและจัดวางเฟอร์นิเจอร์ เปลี่ยนพื้น สีผนัง หรือต่อเติมบ้านให้ใหญ่ขึ้น ของตกแต่งทำให้อารมณ์ดีขึ้น กด "🏠 เปลี่ยนสไตล์บ้านและหลังคา" เพื่อลองสไตล์บ้าน ทรง วัสดุ และสีหลังคาก่อนจ่ายเงิน</p><p><b>ออกกำลังกายที่บ้าน</b> ซื้อเครื่องได้ในหมวด "ออกกำลังกาย" แตะเครื่องเพื่อฝึกทักษะร่างกาย แต่ละเครื่องใช้แรงและให้ความสนุกต่างกัน</p><p><b>ชั้น 2 และดาดฟ้า</b> กด "ตกแต่งบ้าน" แล้วเลือก "สร้างชั้น 2" หรือ "สร้างดาดฟ้า" จะได้บันไดมาด้วย แตะบันไดหรือแตะพื้นชั้นอื่นเพื่อเดินขึ้นลง ปุ่มชื่อชั้นที่ขอบขวาของจอ (หรือ PageUp/PageDown) ใช้สลับชั้นที่ดูอยู่</p><p><b>ห้องนอนของลูก</b> เมื่อลูกโตพ้นวัยหัดเดิน แตะที่ตัวลูกหรือเปิดแถบ "ผู้คน" แล้วกด "จัดห้องนอนให้ลูก" เลือกสีและดูผังห้องก่อนจ่ายเงินได้ ลูกจะเข้านอนเอง ทำการบ้าน และเล่นในห้อง หรือแตะเตียงเดี่ยวที่มีอยู่แล้วเพื่อยกให้ลูก</p><p><b>เวลาครอบครัว</b> คู่ชีวิตและลูกใช้ของในบ้านเอง เช่น ดูทีวี อ่านหนังสือ ทำกับข้าว หรือแตะที่ตัวเขาแล้วกด "ชวนใช้ของในบ้าน" กด "👪 ชวนครอบครัว" เพื่อกินข้าวพร้อมกันที่โต๊ะ สังสรรค์ที่บ้าน (ปิ้งย่าง เล่นเกมกระดาน ร้องเพลง) หรือไปเที่ยวในเมืองด้วยกัน เตาปิ้งย่างอยู่ในหมวดครัว วางบนดาดฟ้าก็ได้ แล้วกดปุ่ม 👪 ที่นั่นเพื่อทำกิจกรรมทั้งครอบครัว</p><p><b>สร้างตัวละครเอง</b> ตอนเริ่มเกมใหม่กด "สร้างตัวละครเอง" หรือเปิดตู้เสื้อผ้าในเมนูแล้วกดปุ่มเดียวกัน ปรับหุ่น หน้า ผม สีผิว และเลือกแบบเสื้อผ้าแยกตามโอกาสได้</p><p><b>เปลี่ยนชุด</b> วางตู้เสื้อผ้าในบ้าน แล้วแตะตู้เพื่อเลือกชุด สี และลายผ้า หรือเปิดจากเมนู ตั้งชุดนอนกับชุดกีฬาแยกไว้ ตัวละครจะเปลี่ยนชุดเองตามกิจกรรม</p><p><b>ทำงาน</b> หางานผ่านโทรศัพท์ ไปทำงานให้ตรงเวลา ฝึกทักษะให้ถึงเกณฑ์แล้วผลงานเต็มเพื่อเลื่อนตำแหน่ง</p><p><b>พบผู้คน</b> กด "ออกไปในเมือง" ไปคาเฟ่ สวน ทะเล ห้องสมุด ตลาด หรือยิม แตะที่ผู้คนเพื่อคุย แต่ละคนมีนิสัยและตารางชีวิตต่างกัน สนิทกันมากพอจะจีบ เดท เป็นแฟน และแต่งงานได้</p><p><b>เวลา</b> ใช้ปุ่มหยุด 1x 2x 3x ด้านบน หรือกดปุ่มเว้นวรรคเพื่อหยุดเวลา ทุกวันจันทร์ต้องจ่ายบิล</p><div class="btns"><button class="pri" data-a="close">เริ่มเลย</button></div><p class="mut">เครดิต: เสียงประกอบจาก Kenney, OpenGameArt, Freesound และ SFX CC0 (CC0) · พื้นผิวและเฟอร์นิเจอร์สแกนจาก Poly Haven และ ambientCG (CC0) · หญ้าและใบไม้จาก ez-tree โดย Daniel Greenheck (MIT) · การเคลื่อนไหวจากการจับภาพคนจริง: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu) และ "Sophia Animated 003" โดย Renderpeople (CC BY 4.0) · ร่างกาย ผม และเสื้อผ้าของตัวละครที่สร้างเอง จาก MakeHuman (CC0) · โมเดลโซฟา "Glam Velvet Sofa" โดย Wayfair จาก Khronos glTF Sample Assets (CC BY 4.0) · โมเดลตัวละครและเฟอร์นิเจอร์อื่นๆ จากไฟล์ที่เจ้าของเกมจัดหามา</p>`)}
 function aspModal(){openModal(`<h2>ความฝันเป็นจริงแล้ว!</h2><p>${esc(S.name)} ทำความฝัน "${ASPS[S.asp].n}" สำเร็จ ได้รับรางวัล ${fm(ASPS[S.asp].rw||10000)} ฿</p><h3>เลือกความฝันใหม่</h3><div class="opt">${Object.entries(ASPS).map(([k,a])=>`<button data-a="newasp" data-v="${k}"><b>${a.hard?'🔥 ':''}${a.n}</b><small>${a.d}${a.hard?' · ยาก รางวัล '+fm(a.rw)+' ฿':''}</small></button>`).join('')}</div>`)}
 
 // ================= save =================
@@ -10913,7 +10937,7 @@ function drawCreate(){snapPerson($('#ccv'),{skin:cc.skin,hair:cc.hair,hs:cc.hs,s
 function showScreen(id){$('#title').style.display=id=='title'?'grid':'none';$('#create').style.display=id=='create'?'block':'none'}
 function startPlay(){fixGone(S);mode='play';showScreen(null);ui.last={};ui.gp={};updateDOM(true)}
 const ACT={
- speed:d=>{S.speed=+d.v},tab:d=>{ui.tab=d.v},menu:menuModal,build:enterBuild,buildoff:exitBuild,map:()=>{hidePop();ui.map=true},mapoff:()=>{ui.map=false},gohome:()=>travel('home'),
+ speed:d=>{S.speed=+d.v},tab:d=>tabTo(d.v),tabx:()=>{ui.side=false},shop:()=>{ui.shop=!ui.shop},fs:fsToggle,menu:menuModal,build:enterBuild,buildoff:exitBuild,map:()=>{hidePop();ui.map=true},mapoff:()=>{ui.map=false},gohome:()=>travel('home'),
  phone:phoneModal,gowork:goWork,leavework:()=>endWork(false),wstyle:d=>{S.work.style=d.v},cancel:()=>{S.cur=null},unq:d=>{S.q.splice(+d.i,1)},vact:d=>enqueue({kind:'venue',aid:d.id}),
  pop:d=>{const f=ui.popFns[+d.i];hidePop();if(f)f()},brot:rotBuild,bcat:d=>{build.cat=d.v},btool:d=>{build.tool=build.tool==d.v?null:d.v;build.wa=null;build.sel=null;putBack()},extend:d=>extend(d.v),bsel:d=>{build.tool=null;build.wa=null;build.sel=build.sel==d.v?null:d.v;putBack()},
  floor:d=>{const f=FLOORS.find(x=>x[0]==d.v);if(flNow()==d.v)return;if(S.money<f[2])return toast('เงินไม่พอ','bad');S.money-=f[2];const l=vLv();if(l)S.house.lv[l-1].f=d.v;else S.house.floor=d.v},
@@ -10940,7 +10964,7 @@ document.addEventListener('pointerdown',()=>{ui.pd=true});
 document.addEventListener('pointerup',()=>setTimeout(()=>{ui.pd=false},60));
 document.addEventListener('pointercancel',()=>{ui.pd=false});
 $('#modal').addEventListener('click',e=>{if(e.target.id=='modal'&&!ui.wev2)closeModal()});
-document.addEventListener('keydown',e=>{if(mode!='play'||e.target.tagName=='INPUT')return;if(e.key==' '){e.preventDefault();S.speed=S.speed?0:1}else if('0123'.includes(e.key))S.speed=+e.key;else if((e.key=='PageUp'||e.key=='PageDown')&&S.loc=='home'&&nLv()){e.preventDefault();lvSet(vLv()+(e.key=='PageUp'?1:-1))}else if((e.key=='r'||e.key=='R')&&build){rotBuild()}else if(e.key=='Escape'){hidePop();if(ui.modal)closeModal();else if(build&&ui.hd)hShut();else if(build)exitBuild();else ui.map=false}updateDOM(true)});
+document.addEventListener('keydown',e=>{if(mode!='play'||e.target.tagName=='INPUT')return;if(e.key==' '){e.preventDefault();S.speed=S.speed?0:1}else if('0123'.includes(e.key))S.speed=+e.key;else if((e.key=='PageUp'||e.key=='PageDown')&&S.loc=='home'&&nLv()){e.preventDefault();lvSet(vLv()+(e.key=='PageUp'?1:-1))}else if((e.key=='r'||e.key=='R')&&build){rotBuild()}else if(e.key=='Escape'){hidePop();if(ui.modal)closeModal();else if(build&&ui.hd)hShut();else if(build)exitBuild();else if(ui.map)ui.map=false;else ui.side=false}updateDOM(true)});
 function cpt(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
 const ptrs=new Map();let drag=null,pinch0=0;
 const pd2=()=>{const a=[...ptrs.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
