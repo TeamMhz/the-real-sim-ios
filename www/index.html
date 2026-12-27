@@ -7837,12 +7837,16 @@ function animItem(g,active,t,night){const a=g.userData.an;if(!a)return;
  if(a.shade)setC(a.shade.emissive,night>.2?'#e0a040':'#000000')}
 
 // ---------- realistic character models (GLB from the player) ----------
-const MODELS={office:{n:'สาวออฟฟิศ',h:1.66,g:'f'},emma:{n:'สาวเดรสเขียว',h:1.6,g:'f'},model:{n:'สาวเสื้อขาว',h:1.72,g:'f'},lemon:{n:'สาวกระโปรงดำ',h:1.65,g:'f'},man:{n:'หนุ่มเสื้อเชิ้ต',h:1.8,g:'m'},eric:{n:'หนุ่มสูท',h:1.82,g:'m'},stand:{n:'หนุ่มลำลอง',h:1.78,g:'m'},sport:{n:'สาวสปอร์ต',h:1.65,g:'f'},scifi:{n:'สาวไซไฟ',h:1.68,g:'f'},child:{n:'เด็กชาย',h:1.22,kid:1},
+const MODELS={office:{n:'สาวออฟฟิศ',h:1.66,g:'f'},model:{n:'สาวเสื้อขาว',h:1.72,g:'f'},lemon:{n:'สาวกระโปรงดำ',h:1.65,g:'f'},man:{n:'หนุ่มเสื้อเชิ้ต',h:1.8,g:'m'},eric:{n:'หนุ่มสูท',h:1.82,g:'m'},stand:{n:'หนุ่มลำลอง',h:1.78,g:'m'},sport:{n:'สาวสปอร์ต',h:1.65,g:'f'},scifi:{n:'สาวไซไฟ',h:1.68,g:'f'},child:{n:'เด็กชาย',h:1.22,kid:1},
  ccp2:{n:'สาวเสื้อลูกไม้ยีนส์',h:1.64,g:'f'},white:{n:'สาวเดรสขาวยาว',h:1.68,g:'f'},cc:{n:'สาวครอปยีนส์ขาด',h:1.63,g:'f'},denims:{n:'สาวกางเกงยีนส์ขาสั้น',h:1.62,g:'f'},bizw:{n:'สาวสูทดำมั่นใจ',h:1.66,g:'f'},bizcas:{n:'สาวเชิ้ตขาวกางเกงดำ',h:1.65,g:'f'},ccp:{n:'สาวยีนส์เสื้อดำ',h:1.63,g:'f'},stud:{n:'นักศึกษาสาวถือสมุด',h:1.6,g:'f'},
  crimson:{n:'หนุ่มเสื้อแดงยีนส์ขาว',h:1.78,g:'m'},constr:{n:'หนุ่มสูทหมวกนิรภัย',h:1.8,g:'m'},cc2:{n:'หนุ่มเชิ้ตดำมาดเท่',h:1.82,g:'m'},denim:{n:'หนุ่มแจ็กเก็ตยีนส์',h:1.8,g:'m'},blackt:{n:'หนุ่มยืดดำ',h:1.77,g:'m'},stud2:{n:'นักศึกษาสะพายเป้',h:1.75,g:'m'},
  coral:{n:'สาวเดรสส้มคอรัล',h:1.68,g:'f'},dblack:{n:'สาวสายเดี่ยวดำยีนส์',h:1.66,g:'f'},glow:{n:'สาวครอปขาวยีนส์',h:1.65,g:'f'},stroll:{n:'คุณป้าเสื้อโค้ทถือถุง',h:1.64,g:'f'},
  daydream:{n:'หนุ่มยีนส์ทั้งชุด',h:1.8,g:'m'},dlook:{n:'หนุ่มเชิ้ตยีนส์',h:1.82,g:'m'},everyday:{n:'หนุ่มสเวตเตอร์แว่นตา',h:1.78,g:'m'},urban:{n:'หนุ่มสะพายกระเป๋า',h:1.78,g:'m'},nathan:{n:'หนุ่มเสื้อยืดขาว (ท่าเดินจริง)',h:1.82,g:'m',anim:1}, baby2:{n:'ทารก',h:.62,kid:1,baby:1}};
 const NPC_G={mali:'f',boon:'f',darin:'f',pim:'f',tonkla:'m',wayo:'m',jay:'m',chai:'m',olivia:'f',grace:'f',mia:'f',ava:'f',lily:'f',zoe:'f',daniel:'m',noah:'m',jack:'m',ben:'m',tom:'m'};
+// models that were taken out of the game: saves that still use one get another adult of the same sex, the least used one
+const GONE={emma:'f'};
+function fixGone(s){if(!s)return s;const nm=s.npcM||{},lk=s.look||{},used=()=>[...Object.values(nm),lk.model,...(s.kids||[]).map(k=>k.am)],sub=g=>{const u=used(),n=k=>u.filter(x=>x==k).length;return ADULTM().filter(k=>MODELS[k].g==g).sort((a,b)=>n(a)-n(b)||Math.random()-.5)[0]};
+ if(GONE[lk.model])lk.model=sub(GONE[lk.model]);for(const i in nm)if(GONE[nm[i]])nm[i]=sub(GONE[nm[i]]);for(const k of s.kids||[])if(GONE[k.am])k.am=sub(GONE[k.am]);return s}
 const ADULTM=()=>Object.keys(MODELS).filter(k=>!MODELS[k].kid);
 function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function assignModels(){const m={phu:'child',sam:'child'},pm=S&&S.look&&S.look.model;for(const g of['f','m']){const all=ADULTM().filter(k=>MODELS[k].g==g),pool=shuf(all.filter(k=>k!==pm)).concat(shuf(all.filter(k=>k==pm))),ids=shuf(Object.keys(NPC_G).filter(i=>NPC_G[i]==g));ids.forEach((id,i)=>m[id]=pool[i%pool.length])}return m}
@@ -8215,7 +8219,7 @@ function walkRow(p,c){const x=frac(p)*20,i=Math.floor(x),f=x-i,a=WK[i%20][c],b=W
 const wob=(t,s)=>Math.sin(t+s*7.3)*.55+Math.sin(t*1.73+s*3.1)*.3+Math.sin(t*.61+s*11.7)*.15;
 const hsh=(a,b)=>frac(Math.sin(a*127.1+b*311.7)*43758.5453);
 const SDS=[['L',1,12],['R',-1,25]];
-const RIGGED=new Set('bizcas,bizw,blackt,cc,cc2,ccp,ccp2,child,constr,coral,crimson,daydream,dblack,denim,denims,dlook,emma,everyday,glow,lemon,man,model,scifi,sport,stroll,stud,urban,white'.split(','));
+const RIGGED=new Set('bizcas,bizw,blackt,cc,cc2,ccp,ccp2,child,constr,coral,crimson,daydream,dblack,denim,denims,dlook,everyday,glow,lemon,man,model,scifi,sport,stroll,stud,urban,white'.split(','));
 
 // ---------- skeleton for models without one: joints and skin weights prepared by tools/rig.py ----------
 function readRig(ab){const dv=new DataView(ab),hl=dv.getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,4,hl)));h.d=new Uint8Array(ab,4+hl);return h}
@@ -9739,7 +9743,7 @@ function aspModal(){openModal(`<h2>ความฝันเป็นจริง
 
 // ================= save =================
 function save(auto){try{saveLocal();if(!auto)toast('บันทึกเกมแล้ว','good')}catch(e){if(!auto)toast('บันทึกไม่ได้ในเบราว์เซอร์นี้','bad')}if(cl.ref)cloudSync()}
-function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE));return s&&s.v==1?s:null}catch(e){return null}}
+function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE));return s&&s.v==1?fixGone(s):null}catch(e){return null}}
 
 // ================= input =================
 const cc={acc:'',model:pick(ADULTM()),name:'ฟ้า',skin:SKINS[1],hair:HAIRS[1],hs:0,shirt:SHIRTS[0],trait:'cheer',asp:'rich'};
@@ -9752,7 +9756,7 @@ function drawCreate(){snapPerson($('#ccv'),{skin:cc.skin,hair:cc.hair,hs:cc.hs,s
  $('#ctrait').innerHTML=Object.entries(TRAITS).map(([k,t])=>`<button class="${cc.trait==k?'on':''}" data-a="cs" data-k="trait" data-v="${k}"><b>${t.hard?'🔥 ':''}${t.n}</b><small>${t.d}${t.hard?' · ยาก รางวัล '+fm(t.rw)+' ฿':''}</small></button>`).join('');
  $('#casp').innerHTML=Object.entries(ASPS).map(([k,t])=>`<button class="${cc.asp==k?'on':''}" data-a="cs" data-k="asp" data-v="${k}"><b>${t.hard?'🔥 ':''}${t.n}</b><small>${t.d}${t.hard?' · ยาก รางวัล '+fm(t.rw)+' ฿':''}</small></button>`).join('')}
 function showScreen(id){$('#title').style.display=id=='title'?'grid':'none';$('#create').style.display=id=='create'?'block':'none'}
-function startPlay(){mode='play';showScreen(null);ui.last={};ui.gp={};updateDOM(true)}
+function startPlay(){fixGone(S);mode='play';showScreen(null);ui.last={};ui.gp={};updateDOM(true)}
 const ACT={
  speed:d=>{S.speed=+d.v},tab:d=>{ui.tab=d.v},menu:menuModal,build:enterBuild,buildoff:exitBuild,map:()=>{hidePop();ui.map=true},mapoff:()=>{ui.map=false},gohome:()=>travel('home'),
  phone:phoneModal,gowork:goWork,leavework:()=>endWork(false),wstyle:d=>{S.work.style=d.v},cancel:()=>{S.cur=null},unq:d=>{S.q.splice(+d.i,1)},vact:d=>enqueue({kind:'venue',aid:d.id}),
