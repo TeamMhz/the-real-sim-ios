@@ -111,6 +111,8 @@ html,body{height:100%}body{display:flex;flex-direction:column;height:100vh;heigh
 #title canvas{width:100%;max-width:820px;aspect-ratio:3/2;border-radius:20px;margin:18px auto;display:block;box-shadow:0 20px 50px #0005}
 #title .btns{justify-content:center}
 #title button{min-width:180px;font-size:17px}
+#modal{z-index:60}#toasts{z-index:70}
+#title #cloudTitle{background:none;border:0;color:#fff;font-size:14px;margin-top:10px;text-decoration:underline;box-shadow:none}
 #create{display:none;padding:20px}
 #create .in{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px}
 @media(max-width:760px){#create .in{grid-template-columns:minmax(0,1fr)}}
@@ -141,6 +143,7 @@ html{background:#127a7a}
 <p style="font-size:18px;opacity:.9">เกมชีวิตจำลอง 3D ในเมืองเล็กริมทะเล สร้างบ้าน หางาน ไต่เต้าอาชีพ และผูกมิตรกับผู้คน</p>
 <canvas id="tcv" width="960" height="640"></canvas>
 <div class="btns"><button class="pri" data-a="cont" id="contBtn" hidden>เล่นต่อ</button><button class="sea" data-a="newgame" style="background:#fff;color:#127a7a">เริ่มชีวิตใหม่</button></div>
+<button id="cloudTitle" data-a="cloud"></button>
 </div></div>
 <div id="create" class="screen"><div class="in">
 <div><canvas id="ccv" width="400" height="400"></canvas><p class="mut" style="text-align:center">ตัวละครของคุณ</p></div>
@@ -8874,6 +8877,73 @@ KID_ACT.care=()=>{S.care=S.care===false;toast(S.care?'ฝากคู่ชี�
 function bathTub(U){if(U.btub)return U.btub;const g=grp(),b=cy(g,.36,.3,.3,'#f4f8fb',0,.15,0,null,24);b.scale.z=1.55;const w=cy(g,.32,.32,.02,'#9fd8ec',0,.27,0,{ns:1},24);w.scale.z=1.5;
  for(let i=0;i<16;i++){const a=i*2.39,r=.08+(i%4)*.055;sp(g,.07+(i%3)*.025,'#ffffff',Math.cos(a)*r*.9,.31+(i%2)*.03,Math.sin(a)*r*1.9,{ns:1})}
  const tw=bx(g,.5,.03,.28,'#ffd6e0',.42,.3,0);tw.rotation.z=-.5;g.visible=false;SC.add(g);U.btub=g;return g}
+// ================= cloud save =================
+// The save stays in localStorage (SAVE) and a copy goes to the artifact's private per-player store:
+//   data/users/<id>/save = newest save, data/users/<id>/prev = the save it last replaced.
+// Only claude.ai gives the page window.claude; the iOS app and the web copy keep the device save alone.
+const CLK='trs-cloud',cl={st:'none',ref:null,prev:null,uid:null,base:0,remote:null,old:null,busy:false,again:false,ask:false,asked:0,mem:null,last:'',tries:0,tm:0,at:0};
+const newSid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function saveLocal(){S.sid=S.sid||newSid();S.svAt=Math.max(Date.now(),(S.svAt||0)+1);const j=JSON.stringify(S);cl.mem=j;cl.last=saveKey();localStorage.setItem(SAVE,j)}
+const saveKey=()=>JSON.stringify({...S,svAt:0});
+function localRaw(){let j=null;try{j=localStorage.getItem(SAVE)}catch(e){}return j||cl.mem}
+function parseSave(j){try{const s=JSON.parse(j);return s&&s.v==1?s:null}catch(e){return null}}
+// a save from before cloud saves has no id or time yet
+function localSave(){const s=parseSave(localRaw());if(s&&(!s.svAt||!s.sid)){s.sid=s.sid||(mode=='play'&&S.sid)||newSid();s.svAt=s.svAt||Date.now();if(mode=='play'&&!S.sid)S.sid=s.sid;writeLocal(JSON.stringify(s))}return s}
+function writeLocal(j){cl.mem=j;try{localStorage.setItem(SAVE,j)}catch(e){}}
+function setBase(at){cl.base=at;try{localStorage.setItem(CLK,JSON.stringify({u:cl.uid,at}))}catch(e){}}
+const saveDoc=s=>({v:1,at:s.svAt,sid:s.sid,name:String(s.name||''),day:Math.floor(s.t/1440)+1,money:Math.round(s.money),dev:DEV.name||'',json:JSON.stringify(s)});
+function cloudSet(st){cl.st=st;const h=cloudLine();for(const q of ['#cloudTitle','#cloudMsg','#cloudSt']){const e=$(q);if(e)e.textContent=h}if(mode=='title')$('#contBtn').hidden=!loadSave()}
+const cloudWhen=at=>at?new Date(at).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+function cloudLine(){return{none:'เซฟอยู่ในเครื่องนี้เท่านั้น',wait:'☁️ กำลังเชื่อมต่อคลาวด์...',sync:'☁️ กำลังซิงก์เซฟกับคลาวด์...',ok:cl.at?'☁️ เซฟบนคลาวด์ล่าสุด '+cloudWhen(cl.at):'☁️ คลาวด์พร้อมใช้ ยังไม่มีเซฟ',
+ out:'☁️ เซฟอยู่ในเครื่องนี้เท่านั้น เข้าสู่ระบบ Claude เพื่อใช้คลาวด์',ro:'☁️ บัญชีนี้บันทึกขึ้นคลาวด์ไม่ได้ เซฟอยู่ในเครื่องนี้เท่านั้น',err:'☁️ ติดต่อคลาวด์ไม่ได้ เซฟในเครื่องแล้ว จะลองใหม่ให้เอง',big:'☁️ เซฟใหญ่เกินไปสำหรับคลาวด์ เซฟอยู่ในเครื่องนี้',conf:'☁️ พบเซฟสองชุด แตะเพื่อเลือก'}[cl.st]}
+async function cloudInit(){if(!window.claude||!claude.use)return cloudSet('none');cloudSet('wait');
+ try{const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);const id=db&&user?await user.id():null;if(!id)return cloudSet('out');
+  cl.uid=id;cl.ref=db.doc('data/users/'+id+'/save');cl.prev=db.doc('data/users/'+id+'/prev');
+  try{const b=JSON.parse(localStorage.getItem(CLK));if(b&&b.u==id)cl.base=b.at}catch(e){}
+  await cloudSync()}catch(e){cloudSet('out')}}
+// an unconfirmed (cached) answer may be older than what another device saved
+async function readDoc(ref){for(let i=0;;i++){const s=await ref.get();if(!s.metadata||!s.metadata.fromCache)return s.exists?s.data():null;if(i>3)throw{code:'unavailable'};await new Promise(r=>setTimeout(r,1500))}}
+async function pushDoc(s,remote){const d=saveDoc(s);if(new Blob([JSON.stringify(d)]).size>250000)throw{code:'big'};
+ if(remote&&remote.at!=d.at&&(remote.sid!=d.sid||remote.at!=cl.base)){const o={...remote};await cl.prev.set(o);cl.old=o}
+ await cl.ref.set(d);cl.at=d.at;setBase(d.at)}
+function takeDoc(r){const s=parseSave(r.json);if(!s)throw{code:'bad'};writeLocal(r.json);cl.at=r.at;setBase(r.at)}
+function cloudFail(e){const c=e&&e.code;if(c=='big')return cloudSet('big');if(c=='invalid_argument')return cloudSet('ro');if(['revoked','not_granted','capability_disabled','capability_removed'].includes(c)){cl.ref=null;return cloudSet('out')}
+ cloudSet('err');clearTimeout(cl.tm);if(cl.tries++<6)cl.tm=setTimeout(cloudSync,5000*2**cl.tries+Math.random()*3000)}
+// one cloud job at a time
+async function cloudJob(f){if(!cl.ref)return false;if(cl.busy){cl.again=true;return false}cl.busy=true;let ok=false;try{await f();cl.tries=0;ok=true}catch(e){cloudFail(e)}
+ cl.busy=false;if(cl.again){cl.again=false;if(ok)cloudSync()}return ok}
+function cloudSync(){return cloudJob(async()=>{cloudSet('sync');const r=await readDoc(cl.ref),l=localSave();cl.remote=r;
+ if(!r){if(l)await pushDoc(l,null)}
+ else if(!l)takeDoc(r);
+ else if(r.at==l.svAt){cl.at=r.at;setBase(r.at)}
+ else if(r.at==cl.base)await pushDoc(l,r);
+ else if(l.svAt==cl.base&&mode!='play')takeDoc(r);
+ else{if(cl.asked!=r.at){cl.asked=r.at;cl.ask=true}return cloudSet('conf')}
+ cl.ask=false;cloudSet('ok')})}
+function cloudReload(){closeModal();if(mode!='play'){cloudSet('ok');return}build=null;ui.map=false;hidePop();mode='title';ACT.cont()}
+async function cloudPick(which){closeModal();if(cl.busy)return toast('คลาวด์กำลังทำงานอยู่ ลองอีกครั้งในอีกสักครู่');cl.ask=false;if(mode=='play'&&!(build&&build.held))save0();
+ const ok=await cloudJob(async()=>{cloudSet('sync');const l=localSave(),r=await readDoc(which=='prev'?cl.prev:cl.ref);
+  if(which=='local'){if(l)await pushDoc(l,r)}
+  else{if(!r||!parseSave(r.json))throw{code:'none'};
+   if(which=='prev'){const s=parseSave(r.json),c=await readDoc(cl.ref);s.svAt=Math.max(Date.now(),(c?c.at:0)+1);
+    const cur=l?saveDoc(l):c;await cl.ref.set(saveDoc(s));if(cur)await cl.prev.set(cur);cl.at=s.svAt;setBase(s.svAt);writeLocal(JSON.stringify(s))}
+   else{if(l&&l.svAt!=r.at&&l.svAt!=cl.base)await cl.prev.set(saveDoc(l));takeDoc(r)}}
+  cloudSet('ok')});
+ if(!ok)return toast('ทำรายการบนคลาวด์ไม่สำเร็จ ลองใหม่อีกครั้ง','bad');
+ if(which=='local')toast('ใช้เซฟในเครื่องนี้ และบันทึกขึ้นคลาวด์แล้ว','good');else{cloudReload();if(mode!='play')toast('โหลดเซฟมาที่เครื่องนี้แล้ว','good')}}
+function save0(){try{saveLocal()}catch(e){}}
+const cloudCard=(t,d,act,b)=>`<div class="card"><span class="tag">${t}</span> <b>${esc(d.name)}</b><p>วันที่ ${+d.day||1} · ${fm(+d.money||0)} ฿<br><small>บันทึกเมื่อ ${esc(cloudWhen(+d.at))}${d.dev?' · '+esc(String(d.dev)):''}</small></p><button class="pri" data-a="cpick" data-v="${act}">${b}</button></div>`;
+function confModal(){const l=localSave(),r=cl.remote;if(!l||!r)return cloudModal();openModal('<h2>☁️ พบเซฟสองชุด</h2><p>เซฟบนคลาวด์มาจากอีกเครื่อง และไม่ตรงกับเซฟในเครื่องนี้ เลือกชุดที่จะเล่นต่อ อีกชุดจะเก็บเป็นเซฟสำรองบนคลาวด์</p>'+cloudCard('คลาวด์',r,'cloud','เล่นต่อจากคลาวด์')+cloudCard('เครื่องนี้',saveDoc(mode=='play'?{...S,svAt:S.svAt||l.svAt,sid:S.sid||l.sid}:l),'local','เล่นต่อจากเครื่องนี้')+'<div class="btns"><button data-a="close">ไว้ทีหลัง</button></div>')}
+async function cloudModal(){if(cl.st=='conf')return confModal();
+ const on=!!cl.ref;const draw=()=>openModal(`<h2>☁️ เซฟบนคลาวด์</h2><p id="cloudSt">${esc(cloudLine())}</p>`+(on?`<p class="mut">เกมจะบันทึกขึ้นคลาวด์ให้เองทุก 2 นาที ตอนเที่ยงคืนในเกม และตอนออกจากเกม เปิดเกมจากเครื่องอื่นด้วยบัญชี Claude เดียวกันแล้วเล่นต่อได้เลย มีเพียงบัญชีของคุณที่เปิดเซฟนี้ได้</p>${mode=='play'?'<div class="btns"><button class="pri" data-a="save">บันทึกตอนนี้</button></div>':''}${cl.old?'<h3>เซฟสำรอง</h3><p class="mut">เซฟก่อนหน้าที่ถูกแทนที่ เมื่อกู้คืน เซฟปัจจุบันจะสลับไปเป็นเซฟสำรองแทน</p>'+cloudCard('สำรอง',cl.old,'prev','กู้คืนเซฟนี้'):''}`:window.claude?'':'<p class="mut">แอปและเว็บนอก Claude ยังไม่มีเซฟบนคลาวด์ เปิดเกมจากลิงก์ใน Claude เพื่อใช้คลาวด์</p>')+'<div class="btns"><button data-a="close">ปิด</button></div>');
+ draw();if(on&&!cl.busy)try{const o=await readDoc(cl.prev);if(JSON.stringify(o)!=JSON.stringify(cl.old)){cl.old=o;if(ui.modal&&$('#cloudSt'))draw()}}catch(e){}}
+// autosave: only when something changed, never while a piece of furniture is in the hand
+function autoSave(){if(mode=='play'&&S&&!(build&&build.held)&&saveKey()!=cl.last)save(true)}
+setInterval(autoSave,120000);
+setInterval(()=>{if(cl.ask&&!ui.modal&&!build){cl.ask=false;if(cl.st=='conf')confModal()}},1000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)autoSave();else if(cl.ref)cloudSync()});
+addEventListener('pagehide',autoSave);addEventListener('online',()=>{cl.tries=0;if(cl.ref)cloudSync()});
+const CLOUD_ACT={cloud:()=>cloudModal(),cpick:d=>cloudPick(d.v)};
 function drawFloor(x,y,w,h,ts){const f=S.house.floor;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
  if(FIMG[f]&&typeof HIMG!='undefined'&&HIMG[FIMG[f][0]]){const im=HIMG[FIMG[f][0]],tw=ts*FIMG[f][1];for(let xx=x;xx<x+w;xx+=tw)for(let yy=y;yy<y+h;yy+=tw)g.drawImage(im,xx,yy,tw,tw)}
  else if(FIMG[f]){g.fillStyle={parquet:'#5a3a22',marble:'#e8dcc8',granite:'#a9a9a9',gcarpet:'#5c5c5c',bamboo:'#4a2c1a',ceramic:'#d9cdb4'}[f];g.fillRect(x,y,w,h)}
@@ -8953,12 +9023,12 @@ function wardModal(){const lk=S.look,g=MODELS[lk.model]&&MODELS[lk.model].g;let 
  for(const k of ADULTM()){const m=MODELS[k];h+=`<button class="${lk.model==k?'on':''}" data-a="wset" data-v="${k}"><b>${m.n}</b><small>${m.g=='f'?'หญิง':'ชาย'}</small></button>`}
  h+='</div><h3>Accessory</h3><div class="opt">'+ACCS.map(([k,n])=>`<button class="${(lk.acc||'')==k?'on':''}" data-a="wacc" data-v="${k}"><b>${n}</b></button>`).join('')+'</div>';
  openModal(h+'<div class="btns"><button class="pri" data-a="close">เสร็จแล้ว</button></div>')}
-function menuModal(){openModal(`<h2>เมนู</h2><div class="btns" style="flex-direction:column"><button class="pri" data-a="save">บันทึกเกม</button>${window.trsApp?`<button data-a="appupd">🔄 ตรวจหาอัปเดต${(()=>{try{const v=trsApp.version();return v&&v.label?' (ตอนนี้ '+esc(v.label)+')':''}catch(e){return''}})()}</button>`:''}<button data-a="ward">👗 แต่งตัว เปลี่ยนชุดและ Accessory</button><button data-a="free">ชีวิตอัตโนมัติ: ${S.free?'เปิด':'ปิด'}</button><button data-a="qual">คุณภาพกราฟิก: ${QA?'อัตโนมัติ ('+DEV.name+' · '+['ต่ำ','กลาง','สูง'][Q]+' · '+Math.round(pxr()*100)/100+'x)':['ต่ำ','กลาง','สูง'][Q]}</button><button data-a="models">ตัวละครโมเดลสมจริง: ${useModels?'เปิด':'ปิด'}</button><button data-a="adult">ฉากโรแมนติกผู้ใหญ่: ${S.adult===false?'ปิด':'เปิด'}</button><button data-a="help">วิธีเล่น</button><button data-a="totitle">กลับหน้าแรก (บันทึกให้อัตโนมัติ)</button><button data-a="close">กลับไปเล่น</button></div><p class="mut">ชีวิตอัตโนมัติ: เมื่อว่างนานๆ ตัวละครจะไปกิน นอน หรืออาบน้ำเองเมื่อความต้องการต่ำ เกมบันทึกอัตโนมัติทุกเที่ยงคืนในเบราว์เซอร์นี้</p><p class="mut">ถ้าเกมกระตุก ให้ลดคุณภาพกราฟิกลง ฉากโรแมนติกผู้ใหญ่ (ใช้เวลาด้วยกันทั้งคืน) มีเฉพาะกับแฟนหรือคู่สมรส ที่บ้านซึ่งมีเตียงคู่ และจะตัดเป็นจอมืดอย่างสุภาพ</p>`)}
+function menuModal(){openModal(`<h2>เมนู</h2><div class="btns" style="flex-direction:column"><button class="pri" data-a="save">บันทึกเกม</button><button data-a="cloud" id="cloudMsg">${esc(cloudLine())}</button>${window.trsApp?`<button data-a="appupd">🔄 ตรวจหาอัปเดต${(()=>{try{const v=trsApp.version();return v&&v.label?' (ตอนนี้ '+esc(v.label)+')':''}catch(e){return''}})()}</button>`:''}<button data-a="ward">👗 แต่งตัว เปลี่ยนชุดและ Accessory</button><button data-a="free">ชีวิตอัตโนมัติ: ${S.free?'เปิด':'ปิด'}</button><button data-a="qual">คุณภาพกราฟิก: ${QA?'อัตโนมัติ ('+DEV.name+' · '+['ต่ำ','กลาง','สูง'][Q]+' · '+Math.round(pxr()*100)/100+'x)':['ต่ำ','กลาง','สูง'][Q]}</button><button data-a="models">ตัวละครโมเดลสมจริง: ${useModels?'เปิด':'ปิด'}</button><button data-a="adult">ฉากโรแมนติกผู้ใหญ่: ${S.adult===false?'ปิด':'เปิด'}</button><button data-a="help">วิธีเล่น</button><button data-a="totitle">กลับหน้าแรก (บันทึกให้อัตโนมัติ)</button><button data-a="close">กลับไปเล่น</button></div><p class="mut">ชีวิตอัตโนมัติ: เมื่อว่างนานๆ ตัวละครจะไปกิน นอน หรืออาบน้ำเองเมื่อความต้องการต่ำ เกมบันทึกอัตโนมัติทุก 2 นาที</p><p class="mut">ถ้าเกมกระตุก ให้ลดคุณภาพกราฟิกลง ฉากโรแมนติกผู้ใหญ่ (ใช้เวลาด้วยกันทั้งคืน) มีเฉพาะกับแฟนหรือคู่สมรส ที่บ้านซึ่งมีเตียงคู่ และจะตัดเป็นจอมืดอย่างสุภาพ</p>`)}
 function helpModal(){openModal(`<h2>วิธีเล่น The real sim</h2><p><b>กล้อง 3D</b> ลากบนจอเพื่อหมุนมุมมอง ใช้ล้อเมาส์หรือถ่างสองนิ้วเพื่อซูม หรือกดปุ่มหมุน/ซูมที่มุมขวาล่าง</p><p><b>ดูแลความต้องการ</b> แตะเฟอร์นิเจอร์ในบ้านเพื่อกิน นอน อาบน้ำ หรือหาความบันเทิง ถ้าความต้องการต่ำ อารมณ์จะแย่และทำงานได้ไม่ดี</p><p><b>ตกแต่งบ้าน</b> กด "ตกแต่งบ้าน" เพื่อซื้อและจัดวางเฟอร์นิเจอร์ เปลี่ยนพื้น สีผนัง หรือต่อเติมบ้านให้ใหญ่ขึ้น ของตกแต่งทำให้อารมณ์ดีขึ้น</p><p><b>ทำงาน</b> หางานผ่านโทรศัพท์ ไปทำงานให้ตรงเวลา ฝึกทักษะให้ถึงเกณฑ์แล้วผลงานเต็มเพื่อเลื่อนตำแหน่ง</p><p><b>พบผู้คน</b> กด "ออกไปในเมือง" ไปคาเฟ่ สวน ทะเล ห้องสมุด ตลาด หรือยิม แตะที่ผู้คนเพื่อคุย แต่ละคนมีนิสัยและตารางชีวิตต่างกัน สนิทกันมากพอจะจีบ เดท เป็นแฟน และแต่งงานได้</p><p><b>เวลา</b> ใช้ปุ่มหยุด 1x 2x 3x ด้านบน หรือกดปุ่มเว้นวรรคเพื่อหยุดเวลา ทุกวันจันทร์ต้องจ่ายบิล</p><div class="btns"><button class="pri" data-a="close">เริ่มเลย</button></div><p class="mut">เครดิต: แสงสภาพแวดล้อม HDR "Quarry 01" จาก Poly Haven (CC0) · โมเดลโซฟา "Glam Velvet Sofa" โดย Wayfair จาก Khronos glTF Sample Assets (CC BY 4.0) · โมเดลตัวละครและเฟอร์นิเจอร์อื่นๆ จากไฟล์ที่เจ้าของเกมจัดหามา</p>`)}
 function aspModal(){openModal(`<h2>ความฝันเป็นจริงแล้ว!</h2><p>${esc(S.name)} ทำความฝัน "${ASPS[S.asp].n}" สำเร็จ ได้รับรางวัล ${fm(ASPS[S.asp].rw||10000)} ฿</p><h3>เลือกความฝันใหม่</h3><div class="opt">${Object.entries(ASPS).map(([k,a])=>`<button data-a="newasp" data-v="${k}"><b>${a.hard?'🔥 ':''}${a.n}</b><small>${a.d}${a.hard?' · ยาก รางวัล '+fm(a.rw)+' ฿':''}</small></button>`).join('')}</div>`)}
 
 // ================= save =================
-function save(auto){try{localStorage.setItem(SAVE,JSON.stringify(S));if(!auto)toast('บันทึกเกมแล้ว','good')}catch(e){if(!auto)toast('บันทึกไม่ได้ในเบราว์เซอร์นี้','bad')}}
+function save(auto){try{saveLocal();if(!auto)toast('บันทึกเกมแล้ว','good')}catch(e){if(!auto)toast('บันทึกไม่ได้ในเบราว์เซอร์นี้','bad')}if(cl.ref)cloudSync()}
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE));return s&&s.v==1?s:null}catch(e){return null}}
 
 // ================= input =================
@@ -8995,7 +9065,7 @@ const ACT={
   S.money=8000;S.designing=true;S.wants=pickWants();log(S.name+' ได้ที่ดินเปล่าในเมืองฟ้าใส');startPlay();enterBuild();openModal(`<h2>ออกแบบบ้านหลังแรก</h2><p>${esc(S.name)} ได้ที่ดินเปล่าและงบ 8,000 ฿ ออกแบบบ้านให้เสร็จก่อนเริ่มใช้ชีวิตนะ</p><p>1. เลือกขนาดบ้าน สีผนัง และพื้น ที่แถบด้านข้าง<br>2. แตะเฟอร์นิเจอร์ แล้วแตะพื้นเพื่อวาง แตะของที่วางแล้วเพื่อย้ายหรือขายคืนเต็มราคา<br>3. ต้องมีเตียง ตู้เย็น และที่อาบน้ำ จึงจะกด "ย้ายเข้าอยู่" ได้</p><p class="mut">ลากจอเพื่อหมุนกล้องดูบ้านได้ เงินที่เหลือจะติดตัวไปใช้ต่อ</p><div class="btns"><button class="pri" data-a="close">เริ่มออกแบบ</button></div>`)},
  wev:d=>{const e=ui.wev,o=e.a[+d.i][1];closeModal();const ok=!o.chance||Math.random()<o.chance;for(const k in o){if(k=='chance')continue;let v=o[k];if(k=='perf'){if(!ok)v=-Math.abs(v)/2;S.job.perf=clamp(S.job.perf+v,-50,100)}else S.needs[k]=clamp(S.needs[k]+v,0,100)}toast(ok?'ผลลัพธ์ออกมาดี':'ผลลัพธ์ไม่ค่อยดีนัก',ok?'good':'bad')},
  newasp:d=>{S.asp=d.v;S.aspDone=false;closeModal();toast('ความฝันใหม่: '+ASPS[d.v].n)}
-};Object.assign(ACT,STOCK_ACT,KID_ACT);
+};Object.assign(ACT,STOCK_ACT,KID_ACT,CLOUD_ACT);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled){const f=ACT[b.dataset.a];if(f){ui.popAt=[e.clientX,e.clientY];f(b.dataset);updateDOM(true)}}if(e.target!==cv&&!e.target.closest('#pop'))hidePop()});
 document.addEventListener('pointerdown',()=>{ui.pd=true});
 document.addEventListener('pointerup',()=>setTimeout(()=>{ui.pd=false},60));
@@ -9044,7 +9114,7 @@ function frame(ts){const dt=Math.min(.1,(ts-(ui.lastT||ts))/1000);ui.lastT=ts;
  requestAnimationFrame(frame)}
 function drawTitle(){snapTitle($('#tcv'))}
 ACT.roof=roofToggle;ACT.rot=d=>{orb.th+=(+d.v)*Math.PI/4};ACT.zoom=d=>{orb.d*=d.v=='1'?.85:1.18};
-$('#contBtn').hidden=!loadSave();showScreen('title');drawTitle();
+$('#contBtn').hidden=!loadSave();showScreen('title');drawTitle();cloudInit();
 if(document.fonts)document.fonts.ready.then(()=>{drawTitle()});
 requestAnimationFrame(frame);
 }
