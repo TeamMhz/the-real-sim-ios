@@ -7921,7 +7921,7 @@ function makeModelPerson(k){const M0=MD[k],g=grp(),b=THREE.SkeletonUtils.clone(M
  const bl=blob(g,.6,.45,0,0,.45),bk=M0.baked,H=M0.H,u=g.userData={rig:J,blob:bl,mk:k,H,hipY:H*.52,seed:Math.random()*10,auto:M0.rig=='auto'};
  const jm={};for(const[a,c]of Object.entries({hips:'hips',spine:'chest',head:'head',upL:'upL',upR:'upR',lgL:'lgL',lgR:'lgR',ftL:'ftL',ftR:'ftR',arL:'arL',arR:'arR',faL:'faL',faR:'faR'}))if(J[a])jm[c]=J[a].b;
  if(bk)for(const s of['L','R']){const b2=findBone(b,new RegExp('^Hand'+s+'$'));if(b2)jm['ha'+s]=b2}else if(!MODELS[k].baby)for(const s of['L','R'])if(J['hd'+s])jm['ha'+s]=J['hd'+s].b;const ex={};if(bk)for(const s of['L','R']){ex['hd'+s]=new THREE.Vector3(...bk.j['wr'+s]);ex['an'+s]=new THREE.Vector3(...bk.j['an'+s]);ex['to'+s]=new THREE.Vector3(...bk.j['to'+s])}else for(const s of['hdL','hdR','toL','toR'])if(J[s])ex[s]=J[s].b;
- u.K=initKin(g,b,jm,H,{ex,hold:bk?bk.hold:'',scan:!!bk,baby:MODELS[k].baby});if(J.lidL&&J.lidR)u.lids=[J.lidL,J.lidR];
+ u.K=initKin(g,b,jm,H,{ex,hold:bk&&!ARMFREE.has(k)?bk.hold:'',scan:!!bk,baby:MODELS[k].baby});if(J.lidL&&J.lidR)u.lids=[J.lidL,J.lidR];
  return g}
 const _X=HAS3&&new THREE.Vector3(1,0,0);
 // ---------- realism: HDR environment, post-processing, models ----------
@@ -8109,7 +8109,7 @@ function updVenue(t){const V=VEN[S.loc];if(!V)return;const U=SC.userData,ps=peop
  if(me.lp!=null)me.end=9;vStep(loc,A,me,dt,gs);
  let[mx,mz]=[me.x,me.z],my=me.y||0;if(wet&&me.md=='at'){mz=swim?-3.4:-2.1;my=swim?-.6*(me0.userData.H||1.75)+seaH(mx,mz,t):-.3}
  let pairN=null,wait=null;ps.forEach((n,i)=>{const m=P(n.id,n.look),k0=hsh(i*3.7+n.id.length,n.id.charCodeAt(0));if(m.parent!==SC)SC.add(m);let a=A[n.id];
-  if(!a){a=A[n.id]={x:0,z:0,y:0,yaw:0,v:1.12+k0*.3,k:1,mood:k0>.72?.7:0,up:m.userData.mk=='stroll'};if(t-VGs.t0<4){vStart(loc,A,a,vChoose(loc,A,a),t,1);}else{[a.x,a.z]=vgXZ(vgGrid(loc),vgFree(vgGrid(loc),vgGrid(loc).B,(k0>.5?1:-1)*(IND[loc]?.5:9),IND[loc]?4.5:3));vStart(loc,A,a,vChoose(loc,A,a),t,0)}}
+  if(!a){a=A[n.id]={x:0,z:0,y:0,yaw:0,v:1.12+k0*.3,k:1,mood:k0>.72?.7:0,up:m.userData.mk=='stroll',full:!!m.userData.K&&m.userData.K.hold=='LR'};if(t-VGs.t0<4){vStart(loc,A,a,vChoose(loc,A,a),t,1);}else{[a.x,a.z]=vgXZ(vgGrid(loc),vgFree(vgGrid(loc),vgGrid(loc).B,(k0>.5?1:-1)*(IND[loc]?.5:9),IND[loc]?4.5:3));vStart(loc,A,a,vChoose(loc,A,a),t,0)}}
   const pr=soc&&soc.npc==n.id,tm=tg&&tg.npc==n.id;
   if(pr||tm){const d=Math.hypot(a.x-mx,a.z-mz),near=TA=='walk'&&go?me.md=='loop'&&d<1.6:d<1.35&&me.md=='at';
    if(!a.cm){a.cm=1;a.near=0;a.fast=1.45;vLeave(loc,A,a,{to:vBeside(loc,me,a)},t)}
@@ -8283,6 +8283,9 @@ function bakedRig(root,src,H,rg,k){let meshes=[];src.traverse(o=>{if(o.isMesh)me
   (Array.isArray(m.material)?m.material:[m.material]).forEach(x=>{x.skinning=true;x.needsUpdate=true});const sm=new THREE.SkinnedMesh(ng,m.material);sm.castShadow=sm.receiveShadow=true;sm.frustumCulled=false;out.add(sm);sm.bind(skel)}
  out.userData.hold=rg.hold;return out}
 
+// scanned with a hand on the hip, in a pocket or in the hair, but the arm bends well: these move both arms like everyone else.
+// The others keep the arm that holds a bag, a book or a phone (tables HOLD in tools/rig.py)
+const ARMFREE=new Set(['bizw','glow','white','ccp','bizcas','daydream','denim','sport','coral','cc2','blackt']),LOWARM={cc:.74,white:.8,coral:.8,bizcas:.95,scifi:.95,model:1};
 // ---------- kinematics ----------
 const QE=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'YXZ'));
 const PAR={chest:'hips',neck:'chest',head:'neck',clL:'chest',clR:'chest',upL:'hips',upR:'hips',lgL:'upL',lgR:'upR',ftL:'lgL',ftR:'lgR',arL:'clL',arR:'clR',faL:'arL',faR:'arR',haL:'faL',haR:'faR'},ORD=['hips','chest','neck','head','upL','lgL','ftL','upR','lgR','ftR','clL','arL','faL','haL','clR','arR','faR','haR'];
@@ -8416,13 +8419,14 @@ function poseRig(g,o={}){const u=g.userData,K=u.K;if(!K)return;const{dir='down',
  g.rotation.set(lie?-Math.PI/2:0,lie?0:u.yaw,0);
  let act=lie?null:o.act||(o.talk?'talk':null);if(act&&!ACTS[act])act=null;
  K.free=!!act&&act[1]=='_'&&act[0]=='k';const key0=o.bp?'b'+o.bp:lie?'lie':sit?'sit'+(act||''):gait?'walk'+(act||''):'idle'+(act||'')+(act=='dance'?(MOC?Math.floor(hsh(s,7)*4+t/16)%4:danceSt(s,t)):''),P=u.P||(u.P=new Float32Array(46));P.fill(0);
- const gs=o.gs||1,ve=v/Math.pow(gs,.86)/H;u.rg=u.rg?ve>1.2:ve>1.45;u.run=(u.run||0)+((u.rg?1:0)-(u.run||0))*ez(7);if(u.run<.004)u.run=0;if(u.run>.996)u.run=1;const mc=MOC&&K.s.L&&K.s.L.t0&&!o.bp&&!bb&&!lie;let mk='',air=false;if(u.fem==null)u.fem=(MODELS[u.mk]||{}).g=='f';if(!K.loA)K.loA=u.mk=='cc'?.74:1.12;if(gait&&mc){u.gk=mcGait(K,P,u,dt,v,o.mood||0);air=u.gk>.3}else if(gait){const st=mix(.73*clamp(Math.sqrt(v/(.74*H)),.5,1.3),1.12*clamp(Math.sqrt(v/(1.9*H)),.75,1.4),u.run)*H;u.ph=frac((u.ph||0)+v*dt/st)}else u.ph=u.ph>.25&&u.ph<.75?.5:0;
+ const gs=o.gs||1,ve=v/Math.pow(gs,.86)/H;u.rg=u.rg?ve>1.2:ve>1.45;u.run=(u.run||0)+((u.rg?1:0)-(u.run||0))*ez(7);if(u.run<.004)u.run=0;if(u.run>.996)u.run=1;const mc=MOC&&K.s.L&&K.s.L.t0&&!o.bp&&!bb&&!lie;let mk='',air=false;if(u.fem==null)u.fem=(MODELS[u.mk]||{}).g=='f';if(!K.loA)K.loA=LOWARM[u.mk]||1.12;if(gait&&mc){u.gk=mcGait(K,P,u,dt,v,o.mood||0);air=u.gk>.3}else if(gait){const st=mix(.73*clamp(Math.sqrt(v/(.74*H)),.5,1.3),1.12*clamp(Math.sqrt(v/(1.9*H)),.75,1.4),u.run)*H;u.ph=frac((u.ph||0)+v*dt/st)}else u.ph=u.ph>.25&&u.ph<.75?.5:0;
  if(o.bp)stKid(K,P,t,s,o);else if(bb)stBaby(K,P,t,s,o);else if(lie)stLie(K,P,t,s,o);else if(sit){stSit(K,P,t,s,o);if(mc&&(!act||act=='talk')&&!o.bath)mk=mcSit(K,P,u,t,o,act=='talk')}else if(gait){if(!mc)stGait(K,P,u,v)}
  else if(mc&&(!act||act=='talk')&&!o.float){const sp=act!='talk'?0:Math.floor(t/6.4+(o.npc?.5:0)+.13*0)%2,ang=o.tone=='angry';mk=mcStand(K,P,u,t,act=='talk'?(ang?['agA','agB','agC']:sp?['tkA','tkB']:['lis','idA','idF','idJ']):(o.mood||0)<-.4?['idA','idC']:u.fem?IDF:IDM,act=='talk'?(ang?'ag':sp?'tk':'li'):'id');if((o.mood||0)<-.4){P[9]+=.16;P[6]+=.07}}
  else{stIdle(K,P,t,s,act?.5:1);if(mc&&!o.float)mcSway(K,P,u,t)}
  const m=K.s.R.hold&&!K.s.L.hold?'L':'R',n=m=='R'?'L':'R';if(key0!=u.key0)u.t0=t;u.key0=key0;const key=key0+mk;const c={K,t,s,m,n,sit,walk:gait,npc:o.npc,t0:u.t0||t,k:0};
  const ca=mc&&!sit&&!gait&&!o.float&&MCA[act];if(ca&&!K.s[m].hold)mcPlay(K,P,u,t,ca[Math.floor(hsh(s,7)*ca.length+(act=='dance'?t/16:0))%ca.length],u.t0);else if(act&&!bb&&!(mk&&act=='talk'))ACTS[act](P,c,o);
  if(!act&&!lie&&!gait&&!sit&&!bb&&!mk){const sl=Math.floor(t/8+s),f=t/8+s-sl;if(hsh(sl,s)>.52){c.k=sstep(.1,.22,f)*(1-sstep(.62,.76,f));if(c.k>0&&!first)ACTS[FIDG[Math.floor(hsh(sl,s+5)*FIDG.length)]](P,c)}}
+ if(K.scan&&act&&!K.free)armCap(K,P);
  // breathing
  const br=Math.sin(t*(gait?2.6:1.55)+s*2);P[6]+=br*.014;P[9]-=br*.008;
  // eyes and head: look at someone, or glance around now and then
@@ -8442,6 +8446,8 @@ function fingers(K,u,act,m,k,gait){u.fc=u.fc||{L:0,R:0};for(const s of['L','R'])
 const _Y=HAS3&&new THREE.Vector3(0,1,0),_Z=HAS3&&new THREE.Vector3(0,0,1),_qh=HAS3&&new THREE.Quaternion(),_w=HAS3&&{hips:new THREE.Quaternion()},_d=HAS3&&V3(),_e=HAS3&&V3(),_qa=HAS3&&new THREE.Quaternion(),_qb=HAS3&&new THREE.Quaternion(),_sd=HAS3&&V3();
 // rotation from rest direction a to target b; goes round the outside when b points up so the arm doesn't flip
 function aim(q,a,b,sg){if(a.dot(b)<-.3&&sg){_sd.set(sg*.8,0,.6).normalize();q.setFromUnitVectors(_sd,b);_qb.setFromUnitVectors(a,_sd);return q.multiply(_qb)}return q.setFromUnitVectors(a,b)}
+// an upper arm raised past what the scanned shirt allows comes down, and the forearm still points at the same spot
+function armCap(K,P){for(const[s,sg,i]of SDS){const q=K.s[s];if(!q.u0||q.hold)continue;const l=Math.hypot(P[i],P[i+1],P[i+2])||1,m=(K.loA||1.12)+.18,a=Math.acos(clamp(-P[i+1]/l,-1,1));if(a<=m)continue;const h=Math.hypot(P[i],P[i+2])||1,k=Math.sin(m)/h,x=P[i]/l*q.lu+P[i+3]*q.lf,y=P[i+1]/l*q.lu+P[i+4]*q.lf,z=P[i+2]/l*q.lu+P[i+5]*q.lf;P[i]*=k;P[i+2]*=k;P[i+1]=-Math.cos(m);const X=x-P[i]*q.lu,Y=y-P[i+1]*q.lu,Z=z-P[i+2]*q.lu,L=Math.hypot(X,Y,Z)||1;P[i+3]=X/L;P[i+4]=Y/L;P[i+5]=Z/L}}
 function solve(g,u,K,P,ground){const J=K.J,p=K.p,H=K.H,W=k=>J[k]?J[k].W:null,Wh=J.hips?J.hips.W:_w.hips;Wh.copy(QE(P[3],P[4],P[5]));const Wc=J.chest?J.chest.W:Wh;if(J.chest)Wc.copy(QE(P[6]+P[3]*.4,P[7],P[8]));if(J.head)J.head.W.copy(QE(P[9]+P[6]*.35,P[10],P[11]+P[8]*.3));if(J.neck)J.neck.W.copy(Wc).slerp(J.head?J.head.W:Wc,.42);for(const[s,sg,i]of SDS)if(J['cl'+s])J['cl'+s].W.copy(Wc).multiply(_qh.setFromAxisAngle(_Z,sg*clamp((P[i+1]+.35)*.3,0,.34))); // collar bones lift with the arms
  const ch=_d.copy(p.chest).sub(p.hips).applyQuaternion(Wh).add(p.hips).clone();let low=1e3;u.hdp=u.hdp||{};u.hdf=u.hdf||{};u.hdp.C=u.hdp.C||V3();u.hdp.C.copy(ch);
  for(const[s,sg,i]of SDS){const q=K.s[s],up=J['up'+s],lg=J['lg'+s],ft=J['ft'+s],ar=J['ar'+s],fa=J['fa'+s];
@@ -9479,9 +9485,11 @@ function vgLoop(loc,k){const L=VSP[loc].lp[k];if(!L.c){L.c=new THREE.CatmullRomC
 // ---------- one person ----------
 const vRnd=(a,b)=>a+Math.random()*(b-a);
 function vSpots(loc){const V=VSP[loc];if(!V.S)V.S=V.s.map(([x,z,ry,acts,o={}],i)=>({i,x,z,ry,acts:acts.split(','),w:1,y:0,...o}));return V.S}
+// both hands taken (bag, book): they leave out what needs free hands
+const VBUSY=/^(dance|dj|squat|squats|stretch|lift|yoga|punch|sing|guitar|clap|floor|browse|tread)$/;
 // choose the next spot: one that is free, sooner where somebody is waiting for company
 function vChoose(loc,A,a){const V=VSP[loc],S=vSpots(loc),us=new Set(),gr={};for(const b of Object.values(A))if(b!=a&&b.sp){us.add(b.sp.i);if(b.sp.g)gr[b.sp.g]=1}const L=[];let W=0;
- for(const s of S){if(us.has(s.i)||s.n||!s.w||a.up&&s.h!=null||a.sp==s||(a.last==s.i))continue;const talk=s.acts.every(x=>x=='talk');let w=s.w*(s.g?gr[s.g]?4:talk?.35:.9:1);L.push([w,s]);W+=w}
+ for(const s of S){if(us.has(s.i)||s.n||!s.w||a.up&&s.h!=null||a.full&&s.acts.every(x=>VBUSY.test(x))||a.sp==s||(a.last==s.i))continue;const talk=s.acts.every(x=>x=='talk');let w=s.w*(s.g?gr[s.g]?4:talk?.35:.9:1);L.push([w,s]);W+=w}
  if(V.lp){const n=Object.values(A).filter(b=>b!=a&&b.lp!=null).length,tot=Object.values(A).length;V.lp.forEach((l,k)=>{const w=n<Math.max(1,tot*.45)?(loc=='market'?3:4.5):.3;if(a.lp==null&&!a.wasLp){L.push([w,k]);W+=w}})}
  let q=Math.random()*W;for(const[w,s]of L)if((q-=w)<=0)return s;return L.length?L[0][1]:null}
 function vStart(loc,A,a,s,t,now){a.lp=null;a.wasLp=0;a.sp=null;if(s==null){const G=vgGrid(loc),k=vgFree(G,G.B,vRnd(VSP[loc].b[0],VSP[loc].b[2]),vRnd(VSP[loc].b[1],VSP[loc].b[3])),[x,z]=vgXZ(G,k);a.sp={i:-1,x,z,ry:vRnd(-3,3),acts:['phone','',''],y:0}}
@@ -9509,7 +9517,7 @@ const VSIT=a=>{const s=a.md=='out'?a.os:a.sp;return s&&s.h!=null&&(a.md=='at'||(
 function vPose(A,m,a,t,dt,gs,o={}){const u=m.userData,sit=VSIT(a),mv=a.md=='go'||a.md=='loop'||((a.md=='in'||a.md=='out')&&!sit);let act=a.md=='at'?(o.act!==undefined?o.act:a.act):null,x=a.x,z=a.z,y=a.y||0,sun=0;const s=a.md=='out'?a.os:a.sp;
  if(mv&&(a.md=='go'||a.md=='loop')&&a.dx!=null){const f=vSide(A,a,a.dx,a.dz,dt);x-=a.dz*f;z+=a.dx*f}
  let r=s&&!mv?s.ry:null,mate=null;if(act=='talk'&&s&&s.g&&!o.look){mate=Object.values(A).find(b=>b!=a&&b.md=='at'&&b.sp&&b.sp.g==s.g);if(!mate)act=s.h!=null?null:'phone'}
- if(act=='sun'){act=null;sun=1}if(sit){const e=sstep(.45,.95,a.md=='at'?1:a.k);y+=(sit.h-(u.hipY||.92))*e}
+ if(act=='sun'){act=null;sun=1}if(act&&o.npc!=null&&u.K&&u.K.hold=='LR'&&!/^(talk|sway|tread)$/.test(act))act=null;if(sit){const e=sstep(.45,.95,a.md=='at'?1:a.k);y+=(sit.h-(u.hipY||.92))*e}
  const tread=act=='tread'&&a.md=='at';if(tread)act=null;
  if(sun)y=.4-(u.hipY||.92)*1;m.position.set(x,y,z);
  pose(m,{t,gs,npc:mate?(s.i>mate.sp.i?1:0):o.npc,mood:a.mood,tone:o.tone,act,walk:tread||(mv&&dt>0&&(a.md=='go'||a.md=='loop')),v:tread?2.7:0,sit:!!sit||!!sun,bath:!!sun,rec:!!sun,sh:sit?(sit.h>.6?.46:sit.h):0,look:o.look||(mate&&mate.m?headOf(mate.m):o.look2||null)});
