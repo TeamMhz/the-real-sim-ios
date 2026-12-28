@@ -7843,7 +7843,7 @@ const PJ={shirt:'#a9c4ef',pants:'#7d9bd1'};
 function myLook(){const c=S.cur,lk=S.look;if(!c||c.phase!='do'||!c.a)return lk;const mk=modelFor('me',lk);if(mk&&MD[mk])return lk;
  if(c.a.sleep)return Object.assign({},lk,PJ);if(isShower())return Object.assign({},lk,{shirt:lk.skin,pants:lk.skin});return lk}
 function isShower(){const c=S.cur;return !!(c&&c.phase=='do'&&c.a&&c.a.ev=='shower')}
-function P(id,lk){const mk=modelFor(id,lk);if(!(mk&&MD[mk])&&S&&S.wear)lk=wearLook(id,lk);const k=JSON.stringify(lk)+Q+(mk&&MD[mk]?mk:'')+(mk=='cu'&&MD.cu?JSON.stringify(cuNow(id,lk)):'');let p=PP[id];if(!p||p.userData.lk!==k){if(p&&p.parent)p.parent.remove(p);cuFree(p);p=makeAny(lk,id);if(!HITM)HITM=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});const hp=new THREE.Mesh(G('hitp',()=>new THREE.CylinderGeometry(.34,.34,1.75,10)),HITM);hp.position.y=.88;hp.castShadow=hp.receiveShadow=false;hp.userData.hit=1;p.add(hp);p.userData.lk=k;p.userData.kind=id=='me'?'me':'npc';p.userData.id=id;PP[id]=p}if(p.userData.wu||(S&&S.wear&&S.wear[id]))dress(p,wearNow(id));return p}
+function P(id,lk){const mk=modelFor(id,lk);if(!(mk&&MD[mk])&&S&&S.wear)lk=wearLook(id,lk);const k=JSON.stringify(lk)+Q+(mk&&MD[mk]?mk:'')+(mk=='cu'&&MD.cu?JSON.stringify(cuNow(id,lk)):'');let p=PP[id];if(!p||p.userData.lk!==k){if(p&&p.parent)p.parent.remove(p);cuFree(p);p=makeAny(lk,id);if(!HITM)HITM=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});const hp=new THREE.Mesh(G('hitp',()=>new THREE.CylinderGeometry(.34,.34,1.75,10)),HITM);hp.position.y=.88;hp.castShadow=hp.receiveShadow=false;hp.userData.hit=1;p.add(hp);p.userData.lk=k;p.userData.kind=id=='me'?'me':'npc';p.userData.id=id;PP[id]=p}if(p.userData.wu||(S&&S.wear&&S.wear[id])||(S&&S.loc=='beach'&&swimOn(id)))dress(p,wearNow(id));return p}
 function pose(g,{walk=false,dir='down',sit=false,lie=false,t=0,happy=true,talk=false}={}){const u=g.userData;if(u.rig)return poseRig(g,arguments[1]||{});const s=u.seed||0;if(!u.K)u.K=initKin(g,u.b,{head:u.hd,upL:u.R,upR:u.L,lgL:u.RK,lgR:u.LK,arL:u.AR,arR:u.AL,faL:u.ER,faR:u.EL},1.85,{ex:{hdL:new THREE.Vector3(.13,.475,0),hdR:new THREE.Vector3(-.13,.475,0)}});poseRig(g,arguments[1]||{});
  const bl=lie||((t+s)%4.3)<.13;for(const e of u.eyes)e.scale.y=bl?.15:1;
  u.mouth.rotation.z=happy?Math.PI:0;u.mouth.position.y=happy?-.15:-.175;u.mouth.scale.x=talk?1+Math.abs(Math.sin(t*9))*.25:1;
@@ -8146,12 +8146,13 @@ function updVenue(t){const V=VEN[S.loc];if(!V)return;const U=SC.userData,ps=peop
  const me=A.me||(A.me={x:home[0],z:home[1],y:0,yaw:0,v:1.35,md:'at',k:1,mood:0});me.mood=mood()/70;
  const on=c0&&c0.phase=='do',tg=on&&(c0.kind=='tog'||c0.kind=='fam')?c0:null,TA=tg&&tg.a.tog,va=on&&c0.kind=='venue'?c0.a.id:'',soc=on&&c0.kind=='social'&&!c0.a.fast?c0:null,run=va=='jog',go=run||va=='walk'||TA=='walk',swim=va=='swim',lie=on&&c0.a.lie;
  // the player: a seat or spot for the action, a loop for walks and runs, otherwise stays where they are
- const wet=swim||TA=='splash',want=go?'lp':tg&&tg.a.spot!=null?tg.a.spot:va&&vs.me&&vs.me[va]!=null?vs.me[va]:va||tg?'home':soc?'up':'';if(want!==VGs.want){VGs.want=want;
+ const wet=swim||TA=='splash',want=go?'lp':tg&&tg.a.spot!=null?tg.a.spot:va&&vs.me&&vs.me[va]!=null?vs.me[va]:wet&&loc=='beach'?swim?'sea':'sea2':va||tg?'home':soc?'up':'';if(want!==VGs.want){VGs.want=want;
   if(want=='lp'){const k=vs.lp?run?0:1:null;if(k!=null)vLeave(loc,A,me,k,t)}
   else if(typeof want=='number'){const s=vSpots(loc)[want];if(me.sp!=s||me.md=='out')vLeave(loc,A,me,s,t)}
+  else if(want=='sea'||want=='sea2'){me.lp=null;vLeave(loc,A,me,{to:[home[0],-1.2]},t);me.path.push([home[0],swim?-4.9:c0.kind=='fam'?-2.6:-3.7])}
   else if(want=='home'||(want=='up'&&(me.sp&&(me.sp.h!=null||me.sp.y)))||me.lp!=null)vLeave(loc,A,me,{to:want=='home'?famSpot(home):me.sp?me.sp.ap||vAp(loc,me.sp):[me.x,me.z]},t)}
  if(me.lp!=null)me.end=9;vStep(loc,A,me,dt,gs);
- let[mx,mz]=[me.x,me.z],my=me.y||0;if(wet&&me.md=='at'){mz=swim?-3.4:-2.1;my=swim?-.6*(me0.userData.H||1.75)+seaH(mx,mz,t):-.3}
+ let[mx,mz]=[me.x,me.z],my=me.y||0;if(loc=='beach'){if(!swim)me.sw=null;if(me.md=='go'){me.fast=me.z<-1.1?mix(.85,.5,clamp(seaDep(me.z)/.7,0,1)):1}else me.fast=1;if(wet&&me.md=='at')my=-seaDep(mz)}
  let pairN=null,wait=null;ps.forEach((n,i)=>{const m=P(n.id,n.look),k0=hsh(i*3.7+n.id.length,n.id.charCodeAt(0));if(m.parent!==SC)SC.add(m);let a=A[n.id];
   if(!a){a=A[n.id]={x:0,z:0,y:0,yaw:0,v:1.12+k0*.3,k:1,mood:k0>.72?.7:0,up:m.userData.mk=='stroll',full:!!m.userData.K&&m.userData.K.hold=='LR'};if(famTrip(n.id)){const G=vgGrid(loc),q=vgXZ(G,vgFree(G,G.B,mx+(i%2?-.8:.8),mz+.5+(i%3)*.35));a.x=q[0];a.z=q[1];a.until=t+vRnd(2,6);a.sp=null;a.mood=.7}else if(t-VGs.t0<4){vStart(loc,A,a,vChoose(loc,A,a),t,1);}else{[a.x,a.z]=vgXZ(vgGrid(loc),vgFree(vgGrid(loc),vgGrid(loc).B,(k0>.5?1:-1)*(IND[loc]?.5:9),IND[loc]?4.5:3));vStart(loc,A,a,vChoose(loc,A,a),t,0)}}
   if(!(soc&&soc.npc==n.id)){const q=famVenue({n,m,a,A,loc,me,me0,mx,mz,t,dt,gs,U});if(q){U.np.push([n,q[0],q[1]]);return}}
@@ -8159,7 +8160,7 @@ function updVenue(t){const V=VEN[S.loc];if(!V)return;const U=SC.userData,ps=peop
   if(pr||tm){const d=Math.hypot(a.x-mx,a.z-mz),near=TA=='walk'&&go?me.md=='loop'&&d<1.6:d<1.35&&me.md=='at';
    if(!a.cm){a.cm=1;a.near=0;a.fast=1.45;vLeave(loc,A,a,{to:vBeside(loc,me,a)},t)}
    if(!a.near&&near&&a.md!='out'&&a.md!='in')a.near=1;
-   if(!a.near){if(a.md=='at'||(a.md=='go'&&!a.path.length)||(go&&a.md=='go'&&(a.rp=(a.rp||0)+dt)>.7)){a.rp=0;a.path=vgPath(loc,a.x,a.z,...vBeside(loc,me,a));a.md='go'}vStep(loc,A,a,dt,gs);const[x,z]=vPose(A,m,a,t,dt,gs,{act:null,npc:1});wait=wait||m;U.np.push([n,x,z]);return}
+   if(!a.near){if(a.md=='at'||(a.md=='go'&&!a.path.length)||(go&&a.md=='go'&&(a.rp=(a.rp||0)+dt)>.7)){a.rp=0;const vb=vBeside(loc,me,a);a.path=vgPath(loc,a.x,a.z,...vb);if(vb[1]<-1.3&&TA=='splash')a.path.push(vb);a.md='go'}vStep(loc,A,a,dt,gs);const[x,z]=vPose(A,m,a,t,dt,gs,{act:null,npc:1});wait=wait||m;U.np.push([n,x,z]);return}
    let x,z;if(tm&&go){const nx=-(me.dz||0)*.62,nz=(me.dx||0)*.62;[x,z]=glide(m,mx+nx,0,mz+nz,t,6);pose(m,{walk:gs>0,gs,t,npc:1,look:hsh(Math.floor(t/3),i)>.4?headOf(me0):null})}
    else if(tm){[x,z]=glide(m,mx+(TA=='sway'?.62:.85),my,mz+.05,t,4);pose(m,{t,act:sAct(tg,1),npc:1,look:headOf(me0)});faceTo(m,x,z,mx,mz);pairN=m}
    else{pose(m,{t,npc:1,tone:toneOf(c0),act:sAct(c0,1),look:headOf(me0)});m.position.set(a.x,0,a.z);pairN=m;[x,z]=socialPair(me0,m,mx,mz,c0)}
@@ -8170,9 +8171,10 @@ function updVenue(t){const V=VEN[S.loc];if(!V)return;const U=SC.userData,ps=peop
   if(a.sp&&a.md=='at'&&a.sp.acts.length>1&&gs){if(!a.na)a.na=t+vRnd(12,30);if(t>a.na){a.na=0;a.act=a.sp.acts[Math.floor(Math.random()*a.sp.acts.length)]||null}}
   const[x,z]=vPose(A,m,a,t,dt,gs,{npc:1,look2:hsh(Math.floor(t/3.3+i),i)>.74&&Math.hypot(a.x-mx,a.z-mz)<4?headOf(me0):null});U.np.push([n,x,z])});
  if(pairN&&me.lp==null){const ry=me0.rotation.y;pose(me0,{t,act:sAct(c0),tone:toneOf(c0),look:headOf(pairN),mood:me.mood});faceTo(me0,mx,mz,pairN.position.x,pairN.position.z);glide(me0,mx,my,mz,t,14);me.yaw=me0.rotation.y}
+ else if(swim&&loc=='beach'&&me.md=='at'){seaSwim(me0,me,t,dt,gs);mx=me.x;mz=me.z;my=seaH(mx,mz,t)-.9}
  else if((lie||swim||TA=='splash')&&me.md=='at'){pose(me0,{lie,t,float:swim,dir:swim?'right':'down',act:sAct(c0)});if(lie){me0.position.set(mx,.1,mz);me0.userData.gt=null}else glide(me0,mx,my,mz,t,6);me.yaw=me0.rotation.y}
  else{const fq=famLook();const w=wait&&me.md=='at'?Math.atan2(wait.position.x-mx,wait.position.z-mz):null,s=VSIT(me);vPose(A,me0,me,t,dt,gs,{act:sAct(c0),rem:c0&&c0.phase=='do'&&c0.a.dur?(c0.a.dur-(c0.el||0))/(rate()||2.5):null,ry:w!=null&&!s?w:me.md=='at'&&!me.sp?(typeof want=='number'||want=='home'?0:me.yaw):null,look:wait?headOf(wait):fq?headOf(fq):null});me0.userData.gt=null}
- famVend(U,me0,me,t,mx,mz);U.me=[mx,my>0&&my<1?my:0,mz,lie]}
+ famVend(U,me0,me,t,mx,mz);if(loc=='beach'){seaEnd(U,A,me,me0,t,swim,TA);seaCam(t,wdt,me)}U.me=[mx,my>0&&my<1?my:0,mz,lie]}
 
 // ---------- town map ----------
 const MAPC={home:['#f7c6b8','#c4643b'],cafe:['#fff3e0','#ff6a45'],library:['#e9dcc4','#6b3e22'],market:['#fde4b8','#f2b632'],gym:['#d7dde2','#127a7a'],bar:['#6b4a35','#d4a24c'],club:['#2a1640','#ff3fa4']};
@@ -8480,9 +8482,9 @@ function poseRig(g,o={}){const u=g.userData,K=u.K;if(!K)return;const{dir='down',
  if(u.yaw==null||lie||sit||first)u.yaw=ty;else{let d=ty-u.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));const y0=u.yaw;u.yaw+=d*ez(gait?10:6);if(dt>0)u.yv=(u.yv||0)+((u.yaw-y0)/dt-(u.yv||0))*ez(8)}
  g.rotation.set(lie?-Math.PI/2:0,lie?0:u.yaw,0);
  let act=lie?null:o.act||(o.talk?'talk':null);if(act&&!ACTS[act])act=null;
- K.free=!!act&&act[1]=='_'&&(act[0]=='k'||act[0]=='g');const key0=o.bp?'b'+o.bp:lie?'lie':sit?'sit'+(act||''):gait?'walk'+(act||''):'idle'+(act||'')+(act=='dance'?(MOC?Math.floor(hsh(s,7)*4+t/16)%4:danceSt(s,t)):''),P=u.P||(u.P=new Float32Array(46));P.fill(0);
+ K.free=!!act&&act[1]=='_'&&(act[0]=='k'||act[0]=='g');const key0=o.bp?'b'+o.bp:lie?o.fk||'lie':sit?'sit'+(act||''):gait?'walk'+(act||''):'idle'+(act||'')+(act=='dance'?(MOC?Math.floor(hsh(s,7)*4+t/16)%4:danceSt(s,t)):''),P=u.P||(u.P=new Float32Array(46));P.fill(0);
  const gs=o.gs||1,ve=v/Math.pow(gs,.86)/H;u.rg=u.rg?ve>1.2:ve>1.45;u.run=(u.run||0)+((u.rg?1:0)-(u.run||0))*ez(7);if(u.run<.004)u.run=0;if(u.run>.996)u.run=1;const mc=MOC&&K.s.L&&K.s.L.t0&&!o.bp&&!bb&&!lie;let mk='',air=false;if(u.fem==null)u.fem=(MODELS[u.mk]||{}).g=='f';if(!K.loA)K.loA=LOWARM[u.mk]||1.12;if(gait&&mc){u.gk=mcGait(K,P,u,dt,v,o.mood||0);air=u.gk>.3}else if(gait){const st=mix(.73*clamp(Math.sqrt(v/(.74*H)),.5,1.3),1.12*clamp(Math.sqrt(v/(1.9*H)),.75,1.4),u.run)*H;u.ph=frac((u.ph||0)+v*dt/st)}else u.ph=u.ph>.25&&u.ph<.75?.5:0;
- if(o.bp)stKid(K,P,t,s,o);else if(bb)stBaby(K,P,t,s,o);else if(lie)stLie(K,P,t,s,o);else if(sit){stSit(K,P,t,s,o);if(mc&&(!act||act=='talk')&&!o.bath)mk=mcSit(K,P,u,t,o,act=='talk')}else if(gait){if(!mc)stGait(K,P,u,v)}
+ if(o.bp)stKid(K,P,t,s,o);else if(bb)stBaby(K,P,t,s,o);else if(o.fill)o.fill(K,P,t,s,o);else if(lie)stLie(K,P,t,s,o);else if(sit){stSit(K,P,t,s,o);if(mc&&(!act||act=='talk')&&!o.bath)mk=mcSit(K,P,u,t,o,act=='talk')}else if(gait){if(!mc)stGait(K,P,u,v)}
  else if(mc&&(!act||act=='talk')&&!o.float){const sp=act!='talk'?0:Math.floor(t/6.4+(o.npc?.5:0)+.13*0)%2,ang=o.tone=='angry';mk=mcStand(K,P,u,t,act=='talk'?(ang?['agA','agB','agC']:sp?['tkA','tkB']:['lis','idA','idF','idJ']):(o.mood||0)<-.4?['idA','idC']:u.fem?IDF:IDM,act=='talk'?(ang?'ag':sp?'tk':'li'):'id');if((o.mood||0)<-.4){P[9]+=.16;P[6]+=.07}}
  else{stIdle(K,P,t,s,act?.5:1);if(mc&&!o.float)mcSway(K,P,u,t)}
  K.gt=null;K.nb=0;K.bz=0;const m=K.s.R.hold&&!K.s.L.hold?'L':'R',n=m=='R'?'L':'R';if(key0!=u.key0)u.t0=t;u.key0=key0;const key=key0+mk;const c={K,t,s,m,n,sit,walk:gait,npc:o.npc,t0:u.t0||t,k:0};
@@ -8497,12 +8499,12 @@ function poseRig(g,o={}){const u=g.userData,K=u.K;if(!K)return;const{dir='down',
   if(first)hy=hx=0;const k=ez(5.5);u.hy=(u.hy||0)+(hy-(u.hy||0))*k;u.hx=(u.hx||0)+(hx-(u.hx||0))*k;P[7]+=u.hy*.22;P[10]+=u.hy*.92+P[7]*.15;P[9]+=u.hx}
  if(gait){P[8]-=clamp((u.yv||0)*.035,-.1,.1);P[10]+=clamp((u.yv||0)*.07,-.3,.3)}
  // changing what they do: keep the old pose and let the difference fade out, so nothing snaps
- const O=u.O||(u.O=new Float32Array(46)),X=u.X||(u.X=new Float32Array(46));if(first||(lie&&u.key!='lie'&&!o.bp)){X.fill(0);u.xa=9}else if(key!=u.key){for(let i=0;i<46;i++)X[i]=O[i]-P[i];u.xa=0;u.xd=mk&&u.key&&key0==u.pk0?.8:gait?.32:/^walk/.test(u.key||'')?.38:.55}else u.xa+=dt;u.key=key;u.pk0=key0;
+ const O=u.O||(u.O=new Float32Array(46)),X=u.X||(u.X=new Float32Array(46));if(first||(lie&&u.key!='lie'&&!o.bp&&!o.fk)){X.fill(0);u.xa=9}else if(key!=u.key){for(let i=0;i<46;i++)X[i]=O[i]-P[i];u.xa=0;u.xd=mk&&u.key&&key0==u.pk0?.8:gait?.32:/^walk/.test(u.key||'')?.38:.55}else u.xa+=dt;u.key=key;u.pk0=key0;
  const xw=u.xa<u.xd?1-sstep(0,u.xd,u.xa):0;for(let i=0;i<46;i++)O[i]=P[i]+X[i]*xw;
  if(K.g)gripArms(K,O,u,1-xw,ez(9));
  solve(g,u,K,O,!lie&&!sit&&!o.float&&!bb&&act!='floor'&&!KLOW[act]&&!air);
- if(u.lids){if(u.nb==null||t<u.nb-10)u.nb=t+1+(s%2);if(t>u.nb+.15)u.nb=t+2.2+((s*7+t*3)%3.5);const b=lie?1:t>u.nb?Math.sin(Math.min(1,(t-u.nb)/.15)*Math.PI):0;for(const L of u.lids)L.b.quaternion.copy(L.r).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),b*.55))}
- if(K.fing||K.fg)fingers(K,u,act,m,ez(8),gait);if(u.face){const sp=act=='talk'&&Math.floor(t/6.4+(o.npc?.5:0))%2==1&&t%.9<.75,L=act=='laugh',nice=act=='hug'||act=='kiss'||act=='dance'||act=='wave'||act=='give'||act=='clap';if(u.nb==null||t<u.nb-10)u.nb=t+1+(s%2);if(t>u.nb+.15)u.nb=t+2.2+((s*7+t*3)%3.5);u.face({mood:L?1:nice?.7:clamp(o.mood==null?.2:o.mood,-1,1),angry:o.tone=='angry'?1:0,talk:L?.7+.3*Math.sin(t*17):act=='sing'?.5+.5*Math.sin(t*6):sp?Math.abs(Math.sin(t*9)*Math.sin(t*5.3+1)):0,blink:lie||act=='kiss'?1:t>u.nb?Math.sin(Math.min(1,(t-u.nb)/.15)*Math.PI):0,gx:clamp((u.hy||0)*.5+wob(t*.7,s)*.15,-1,1),gy:clamp((act=='read'||act=='phone'||act=='type'?.5:0)-(u.hx||0),-1,1)})}
+ if(u.lids){if(u.nb==null||t<u.nb-10)u.nb=t+1+(s%2);if(t>u.nb+.15)u.nb=t+2.2+((s*7+t*3)%3.5);const b=lie&&!o.eyes?1:t>u.nb?Math.sin(Math.min(1,(t-u.nb)/.15)*Math.PI):0;for(const L of u.lids)L.b.quaternion.copy(L.r).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),b*.55))}
+ if(K.fing||K.fg)fingers(K,u,act,m,ez(8),gait);if(u.face){const sp=act=='talk'&&Math.floor(t/6.4+(o.npc?.5:0))%2==1&&t%.9<.75,L=act=='laugh',nice=act=='hug'||act=='kiss'||act=='dance'||act=='wave'||act=='give'||act=='clap';if(u.nb==null||t<u.nb-10)u.nb=t+1+(s%2);if(t>u.nb+.15)u.nb=t+2.2+((s*7+t*3)%3.5);u.face({mood:L?1:nice?.7:clamp(o.mood==null?.2:o.mood,-1,1),angry:o.tone=='angry'?1:0,talk:L?.7+.3*Math.sin(t*17):act=='sing'?.5+.5*Math.sin(t*6):sp?Math.abs(Math.sin(t*9)*Math.sin(t*5.3+1)):0,blink:lie&&!o.eyes||act=='kiss'?1:t>u.nb?Math.sin(Math.min(1,(t-u.nb)/.15)*Math.PI):0,gx:clamp((u.hy||0)*.5+wob(t*.7,s)*.15,-1,1),gy:clamp((act=='read'||act=='phone'||act=='type'?.5:0)-(u.hx||0),-1,1)})}
  u.blob.visible=!lie;if(act||u.blz){u.blob.position.z=(K.bz||0)*H;u.blz=K.bz}props(g,u,lie?null:act,m)}
 // hands: relaxed, closed round what they hold, a fist when running or boxing
 function fingers(K,u,act,m,k,gait){u.fc=u.fc||{L:0,R:0};for(const s of['L','R']){const w=K.nb?.3:act=='punch'||act=='lift'||GYGRIP[act]?1.25:act&&PROPS[act]?(s==m||/book|gift|guitar/.test(PROPS[act])?.75:.1):gait&&u.run>.5?.8:act=='wave'&&s==m?-.18:0;u.fc[s]+=(w-u.fc[s])*k;if(K.fg)for(const f of K.fg[s])f.b.quaternion.copy(f.r).multiply(_qh.setFromAxisAngle(f.ax,f.k*Math.max(0,u.fc[s])));else for(const f of K.fing[s]){if(f.a0==null)f.a0=2*Math.acos(clamp(Math.abs(f.b.quaternion.w),0,1));f.b.quaternion.setFromAxisAngle(f.ax,f.a0+f.k*u.fc[s])}}}
@@ -9745,20 +9747,22 @@ function vMove(loc,A,a,v,dt){let rem=v*dt;while(rem>0&&a.path.length){const[tx,t
 // moves one person; returns false when they have arrived and may begin the next thing
 function vStep(loc,A,a,dt,gs){if(a.md=='go'){if(vMove(loc,A,a,a.v*(a.fast||1)*gs,dt)){a.off=0;if(a.lp!=null)a.md='loop';else if(a.sp){a.ax=a.x;a.az=a.z;a.md='in';a.k=0}else a.md='at'}}
  else if(a.md=='loop'){const L=vgLoop(loc,a.lp),v=L[0]*(.93+a.v*.06)*gs;a.d+=v*dt/L.len;a.end-=v*dt/L.len;const p=L.c.getPointAt(((a.d%1)+1)%1),q=L.c.getTangentAt(((a.d%1)+1)%1);a.x=p.x;a.z=p.z;a.dx=q.x;a.dz=q.z}
- else if(a.md=='in'||a.md=='out'){const s=a.md=='out'?a.os:a.sp,far=Math.hypot(a.ax-s.x,a.az-s.z),T=Math.max(.75,far/1.1);a.k=clamp(a.k+(a.md=='in'?1:-1)*dt*gs/T,0,1);const e=a.k*a.k*(3-2*a.k);a.x=mix(a.ax,s.x,e);a.z=mix(a.az,s.z,e);a.y=s.y*sstep(.25,.6,a.k);if(a.md=='in'&&a.k>=1)a.md='at';if(a.md=='out'&&a.k<=0){a.md='go';a.os=null}}}
+ else if(a.md=='in'||a.md=='out'){const s=a.md=='out'?a.os:a.sp,far=Math.hypot(a.ax-s.x,a.az-s.z),T=Math.max(/^sun/.test(s.acts[0])?1.7:.75,far/1.1);a.k=clamp(a.k+(a.md=='in'?1:-1)*dt*gs/T,0,1);const e=a.k*a.k*(3-2*a.k);a.x=mix(a.ax,s.x,e);a.z=mix(a.az,s.z,e);a.y=s.y*sstep(.25,.6,a.k);if(a.md=='in'&&a.k>=1)a.md='at';if(a.md=='out'&&a.k<=0){a.md='go';a.os=null}}}
 // leaves the present spot (gets up first), then heads for s
 function vLeave(loc,A,a,s,t){const mid=a.md=='out',o=mid?a.os:a.sp,up=mid||o&&(a.md=='at'||a.md=='in')&&(o.h!=null||o.y||o.ap);if(o)a.last=o.i;const x=a.x,z=a.z;if(up){a.x=a.ax;a.z=a.az}
  if(s&&s.to){a.lp=null;a.sp=null;a.act=null;a.path=vgPath(loc,a.x,a.z,s.to[0],s.to[1],vStill(A,a));a.md='go'}else vStart(loc,A,a,s,t,0);if(up){a.x=x;a.z=z;a.os=o;a.md='out'}}
 const VSIT=a=>{const s=a.md=='out'?a.os:a.sp;return s&&s.h!=null&&(a.md=='at'||(a.md=='in'||a.md=='out')&&a.k>.45)?s:null};
 // puts the figure where the person is and gives it the matching pose
-function vPose(A,m,a,t,dt,gs,o={}){const u=m.userData,sit=VSIT(a),mv=a.md=='go'||a.md=='loop'||((a.md=='in'||a.md=='out')&&!sit);let act=a.md=='at'?(o.act!==undefined?o.act:a.act):null,x=a.x,z=a.z,y=a.y||0,sun=0;const s=a.md=='out'?a.os:a.sp;
+const loc3=()=>S.loc=='beach';
+function vPose(A,m,a,t,dt,gs,o={}){const u=m.userData,sit=VSIT(a),mv=a.md=='go'||a.md=='loop'||((a.md=='in'||a.md=='out')&&!sit);let act=a.md=='at'?(o.act!==undefined?o.act:a.act):null,x=a.x,z=a.z,y=(a.y||0)-(loc3()?seaDep(a.z):0);const s=a.md=='out'?a.os:a.sp;
+ if(s&&/^sun/.test(s.acts[0])&&(a.md=='at'||a.md=='in'&&a.k>.45||a.md=='out'&&a.k>.2)&&u.K){sunPose(m,a,s,t,o.npc);return[x,z]}
  if(mv&&(a.md=='go'||a.md=='loop')&&a.dx!=null){const f=vSide(A,a,a.dx,a.dz,dt);x-=a.dz*f;z+=a.dx*f}
  let r=s&&!mv?s.ry:null,mate=null;if(act=='talk'&&s&&s.g&&!o.look){mate=Object.values(A).find(b=>b!=a&&b.md=='at'&&b.sp&&b.sp.g==s.g);if(!mate)act=s.h!=null?null:'phone'}
- if(act=='sun'){act=null;sun=1}if(act&&o.npc!=null&&u.K&&u.K.hold=='LR'&&!/^(talk|sway|tread)$/.test(act))act=null;if(sit){const e=sstep(.45,.95,a.md=='at'?1:a.k);y+=(sit.h-(u.hipY||.92)*m.scale.y)*e}
+ if(act&&o.npc!=null&&u.K&&u.K.hold=='LR'&&!/^(talk|sway|tread)$/.test(act))act=null;if(sit){const e=sstep(.45,.95,a.md=='at'?1:a.k);y+=(sit.h-(u.hipY||.92)*m.scale.y)*e}
  const tread=act=='tread'&&a.md=='at';if(tread)act=null;
- if(sun)y=.4-(u.hipY||.92)*1;m.position.set(x,y,z);
+ m.position.set(x,y,z);
  const rk=s&&s.rk&&SC.userData.gyRk;if(rk&&!act)rk.pair.visible=true;
- pose(m,{t,gs,gy:rk&&act=='lift'?{an:rk,sc:m.scale.y,pk:gyPk(.5),rem:o.rem}:null,npc:mate?(s.i>mate.sp.i?1:0):o.npc,mood:a.mood,tone:o.tone,act,walk:tread||(mv&&dt>0&&(a.md=='go'||a.md=='loop')),v:tread?2.7:0,sit:!!sit||!!sun,bath:!!sun,rec:!!sun,sh:sit?(sit.h>.6?.46:sit.h):0,look:o.look||(mate&&mate.m?headOf(mate.m):o.look2||null)});
+ pose(m,{t,gs,gy:rk&&act=='lift'?{an:rk,sc:m.scale.y,pk:gyPk(.5),rem:o.rem}:null,npc:mate?(s.i>mate.sp.i?1:0):o.npc,mood:a.mood,tone:o.tone,act,walk:tread||(mv&&dt>0&&(a.md=='go'||a.md=='loop')),v:tread?2.7:0,sit:!!sit,sh:sit?(sit.h>.6?.46:sit.h):0,look:o.look||(mate&&mate.m?headOf(mate.m):o.look2||null)});
  if(r!=null||o.ry!=null)vTurn(m,a,o.ry!=null?o.ry:r,dt||.016,sit?9:6);else a.yaw=m.rotation.y;a.m=m;return[x,z]}
 function vBeside(loc,me,a){let dx=a.x-me.x,dz=a.z-me.z,d=Math.hypot(dx,dz)||1;return[me.x+dx/d*.95,me.z+dz/d*.95]}
 // ---------- more things to do ----------
@@ -9778,7 +9782,7 @@ Object.assign(ACTS,{
 const WPART=[['t','เสื้อ'],['o','เสื้อคลุม'],['b','กางเกง / กระโปรง'],['f','รองเท้า'],['l','ถุงน่อง / เลกกิ้ง'],['a','แขนเสื้อยาว']],WIX={t:0,b:1,f:2,o:3,l:4,a:5};
 const WPAT=[[0,'สีพื้น'],[1,'ลายขวาง'],[2,'ลายริ้วตั้ง'],[3,'ลายสก็อต'],[4,'ลายจุด'],[5,'ลายตาราง'],[6,'ลายดอกไม้'],[7,'ลายพราง'],[8,'ผ้ายีนส์'],[9,'ลายริ้วสูท']];
 const WCOL=['#f7f5f0','#d8d3c8','#9a9a98','#4b4e52','#17181b','#efe0c2','#c69c6d','#7a5237','#4a2f23','#8c1f28','#d3303a','#f0705a','#f59a3c','#f4cf4e','#b7c95a','#4f8a4a','#1f4d3a','#2a9d97','#8fd0e6','#3f7fd0','#24407a','#1b2340','#6b4fa3','#b99ae0','#f2a7c0','#d9477f'];
-const WSET=[['day','ลำลอง','👕'],['work','ทำงาน','💼'],['sport','กีฬา','🏃'],['sleep','ชุดนอน','🌙'],['party','ปาร์ตี้','✨']];
+const WSET=[['day','ลำลอง','👕'],['work','ทำงาน','💼'],['sport','กีฬา','🏃'],['sleep','ชุดนอน','🌙'],['party','ปาร์ตี้','✨'],['swim','ว่ายน้ำ','🩱']];
 // ready made outfits: [name, set, {piece:[colour, pattern, second colour]}]
 const WFIT=[
  ['มินิมอลขาวดำ','day',{t:['#f7f5f0'],o:['#17181b'],b:['#17181b'],f:['#f7f5f0']}],
@@ -9825,7 +9829,7 @@ function wearReady(k){const M=MD[k];if(!M||!WMAP||M.wok===false)return false;if(
   for(let i=0;i<n;i++){const t=T.p[M.wk[id.getX(i)]];if(t!=null){const l=WMAP.d[t+id.getY(i)];if(l){any=1;if(l<5)A[i*4+l-1]=255;else B[i*4+l-5]=255}}
    v.fromBufferAttribute(p,i);r.copy(v);if(nm)r.add(q.fromBufferAttribute(nm,i).multiplyScalar(.01/(o.matrixWorld.getMaxScaleOnAxis()||1)));if(o.isSkinnedMesh){o.boneTransform(i,v);q.copy(v);const z=p.getX(i),y=p.getY(i),x=p.getZ(i);p.setXYZ(i,r.x,r.y,r.z);o.boneTransform(i,r);p.setXYZ(i,z,y,x)}
    v.applyMatrix4(o.matrixWorld);r.applyMatrix4(o.matrixWorld).sub(v).normalize();W.set([v.x,v.y,v.z],i*3);N.set([r.x*127,r.y*127,r.z*127],i*4)}
-  g.setAttribute('wA',new THREE.BufferAttribute(A,4,true));g.setAttribute('wB',new THREE.BufferAttribute(B,4,true));g.setAttribute('wP',new THREE.BufferAttribute(W,3));g.setAttribute('wN',new THREE.BufferAttribute(N,4,true));g.deleteAttribute('wid')});
+  if(o.isSkinnedMesh)g.userData.rm=o.skeleton.bones.map((b,i)=>new THREE.Matrix4().multiplyMatrices(o.matrixWorld,o.bindMatrixInverse).multiply(b.matrixWorld).multiply(o.skeleton.boneInverses[i]).multiply(o.bindMatrix));g.setAttribute('wA',new THREE.BufferAttribute(A,4,true));g.setAttribute('wB',new THREE.BufferAttribute(B,4,true));g.setAttribute('wP',new THREE.BufferAttribute(W,3));g.setAttribute('wN',new THREE.BufferAttribute(N,4,true));g.deleteAttribute('wid')});
  return M.wok=!!any}
 const wearHas=k=>WMAP&&WMAP.m[k]?WMAP.m[k].h:null;
 
@@ -9861,14 +9865,14 @@ function wearMat(m0,u){const m=m0.clone();m.skinning=m0.skinning;m.onBeforeCompi
 function dress(g,ft){const u=g.userData,k=u.mk;if(!k||k=='cu')return;const on=ft&&Object.keys(ft).length;if(!on&&!u.wu)return;if(on&&!WMAP){wearLoad();return}
  const key=on?JSON.stringify(ft):'';if(u.wkey===key)return;if(on&&!wearReady(k)){u.wkey=key;return}u.wkey=key;
  if(!u.wu){const U2=u.wu={wC:{value:Array.from({length:12},()=>new THREE.Color(1,1,1))},wI:{value:Array.from({length:6},()=>new THREE.Vector4(0,0,.2,1))},wM:{value:WMAP.m[k].c.map(c=>new THREE.Vector3(...c))}},mp=new Map();u.wm=[];g.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.wA)return;const f=m=>{if(!mp.has(m))mp.set(m,wearMat(m,U2));return mp.get(m)};u.wm.push([o,o.material,Array.isArray(o.material)?o.material.map(f):f(o.material)])})}
- u.wm.forEach(([o,a,b])=>{o.material=on?b:a});if(!on)return;const L=WMAP.m[k].l;
- for(const p in WIX){const i=WIX[p],q=ft[p],I=u.wu.wI.value[i];if(!q){I.x=0;continue}const c=u.wu.wC.value;c[i*2].copy(LC(q[0]));c[i*2+1].copy(LC(q[2]||'#ffffff'));const l=Math.max(.0006,L[i]||.2);I.set(1,q[1]||0,l,l<.012?.22:l<.05?.4:l<.18?.6:.85)}}
+ u.wm.forEach(([o,a,b])=>{o.material=on?b:a});ft=swimDress(u,ft);if(!on)return;const L=WMAP.m[k].l;
+ for(const p in WIX){const i=WIX[p],q=ft[p],I=u.wu.wI.value[i];if(!q){I.x=0;continue}const c=u.wu.wC.value;c[i*2].copy(LC(q[0]));c[i*2+1].copy(LC(q[2]||'#ffffff'));const l=Math.max(.0006,L[i]||.2);I.set(1,q[1]||0,l,ft.sw?(p=='l'?.03:.25):l<.012?.22:l<.05?.4:l<.18?.6:.85)}}
 // ---------- who wears what ----------
 function wearRec(id,make){if(!S)return null;if(!S.wear){if(!make)return null;S.wear={}}if(!S.wear[id]&&make)S.wear[id]={cur:'day',auto:1,sets:{sport:wfit('ทีมสีน้ำเงิน'),sleep:wfit(id=='me'?'ชุดนอนริ้วฟ้า':'ชุดนอนจุดชมพู')}};return S.wear[id]||null}
 const WSPORT={run:1,bike:1,row:1,bench:1,curl:1,hsquat:1,box:1,hyoga:1,situp:1,pushup:1,jog:1,lift:1,yoga:1,tgym:1};
-function wearCtx(id){if(id=='me'){const c=S.cur;if(c&&c.phase=='do'&&c.a){if(c.a.sleep)return'sleep';if(WSPORT[c.a.id])return'sport'}return S.loc=='gym'?'sport':S.loc=='work'?'work':S.loc=='bar'||S.loc=='club'?'party':''}
+function wearCtx(id){if(swimOn(id))return'swim';if(id=='me'){const c=S.cur;if(c&&c.phase=='do'&&c.a){if(c.a.sleep)return'sleep';if(WSPORT[c.a.id])return'sport'}return S.loc=='gym'?'sport':S.loc=='work'?'work':S.loc=='bar'||S.loc=='club'?'party':''}
  const kd=(S.kids||[]).find(x=>x.id==id);if(kd)return kidSleeping(kd)?'sleep':S.loc=='gym'&&famTrip(id)||famSport(id)?'sport':'';const r=S.rel[id];if(r&&r.st=='spouse'){if(S.loc=='home'){const s=spouseInBed();return s&&(s.id||s)==id||(s&&s.n&&s.n.id==id)?'sleep':famSport(id)?'sport':''}return S.loc=='gym'?'sport':S.loc=='bar'||S.loc=='club'?'party':''}return''}
-function wearNow(id){const w=wearRec(id);if(!w)return null;if(w.auto!==0){const c=wearCtx(id);if(c&&w.sets[c])return w.sets[c]}return w.sets[w.cur]||null}
+function wearNow(id){const w=wearRec(id),sw=x=>({...x,sw:1});if(!w)return swimOn(id)?sw(swimDef(id)):null;if(w.auto!==0){const c=wearCtx(id);if(c=='swim')return sw(w.sets.swim||swimDef(id));if(c&&w.sets[c])return w.sets[c]}return w.cur=='swim'?sw(w.sets.swim||swimDef(id)):w.sets[w.cur]||null}
 // the simple figure (3D scans turned off) only has a shirt and trousers to colour
 function wearLook(id,lk){const f=wearNow(id);if(!f||!(f.t||f.o||f.b))return lk;const o={...lk};if(f.o||f.t)o.shirt=(f.t||f.o)[0];if(f.b)o.pants=f.b[0];return o}
 function wearWho(){const L=[['me',S.name,S.look]];for(const n of NPCS){const r=S.rel[n.id];if(r&&r.st=='spouse')L.push([n.id,n.n,n.look])}for(const k of kids()){const s=kstage(k)[0];if(s!='baby'&&s!='toddler')L.push([k.id,k.n,kidLook(k)])}return L}
@@ -9895,13 +9899,13 @@ function wdUI(){const A=$('#wdA');if(!A)return;const W=wearWho(),r=wearRec(wd.id
  h+='<div class="cat">'+WSET.map(([k,n,e])=>esb('wtab',k,k==wd.set,e+' '+n+(r.cur==k?' ✓':''))).join('')+'</div>';
  h+=`<h3>ชุดสำเร็จ</h3><div class="wfs">${WFIT.filter(f=>f[1]==wd.set).map(f=>`<button data-a="wfit" data-v="${f[0]}"><i>${['t','o','b','f'].filter(p=>f[2][p]).map(p=>`<em style="background:${f[2][p][0]}"></em>`).join('')}</i>${f[0]}</button>`).join('')}${esb('wrnd','',0,'🎲 สุ่มชุด')}${esb('wclr','',!Object.keys(st).length,'ชุดเดิมของตัวละคร')}</div>`;
  h+='<h3>แต่งทีละชิ้น</h3><div class="cat">'+ps.map(([p,n])=>esb('wpc',p,p==wd.pc,(st[p]?`<em style="background:${st[p][0]}"></em>`:'')+n)).join('')+'</div>'+sw(WCOL,q&&q[0],'wcol')+'<div class="cat">'+WPAT.map(([i,n])=>esb('wpat',i,q&&(q[1]||0)==i,n)).join('')+'</div>'+(q&&q[1]?'<small>สีของลาย</small>'+sw(WCOL,q[2]||'#ffffff','wcol2'):'')+(q?`<div>${esb('wpx','',0,'คืนสีเดิมของชิ้นนี้')}</div>`:'');
- h+=`<label class="wau"><input type="checkbox" data-w="auto" ${r.auto!==0?'checked':''}> เปลี่ยนชุดเองตามกิจกรรม (นอน ออกกำลังกาย ทำงาน เที่ยวกลางคืน)</label>`;
+ h+=`<label class="wau"><input type="checkbox" data-w="auto" ${r.auto!==0?'checked':''}> เปลี่ยนชุดเองตามกิจกรรม (นอน ออกกำลังกาย ทำงาน เที่ยวกลางคืน เล่นน้ำทะเล)</label>`;
  if(wd.id=='me')h+='<details><summary>เครื่องประดับ</summary><div class="cat">'+ACCS.map(([k,n])=>esb('wacc',k,(S.look.acc||'')==k,n)).join('')+'</div></details>'+(useModels?'<p>'+esb('cuopen','',0,'✨ สร้างตัวละครเอง ปรับหุ่น หน้า ผม และเสื้อผ้า')+'</p><details><summary>เปลี่ยนเป็นตัวละครแบบอื่น (หน้าตาและทรงผมเปลี่ยนด้วย)</summary><div class="opt">'+ADULTM().map(k=>`<button class="${S.look.model==k?'on':''}" data-a="wset" data-v="${k}"><b>${MODELS[k].n}</b><small>${MODELS[k].g=='f'?'หญิง':'ชาย'}</small></button>`).join('')+'</div></details>':'');h+=`<div class="btns"><button class="pri" data-a="wuse">ใส่ชุด${wdName(wd.set).replace('ชุด','')}ตอนนี้</button><button data-a="close">ปิด</button></div>`;
  const op=[...A.querySelectorAll('details')].map(d=>d.open);A.innerHTML=h;A.querySelectorAll('details').forEach((d,i)=>{if(op[i])d.open=true});
  A.querySelectorAll('input[type=color]').forEach(i=>i.addEventListener('input',()=>{wdCol(i.dataset.w,i.value);wdDraw()}));A.querySelectorAll('input[type=color]').forEach(i=>i.addEventListener('change',wdUI));const au=A.querySelector('[data-w=auto]');au.addEventListener('change',()=>{r.auto=au.checked?1:0})}
 function wdSet(){const r=wearRec(wd.id,1);return r.sets[wd.set]||(r.sets[wd.set]={})}
 function wdCol(a,v){const s=wdSet(),q=s[wd.pc];if(a=='wcol')s[wd.pc]=q?[v,q[1]||0,q[2]||'#ffffff']:[v];else if(q)q[2]=v}
-function wdDraw(){const c=$('#wdc');if(!c||!ui.modal||!HAS3)return;const W=wearWho().find(x=>x[0]==wd.id);if(!W)return;const mk=modelFor(wd.id,W[2]);if(mk)loadModel(mk);const st=(wearRec(wd.id,1).sets[wd.set])||null,lk=mk&&MD[mk]?W[2]:(()=>{const o={...W[2]};if(st&&(st.t||st.o))o.shirt=(st.t||st.o)[0];if(st&&st.b)o.pants=st.b[0];return o})();
+function wdDraw(){const c=$('#wdc');if(!c||!ui.modal||!HAS3)return;const W=wearWho().find(x=>x[0]==wd.id);if(!W)return;const mk=modelFor(wd.id,W[2]);if(mk)loadModel(mk);const s0=(wearRec(wd.id,1).sets[wd.set])||null,st=wd.set=='swim'?{...(s0||swimDef(wd.id)),sw:1}:s0,lk=mk&&MD[mk]?W[2]:(()=>{const o={...W[2]};if(st&&(st.t||st.o))o.shirt=(st.t||st.o)[0];if(st&&st.b)o.pants=st.b[0];return o})();
  const k=[mk&&MD[mk]?mk:'',JSON.stringify(lk),wd.id].join();if(wd.gk!==k){wd.g=makeAny(lk,wd.id);wd.gk=k}const g=wd.g;if(g.userData.mk)dress(g,st);pose(g,{t:1});if(g.userData.acc)updAcc(g);
  const r=snapR(380,620);if(!r)return;const sc=new THREE.Scene();rig(sc);g.rotation.y=wd.ry;sc.add(g);const H=g.userData.H||1.85,sh=new THREE.Mesh(G('wdsh',()=>new THREE.CircleGeometry(.5,32)),new THREE.MeshBasicMaterial({color:'#0b4a4a',transparent:true,opacity:.2}));sh.rotation.x=-Math.PI/2;sh.position.y=.002;sc.add(sh);const q=new THREE.PerspectiveCamera(24,380/620,.1,20);q.position.set(0,H*.62,H*2.75);q.lookAt(0,H*.49,0);r.setClearColor(0,0);r.render(sc,q);const x=c.getContext('2d');x.clearRect(0,0,380,620);x.drawImage(r.domElement,0,0)}
 const wdGo=()=>{for(const k in PC)delete PC[k];wdUI();wdDraw()};
@@ -10100,7 +10104,7 @@ function cuRand(g){const R2=(a)=>(Math.random()+Math.random()-1)*a,c={g:g||pick(
  c.v.mang=Math.abs(c.v.mang);c.sk=fr>.5?pick(CU_SK.slice(4)):pick(CU_SK.slice(0,5));c.e=fr>.5||k[0]==1?pick(['darkbrown','blackbrown','brown']):pick(CU_EY)[0];const hc=k[1]==1?pick(CU_HC.slice(1,9)):pick(CU_HC.slice(0,4));c.h=[pick(CU_H.filter(h=>h[2]==c.g&&h[0]))[0],hc];c.b=[pick(CU_BR),hc=='#ead7ae'||hc=='#d9b06a'?'#8f5a30':hc];c.mk=c.g=='f'?[pick(CU_MKC[0]),pick(CU_MKC[1]),'']:[];
  c.fit=cuCopy(CU_DEF[c.g]);c.fit.day=cuRandFit(c.g,'day');return c}
 const CU_BR=['eyebrow001','eyebrow002','eyebrow003','eyebrow004','eyebrow005','eyebrow006','eyebrow007','eyebrow008','eyebrow009','eyebrow010','eyebrow011','eyebrow012'];
-function cuRandFit(g,set){const f=p=>CU_W[p].filter(x=>x[2].includes(g)),col=()=>pick(WCOL),pt=()=>Math.random()<.65?0:1+Math.floor(Math.random()*8),o={},not=/dinner|suit_t|suit_b|blazer|_vest|_three|_crop|_slack|_pencil/,ok=(l)=>set=='party'||set=='work'?l:l.filter(x=>!not.test(x[0])),it=p=>{const a=col(),w=pick(ok(f(p))),o=()=>pick(WCOL.filter(x=>x!=a)),q=[w[0],a,pt(),o()];if(w[4]&&w[4][4])q[4]=o();return q};
+function cuRandFit(g,set){if(set=='swim'){const f=cuCopy(CU_DEF[g=='m'?'m':'f'].swim),c=pick(WCOL),p=pick([0,1,4,6]);for(const k in f)f[k]=[f[k][0],c,k=='b'?p:0,pick(WCOL.filter(x=>x!=c))];return f}const f=p=>CU_W[p].filter(x=>x[2].includes(g)),col=()=>pick(WCOL),pt=()=>Math.random()<.65?0:1+Math.floor(Math.random()*8),o={},not=/dinner|suit_t|suit_b|blazer|_vest|_three|_crop|_slack|_pencil/,ok=(l)=>set=='party'||set=='work'?l:l.filter(x=>!not.test(x[0])),it=p=>{const a=col(),w=pick(ok(f(p))),o=()=>pick(WCOL.filter(x=>x!=a)),q=[w[0],a,pt(),o()];if(w[4]&&w[4][4])q[4]=o();return q};
  if(g=='f'&&Math.random()<(set=='party'?.7:.2))o.d=it('d');else{o.t=it('t');o.b=it('b');if(o.t[2])o.b[2]=0;if(/shirt|elegant|suit03/.test(o.t[0])&&Math.random()<.5)o.tuck=1}if(set!='sleep'){const l=f('s').filter(x=>set=='sport'?/krun|kpace|kcourt|kchunk|klow|shoes0[26]/.test(x[0]):set!='work'||!/krun|kpace|kchunk|khi|shoes06/.test(x[0])),w=pick(l),m=o.t?o.t[1]:o.d[1];o.s=w[5]?[w[0],...w[5]]:[w[0],pick(['#f7f5f0','#17181b','#4a2f23',m])];if(w[5]&&Math.random()<.5)o.s[Math.random()<.5?1:5]=m};return o}
 
 // ---------- window ----------
@@ -10134,10 +10138,10 @@ function cuUI(){const A=$('#cuA');if(!A)return;const c=cuE.cu,T=cuE.tab;let h='<
  if(T=='hair')h+='<h3>สีผม</h3>'+cuSw('cuhc',CU_HC,(c.h||[])[1])+'<h3>ทรงผม</h3><div class="cug">'+[...CU_H].sort((a,b)=>(b[2]==c.g)-(a[2]==c.g)).map(([k,n])=>cuTh('cuha','h',k,n,((c.h||[])[0]||'')==k)).join('')+'</div>';
  if(T=='cloth'){const f=cuSets(),pc=cuE.pc,P2=[['t','เสื้อ'],['b','กางเกง กระโปรง'],['d','ชุดเต็มตัว'],['s','รองเท้า']],q=f[pc],cw=q&&CU_W[pc].find(x=>x[0]==q[0])||[],inn=cw[3];
   h+='<h3>ชุดสำหรับ</h3><div class="cat">'+WSET.map(([k,n,e])=>cuB('cuset',k,k==cuE.set,e+' '+n)).join('')+'</div><div class="cat">'+cuB('curf','',0,'🎲 สุ่มชุดนี้')+cuB('cudf','',0,'ชุดแนะนำ')+'</div><h3>ชุดสำเร็จ</h3><div class="cug">'+CU_SETS.map((x,i)=>x[c.g=='m'?2:1]?cuTh('cusu','o',i,x[0],JSON.stringify(x[c.g=='m'?2:1])==JSON.stringify(f)):'').join('')+'</div><h3>แต่งทีละชิ้น</h3><div class="cat">'+P2.map(([k,n])=>cuB('cupc',k,k==pc,(f[k]?`<em style="background:${f[k][1]}"></em>`:'')+n)).join('')+'</div>';
-  h+='<div class="cug">'+(pc=='d'||pc=='s'?[['',pc=='s'?'เท้าเปล่า':'ไม่ใส่']]:[]).concat(CU_W[pc].filter(x=>x[2].includes(c.g))).map(([k,n])=>cuTh('cuit',pc,k,n,(q?q[0]:'')==k)).join('')+'</div>';
+  h+='<div class="cug">'+(pc=='d'||pc=='s'||(pc=='t'&&cuE.set=='swim'&&c.g=='m')?[['',pc=='s'?'เท้าเปล่า':'ไม่ใส่']]:[]).concat(CU_W[pc].filter(x=>x[2].includes(c.g))).map(([k,n])=>cuTh('cuit',pc,k,n,(q?q[0]:'')==k)).join('')+'</div>';
   if(q){h+='<h3>สี</h3>'+cuSw('cuc1',WCOL,q[1]);if(pc!='s'){h+='<div class="cat">'+WPAT.map(([i,n])=>cuB('cupt',i,(q[2]||0)==i,n)).join('')+'</div>';if(q[2]||inn)h+=`<h3>${inn&&!q[2]?(cw[4]||{})[3]||'สีเสื้อตัวใน':'สีของลาย'}</h3>`+cuSw('cuc2',WCOL,q[3]||'#ffffff');for(const k in cw[4]||{})if(k>3)h+=`<h3>${cw[4][k]}</h3>`+cuSw('cuc'+(k-1),WCOL,q[k]||q[1])}else{if(inn)h+='<h3>สีพื้นรองเท้า</h3>'+cuSw('cuc2',WCOL,q[3]||'#ffffff');for(const k in cw[4]||{})h+=`<h3>${cw[4][k]}</h3>`+cuSw('cuc'+(k-1),WCOL,q[k]||q[1])}}
   if(f.t&&f.b)h+=`<label class="wau"><input type="checkbox" data-w="tuck" ${f.tuck?'checked':''}> ใส่เสื้อไว้ในกางเกงหรือกระโปรง</label>`;
-  if(cuE.from=='ward'){const w=wearRec('me',1);h+=`<label class="wau"><input type="checkbox" data-w="auto" ${w.auto!==0?'checked':''}> เปลี่ยนชุดเองตามกิจกรรม (นอน ออกกำลังกาย ทำงาน เที่ยวกลางคืน)</label><details><summary>เครื่องประดับ</summary><div class="cat">${ACCS.map(([k,n])=>cuB('cuac',k,(S.look.acc||'')==k,n)).join('')}</div></details>`;
+  if(cuE.from=='ward'){const w=wearRec('me',1);h+=`<label class="wau"><input type="checkbox" data-w="auto" ${w.auto!==0?'checked':''}> เปลี่ยนชุดเองตามกิจกรรม (นอน ออกกำลังกาย ทำงาน เที่ยวกลางคืน เล่นน้ำทะเล)</label><details><summary>เครื่องประดับ</summary><div class="cat">${ACCS.map(([k,n])=>cuB('cuac',k,(S.look.acc||'')==k,n)).join('')}</div></details>`;
    const W=wearWho();if(W.length>1)h+='<h3>แต่งตัวให้คนในครอบครัว</h3><div class="cat">'+W.filter(x=>x[0]!='me').map(x=>cuB('cufam',x[0],0,esc(x[1]))).join('')+'</div>';h+=`<details><summary>เปลี่ยนไปใช้ตัวละครแบบสแกน</summary><div class="opt">${ADULTM().map(k=>`<button data-a="cuscan" data-v="${k}"><b>${MODELS[k].n}</b><small>${MODELS[k].g=='f'?'หญิง':'ชาย'}</small></button>`).join('')}</div></details>`}}
  h+=`<div class="btns"><button class="pri" data-a="cuok">${cuE.from=='create'?'ใช้ตัวละครนี้':cuE.tab=='cloth'?'ใส่ชุด'+wdName(cuE.set).replace('ชุด','')+'และบันทึก':'บันทึก'}</button><button data-a="close">ยกเลิก</button></div>`;
  const op=[...A.querySelectorAll('details')].map(d=>d.open),tb=A.querySelector('.cutb'),sl=tb?tb.scrollLeft:0;A.innerHTML=h;{const b=A.querySelector('.cutb'),o=b.querySelector('.on');b.scrollLeft=sl;if(o&&cuE.lt!=T){b.scrollLeft+=o.getBoundingClientRect().left-b.getBoundingClientRect().left-b.clientWidth/2+o.offsetWidth/2;$('#mbox').scrollTop=0}cuE.lt=T}A.querySelectorAll('details').forEach((d,i)=>{if(op[i])d.open=true});
@@ -10163,6 +10167,99 @@ Object.assign(WARD_ACT,{cutab:d=>{cuE.tab=d.v;cuE.zoom=cuHead()?1:0;cuGo()},cuz:
  cusu:cuDo(d=>{const x=CU_SETS[+d.v];cuE.cu.fit[cuE.set]=cuCopy(x[cuE.cu.g=='m'?2:1]);cuE.pc='t'}),cupt:cuDo(d=>{const q=cuSets()[cuE.pc];if(q){q[2]=+d.v;q[3]=q[3]&&q[3]!=q[1]?q[3]:q[1]=='#f7f5f0'||q[1]=='#ffffff'?'#24407a':'#ffffff'}}),curf:cuDo(()=>{cuE.cu.fit[cuE.set]=cuRandFit(cuE.cu.g,cuE.set);cuE.pc=cuSets().d?'d':'t'}),cudf:cuDo(()=>{cuE.cu.fit[cuE.set]=cuCopy(CU_DEF[cuE.cu.g][cuE.set]);cuE.pc=cuSets().d?'d':'t'}),
  cuac:d=>{S.look.acc=d.v;cuE.gk='';cuGo()},cufam:d=>{cuKeep();wardModal({id:d.v})},cuscan:d=>{cuKeep();WARD_ACT.wset(d);closeModal()},cuok:()=>{cuKeep();closeModal();if(cuE.from=='create'){drawCreate();return}toast('บันทึกตัวละครแล้ว','good');save(true)},cuopen:()=>cuModal({from:'ward',cu:S.look.cu,tab:'pre'})},...['cusk','cuhc','cubc','cumk0','cumk1','cumk2','cuc1','cuc2','cuc3','cuc4'].map(cuBoth));
 function cuKeep(){const c=cuCopy(cuE.cu);if(cuE.from=='create'){const was=cc.cu&&cc.cu.g;cc.cu=c;cc.model='cu';if(was!=c.g)$('#cname').value=pick(MNAMES[c.g]);return}S.look.cu=c;S.look.model='cu';wearRec('me',1).cur=cuE.set;for(const k in PC)delete PC[k]}
+// ================= at the sea: swimwear, sunbathing, wading in and swimming =================
+// ---------- swimwear ----------
+// Characters made by the player get real swim clothes (CU_DEF.*.swim). A scan is one fused skin, so its own clothes turn into a rash
+// guard and swim shorts: colours from the outfit, and the trouser legs below the hem are pulled in to the shape of a bare leg.
+const SWIMF=[['รัชการ์ดกรมท่า',{t:['#24407a'],o:['#24407a'],b:['#17263f'],f:['#1b2340']}],['รัชการ์ดคอรัล',{t:['#f0705a'],o:['#f0705a'],b:['#1f5f78',6,'#8fd0e6'],f:['#1f4a5c']}],['รัชการ์ดเขียวน้ำทะเล',{t:['#2a9d97'],o:['#2a9d97'],b:['#17181b'],f:['#17181b']}],['ฮาวายหน้าร้อน',{t:['#f7f5f0'],o:['#f7f5f0'],b:['#2a9d97',6,'#f4cf4e'],f:['#4b4e52']}],['นักเซิร์ฟดำส้ม',{t:['#17181b'],o:['#17181b'],b:['#e2703a',6,'#f7d9a8'],f:['#17181b']}]];
+for(const[n,f]of SWIMF) WFIT.push([n,'swim',f]);
+CU_DEF.f.swim={t:['f_tank','#1f6f8f'],b:['f_short','#1f6f8f',6,'#f7f5f0']};
+CU_DEF.m.swim={b:['m_short','#24407a',6,'#8fd0e6']};
+const swimDef=id=>{let h=0;for(const c of String(id))h=h*31+c.charCodeAt(0)|0;return JSON.parse(JSON.stringify(SWIMF[Math.abs(h)%SWIMF.length][1]))};
+// who is in swimwear now: whoever went into the sea or lay down in the sun, until they leave the beach
+const seaAct=c=>c&&c.phase=='do'&&S.loc=='beach'?c.kind=='venue'&&/^(swim|sun|sunmat)$/.test(c.a.id)||(c.kind=='tog'||c.kind=='fam')&&c.a.tog=='splash':false;
+function swimOn(id){if(!S||S.loc!='beach'||!ui.vg||ui.vg.loc!='beach')return false;const w=ui.vg.sw||(ui.vg.sw={});if(w[id])return true;const c=S.cur;
+ if(seaAct(c)&&(id=='me'||c.npc==id||(c.kind=='fam'&&c.a.who.includes(id))))w[id]=1;else{const a=ui.vg.ag[id];if(a&&id!='me'&&a.sp&&/^sun/.test(a.sp.acts[0]))w[id]=1}return!!w[id]}
+// the skin seen in these scans is too little or too dark to take the colour from
+const SWSKIN={stand:'#dcae8c',eric:'#c08a68',nathan:'#96604a',sport:'#d9a996',office:'#dcb09c'};
+const SWSKIRT=new Set(['coral','white','scifi','model','lemon','stroll','child']),SWG=new WeakMap();
+// radius of a leg in body heights: [share of the way down, radius]
+const SWR={T:[[0,.05],[.6,.041],[.8,.036],[1,.0335]],S:[[0,.0335],[.12,.0325],[.3,.0345],[.55,.029],[.8,.0215],[1,.02]]},SWHEM=.6;
+const swR=(L,t)=>{for(let i=1;i<L.length;i++)if(t<=L[i][0])return mix(L[i-1][1],L[i][1],clamp((t-L[i-1][0])/(L[i][0]-L[i-1][0]),0,1));return L[L.length-1][1]};
+function swimGeo(o,u){const g=o.geometry;if(SWG.has(g))return SWG.get(g);SWG.set(g,null);const K=u.K,H=K&&K.H,A0=g.attributes.wA,W=g.attributes.wP;if(!K||!A0||!W||SWSKIRT.has(u.mk)||!K.p.lgL||!K.p.anL||!g.index)return null;
+ const n=W.count,p=g.attributes.position.clone(),nm=g.attributes.normal.clone(),A=A0.clone(),B=g.attributes.wB.clone(),leg=new Uint8Array(n),v=V3(),q=V3(),d=V3(),ax=V3(),M=new THREE.Matrix4(),Mi=new THREE.Matrix4(),e=M.elements,sk=o.skeleton,bm=o.isSkinnedMesh?sk.bones.map((b,i)=>new THREE.Matrix4()):null;
+ // where every vertex sits in the resting figure, and the way back from there
+ const rest=i=>{if(!o.isSkinnedMesh){Mi.copy(o.matrixWorld).invert();return}const m=g.userData.rm;for(let k=0;k<16;k++)e[k]=0;const si=g.attributes.skinIndex,sw=g.attributes.skinWeight;for(let k=0;k<4;k++){const c=['getX','getY','getZ','getW'][k],w=sw[c](i),j=m[si[c](i)];if(!w||!j)continue;const b=j.elements;for(let z=0;z<16;z++)e[z]+=b[z]*w}Mi.copy(M).invert()};
+ if(o.isSkinnedMesh&&!g.userData.rm)return null;
+ for(let i=0;i<n;i++){const bare=!(A.getX(i)||A.getY(i)||A.getZ(i)||A.getW(i)||B.getX(i)||B.getY(i));if(A.getY(i)<.5&&!bare)continue;v.fromBufferAttribute(W,i).divideScalar(H);let bs=null;for(const s of['L','R']){const h=K.p['up'+s],k=K.p['lg'+s],a=K.p['an'+s];for(const[x,y,z]of[[h,k,0],[k,a,1]]){ax.copy(y).sub(x);const l=ax.length();ax.divideScalar(l);let t=q.copy(v).sub(x).dot(ax)/l;const tc=clamp(t,0,z?1.35:1);d.copy(v).sub(x).addScaledVector(ax,-tc*l);const r=d.length();if(!bs||r<bs.r)bs={r,t:z?1+tc:tc,s,c:v.clone().sub(d),d:d.clone(),ax:ax.clone()}}}
+  const wh=clamp(.5+(bs.t-SWHEM)*7,0,1);if(wh<=0||(bare&&(bs.r>.07||bs.t>1.97)))continue;A.setY(i,Math.round(255*(1-wh)));B.setX(i,Math.round(255*wh));if(bs.t<SWHEM+.03)continue;const R0=bs.t<1?swR(SWR.T,bs.t):swR(SWR.S,Math.min(1,bs.t-1)),r=Math.min(bs.r,R0);leg[i]=bs.s=='L'?1:2;d.copy(bs.d).addScaledVector(bs.ax,-bs.d.dot(bs.ax));if(d.lengthSq()<1e-9)d.set(0,0,1);d.normalize();rest(i);v.copy(bs.c).addScaledVector(d,r).multiplyScalar(H).applyMatrix4(Mi);p.setXYZ(i,v.x,v.y,v.z);d.transformDirection(Mi);nm.setXYZ(i,d.x,d.y,d.z)}
+ const L=leg.reduce((s,x)=>s+(x?1:0),0);if(!L)return null;const ix=g.index.array,out=[];for(let i=0;i<ix.length;i+=3){const a=leg[ix[i]],b=leg[ix[i+1]],c=leg[ix[i+2]];if((a==1||b==1||c==1)&&(a==2||b==2||c==2))continue;out.push(ix[i],ix[i+1],ix[i+2])}
+ const G2=new THREE.BufferGeometry();for(const k in g.attributes)G2.setAttribute(k,g.attributes[k]);G2.setAttribute('position',p);G2.setAttribute('normal',nm);G2.setAttribute('wA',A);G2.setAttribute('wB',B);G2.setIndex(new THREE.BufferAttribute(new ix.constructor(out),1));SWG.set(g,G2);return G2}
+// called by dress(): bare legs on or off; returns the outfit with the colour of the skin added
+function swimDress(u,ft){const on=ft&&ft.sw&&!(MODELS[u.mk]||{}).kid;let cut=0;for(const w of u.wm||[]){const o=w[0];if(!w[3])w[3]=o.geometry;const q=on?swimGeo(Object.assign(o,{geometry:w[3]}),u):null;o.geometry=q||w[3];if(q)cut=1}
+ // the shader weighs every piece by how much the scan looks like it: below the hem the scan shows trousers, so there they count as leg
+ if(u.wu){const m=WMAP.m[u.mk].c,V=u.wu.wM.value,q=cut?1:6;V[6].set(...m[q]);V[7].set(...m[cut?6:7])}
+ if(!cut)return ft;if(SWSKIN[u.mk])return{...ft,l:[SWSKIN[u.mk]]};const c=WMAP.m[u.mk].c[6],k=c.map(x=>Math.round(new THREE.Color(x*x,x*x,x*x).convertLinearToSRGB().r*255));return{...ft,l:['#'+k.map(x=>x.toString(16).padStart(2,'0')).join('')]}}
+
+// ---------- the beach: places to lie down ----------
+{const A2=VEN.beach.acts,s=A2.find(a=>a.id=='sun');s.l='นอนอาบแดดบนเตียงผ้าใบ';A2.splice(A2.indexOf(s)+1,0,A('sunmat','ปูเสื่อนอนอาบแดด',40,{fun:.85,energy:.4}));
+ const V=VSP.beach;V.ob.push([.05,2.6,1.05,4.65],[5.55,4.3,6.75,6.4]);
+ V.s[0]=[-4.145,1.72,.25,'sun',{ap:[-3.3,1.9],w:2.4,by:.35,rec:.52}];V.s[1]=[6.746,2.37,-.2,'sun',{ap:[7.6,2.4],w:2.4,by:.35,rec:.52}];
+ V.s.push([.55,3.6,PI1-.12,'sun',{n:1,ap:[-.35,3.4],by:.35,rec:.52}],[-1.25,2,PI1+.3,'sunm',{n:1,ap:[-.45,1.75],by:.03}],[6.15,5.3,PI1-.35,'sunm',{w:2.4,ap:[5.2,5.2],by:.03}]);
+ Object.assign(V.me,{sun:V.s.length-3,sunmat:V.s.length-2})}
+function seaMat(B,x,z,ry,c1,c2){B.at(x,0,z,ry,1,()=>{B.rb('fabric',c1,.86,.018,1.98,.006,0,.004,0,{ao:0});for(let i=0;i<9;i++)B.box('fabric',c2,.86,.003,.055,0,.0215,-.88+i*.22,{ao:0});for(const s of[-1,1])B.box('fabric',c2,.035,.004,1.98,s*.41,.0215,0,{ao:0});B.rb('fabric','#f7f2e8',.44,.075,.24,.035,0,.024,-.79,{ao:0})})}
+function seaBag(B,x,z,c){B.rb('fabric',c,.3,.26,.16,.05,x,.0,z,{ry:.4});B.cyl('gloss','#7fd0e8',.032,.032,.19,x+.26,0,z+.08,{sg:12});B.cyl('plain','#ffffff',.018,.018,.03,x+.26,.19,z+.08,{sg:10});for(const s of[0,.13])B.rb('plain',c,.085,.022,.24,.01,x-.32+s,.002,z+.12,{ry:.15+s})}
+const seaBeach0=VOUT.beach;VOUT.beach=sc=>{seaBeach0(sc);const B=BX(BK()),V=VSP.beach.s;vLounger(B,.55,3.6,PI1-.12,'#f0a07a');seaMat(B,...V[13].slice(0,3),'#2a9d97','#f7efe0');seaBag(B,5.35,6.1,'#d9603f');seaBag(B,1.3,4.2,'#2a7f7c');B.flush(sc)};
+// the player's mat is unrolled when they get to the place
+function seaProps(U,me,t){let m=U.mymat;if(!m){m=U.mymat=grp();const B=BX(BK());seaMat(B,0,0,0,'#e2b45c','#a3472f');seaBag(B,.78,-.75,'#a3472f');B.flush(m);m.traverse(o=>{if(o.isMesh)o.raycast=()=>{}});m.visible=false;SC.add(m)}
+ const s=me.md=='out'?me.os:me.sp,on=!!(s&&s.i==VSP.beach.me.sunmat&&(me.md=='at'||me.md=='in'||me.md=='out'&&me.k>.3));if(on&&!m.visible)m.userData.t0=t;m.visible=on;if(on){const k=sstep(0,.9,t-m.userData.t0);m.position.set(s.x,.002,s.z);m.rotation.y=s.ry;m.scale.set(1,1,Math.max(.05,k))}}
+
+// ---------- poses ----------
+const _sq3=HAS3&&new THREE.Quaternion(),_sr3=HAS3&&new THREE.Quaternion(),_sp3=HAS3&&V3(),_sX3=HAS3&&new THREE.Vector3(1,0,0),_sY3=HAS3&&new THREE.Vector3(0,1,0);
+// turns the whole figure (heading, tilt from upright, roll about its own length) with the hips at a given point
+function seaPut(m,x,y,z,h,tilt,roll=0){const K=m.userData.K,s=m.scale.y;_sq3.setFromAxisAngle(_sY3,h).multiply(_sr3.setFromAxisAngle(_sX3,tilt));if(roll)_sq3.multiply(_sr3.setFromAxisAngle(_sY3,roll));_sp3.copy(K.p.hips);_sp3.x=0;_sp3.multiplyScalar(K.H*s).applyQuaternion(_sq3);m.position.set(x-_sp3.x,y-_sp3.y,z-_sp3.z);m.quaternion.copy(_sq3)}
+// on the back or the belly; o.fx = how far the trunk is raised (1.35 = sitting with the legs out)
+function stSun(K,P,t,sd,o){const f=o.fx,pr=o.prone,up=clamp((f-.7)/.6,0,1);P[3]=f;P[6]=.6*f+wob(t*.35,sd)*.012;P[9]=pr?-.1:mix(f*.3+.1,f*.62+.1,up);P[10]=pr?(Math.floor(t/19+sd)%2?1:-1)*.85:wob(t*.13,sd)*.32*(1-up*.5);P[11]=P[10]*.2;const v=hsh(Math.floor(sd*7),3),kb=pr||up>.5?0:sstep(-.1,.35,wob(t*.09,sd+4));
+ for(const[s,sg,i]of SDS){const q=K.s[s];if(q.t0){const b=(v>.5)==(sg>0)?kb*(K.scan?.42:.8):.02,c=Math.cos(b*.9),n=Math.sin(b*.9);P[i+6]=sg*.07;P[i+7]=-c;P[i+8]=n-(pr?0:.065*(1-up));P[i+9]=sg*.05;P[i+10]=-Math.cos(b*.95);P[i+11]=-Math.sin(b*.95)-(pr?0:.04*(1-up));P[i+12]=pr?1.15:.38+.25*b}
+  if(!q.u0)continue;if(q.hold){P[i]=q.u0.x;P[i+1]=q.u0.y;P[i+2]=q.u0.z;P[i+3]=q.f0.x;P[i+4]=q.f0.y;P[i+5]=q.f0.z}
+  else if(pr&&!K.scan)hand(K,P,s,-.07,.075,.075,1,.1,-.1);else if(up>.3){hand(K,P,s,.05,-.21,.03,.6,-.2,-1)}else if(!pr&&!K.scan&&(v<.45)==(sg>0))hand(K,P,s,-.075,.115,-.035,1,.5,.2);else if(!pr&&(v<.6)==(sg<0))hand(K,P,s,-.05,-.2,.1,1,-.3,-.1);else{P[i]=sg*.24;P[i+1]=-.97;P[i+2]=pr?.02:-.02;P[i+3]=sg*.12;P[i+4]=-.98;P[i+5]=.06}}
+ if(K.scan)armCap(K,P)}
+function sunPose(m,a,s,t,npc){const u=m.userData,H=u.H||1.7,mat=s.acts[0]=='sunm';const ago=t-(u.snt==null?-9:u.snt);if(u.sn0==null||ago>.6||ago<0)u.sn0=t;u.snt=t;const df=Math.atan2(Math.sin(s.ry-a.yaw),Math.cos(s.ry-a.yaw)),yaw=a.md=='at'&&(ago>.6||ago<0)?s.ry:a.yaw+df*(1-Math.exp(-clamp(ago,0,.1)*7));if(a.md=='in')u.sn0=t;
+ // e: 0 standing, 1 sitting with the legs out; dn: 0 sitting, 1 lying. Getting up runs the same way back
+ const goal=s.rec||.03,out=a.md=='out',e=a.md=='at'?1:out?sstep(.2,.7,a.k):sstep(.45,1,a.k),dn=a.md=='at'?u.sdn=sstep(.35,2.1,t-u.sn0):out?(u.sdn||0)*sstep(.65,1,a.k):0,fx=mix(1.32,goal,dn)*e;
+ // on a mat they turn over now and then, the way people do to tan evenly
+ let r=0;if(mat&&a.md=='at'){const c=(t-u.sn0)/26,i=Math.floor(c),f=c-i,e=i?sstep(0,.075,f):0,o=i%2;r=i?mix(o?0:Math.PI,o?Math.PI:2*Math.PI,e):0;if(i&&!o&&e>=1)r=0;u.sr=r}else if(out&&u.sr)r=u.sr*sstep(.65,1,a.k);if(a.md=='in')u.sr=0;const pr=r>1.7&&r<4.6;
+ pose(m,{lie:1,t,fill:stSun,fk:'sun'+(pr?1:0),fx,prone:pr,npc});const k=Math.abs(Math.sin(r));const bk=mat?.15:.1;seaPut(m,a.x-Math.sin(yaw)*bk*e,mix(u.K.p.hips.y*H,s.by+((u.K.scan?.056:.046)+.045*k)*H,e),a.z-Math.cos(yaw)*bk*e,yaw,-Math.PI/2*e,r);sunGlass(m,!pr&&dn>.6);a.yaw=u.yaw=yaw;u.gt=null;a.m=m}
+function sunGlass(m,on){const u=m.userData;if(on&&!u.acc&&u.mk=='cu'&&u.rig){m.updateMatrixWorld(true);const q=m.quaternion.clone(),p=m.position.clone();m.quaternion.identity();addAcc(m,'sunglasses');m.quaternion.copy(q);m.position.copy(p);u.hoff.y=u.H-.115*u.H/1.75-u.K.p.head.y*u.H;u.sg=!!u.acc}else if(!on&&u.sg){if(u.acc&&u.acc.parent)u.acc.parent.remove(u.acc);u.acc=null;u.sg=false}}
+
+// ---------- in the water ----------
+const seaDep=z=>z>-.7?0:Math.min(1.9,(-.7-z)*.17);
+const SWC=[-.4,-5.3,2.2,.75]; // the round they swim: centre x, z and the two radii
+function stSwim(K,P,t,sd,o){const T=o.sp,crawl=o.crawl;
+ if(crawl){const p=T/1.55;P[7]=.38*Math.sin(p*6.283);P[9]=-.42;const br=Math.floor(p)%2?sstep(.1,.25,frac(p))*(1-sstep(.5,.7,frac(p))):0;P[10]=-P[7]*.8+br*.95;
+  for(const[s,sg,i]of SDS){const f=frac(p+(sg>0?0:.5)),a=f<.55?mix(0,Math.PI*.98,f/.55):mix(Math.PI*.98,Math.PI*2,(f-.55)/.45),rec=f>=.55?Math.sin((f-.55)/.45*Math.PI):0,pl=f<.55?Math.sin(f/.55*Math.PI):0;const ux=sg*(.16+.4*rec),uy=Math.cos(a),uz=Math.sin(a),l=Math.hypot(ux,uy,uz);P[i]=ux/l;P[i+1]=uy/l;P[i+2]=uz/l;const fx=ux-sg*.35*pl,fy=uy+.95*rec-.25*pl,fz=uz+.95*rec+.3*pl,L=Math.hypot(fx,fy,fz)||1;P[i+3]=fx/L;P[i+4]=fy/L;P[i+5]=fz/L}
+ }else{const f=frac(T/2.1),a=sstep(0,.38,f)*(1-sstep(.55,.8,f)),b=sstep(.3,.5,f)*(1-sstep(.6,.85,f));P[6]=-.12-.08*b;P[9]=-.72;P[10]=wob(t*.3,sd)*.25;for(const s of['L','R'])if(!K.s[s].hold)hand(K,P,s,mix(-.02,.17,a)-.13*b,mix(.1,-.02,a)-.06*b,mix(.27,.2,a)-.06*b,1,-.4,-.2);else restArms(K,P,t,sd)}
+ for(const[s,sg,i]of SDS){if(!K.s[s].t0)continue;if(crawl||SWSKIRT.has(o.mk)){const k=Math.sin(T*9+(sg>0?0:Math.PI)),A=crawl?.2:.12;P[i+6]=sg*.05;P[i+7]=-1;P[i+8]=A*k;P[i+9]=sg*.03;P[i+10]=-1;P[i+11]=A*k-.12-.1*Math.cos(T*9+(sg>0?0:Math.PI));P[i+12]=1.05}
+  else{const f=frac(T/2.1+.1),b=sstep(.35,.62,f)*(1-sstep(.7,.84,f)),w=Math.sin(sstep(.62,.95,f)*Math.PI);P[i+6]=sg*(.07+.32*b+.2*w);P[i+7]=-1+.25*b;P[i+8]=.42*b+.02;P[i+9]=sg*(.05+.1*b+.25*w);P[i+10]=-1+.75*b;P[i+11]=-.8*b-.03;P[i+12]=1-.7*b}}
+ if(K.scan)armCap(K,P)}
+// swims rounds behind the breakers; a.sw keeps how far round they are
+function seaSwim(m,a,t,dt,gs){const u=m.userData,H=u.H||1.7,q=a.sw||(a.sw={c:Math.atan2((a.z-SWC[1])/SWC[3],(a.x-SWC[0])/SWC[2]),x:a.x,z:a.z,k:0,p:0,h:a.yaw});const run=dt*(gs||0);q.k=Math.min(1,q.k+dt*.9);q.p+=dt*(gs?Math.min(1.5,.8+.2*gs):.35);
+ const sx=-Math.sin(q.c)*SWC[2],sz=Math.cos(q.c)*SWC[3],v=u.K&&u.K.scan?.62:.85;q.c+=run*v*q.k/Math.max(.6,Math.hypot(sx,sz));const tx=SWC[0]+Math.cos(q.c)*SWC[2],tz=SWC[1]+Math.sin(q.c)*SWC[3],e=1-Math.exp(-dt*2);q.x+=(tx-q.x)*(q.k<1?e:Math.max(e,.2));q.z+=(tz-q.z)*(q.k<1?e:Math.max(e,.2));
+ const hd=Math.atan2(sx,sz);q.h+=Math.atan2(Math.sin(hd-q.h),Math.cos(hd-q.h))*(1-Math.exp(-dt*3));a.x=q.x;a.z=q.z;a.dx=Math.sin(q.h);a.dz=Math.cos(q.h);const crawl=!!(u.K&&!u.K.scan&&!u.K.hold),ds=sstep(0,1,q.k),inc=crawl?.1:.24;
+ pose(m,{lie:1,t,eyes:1,fill:stSwim,fk:'swim',sp:q.p,crawl,mk:u.mk});const w=seaH(q.x,q.z,t)+.02,stand=-seaDep(q.z)+(u.K?u.K.p.hips.y:.53)*H;seaPut(m,q.x,mix(stand,w-(crawl?0:.035)*H,ds),q.z,q.h,(Math.PI/2-inc)*ds);a.yaw=u.yaw=q.h;u.gt=null;a.m=m}
+// drops and widening rings where somebody moves in the water
+function seaSpray(U,L,t){let F=U.spr;if(!F){F=U.spr={d:[],r:[]};const g1=new THREE.SphereGeometry(.017,6,5),mt=new THREE.MeshBasicMaterial({color:'#f4fdff',transparent:true,opacity:.85}),g2=new THREE.RingGeometry(.86,1,36);g2.rotateX(-Math.PI/2);for(let i=0;i<42;i++){const m=new THREE.Mesh(g1,mt);m.visible=false;m.raycast=()=>{};SC.add(m);F.d.push(m)}for(let i=0;i<12;i++){const m=new THREE.Mesh(g2,new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}));m.visible=false;m.raycast=()=>{};SC.add(m);F.r.push(m)}}
+ const n=L.length;F.d.forEach((m,i)=>{m.visible=false;if(!n)return;const s=L[i%n],T=.62,c=t/T+hsh(i,1)*3,k=Math.floor(c),f=(c-k)*T;if(hsh(i,k+5)>s[2])return;const a=hsh(i,k)*6.283,v=.35+hsh(i,k+9)*.75,vy=1.1+hsh(i,k+3)*1.5,y=vy*f-4.9*f*f;if(y<-.02)return;m.visible=true;m.position.set(s[0]+Math.cos(a)*(.08+v*f),seaH(s[0],s[1],t)+.03+y,s[1]+Math.sin(a)*(.08+v*f));m.scale.setScalar(.6+hsh(i,k+7)*.9)});
+ F.r.forEach((m,i)=>{m.visible=false;if(!n)return;const c=t/1.8+Math.floor(i/n)/Math.max(1,Math.floor(12/n)),k=Math.floor(c),f=c-k;if(m.userData.k!==k){m.userData.k=k;m.userData.p=L[i%n].slice()}const p=m.userData.p;m.visible=true;m.position.set(p[0],seaH(p[0],p[1],t)+.035,p[1]);m.scale.setScalar(.22+f*.85);m.material.opacity=.34*(1-f)*Math.min(1,f*6)})}
+// once per frame, after everybody has been placed
+function seaEnd(U,A,me,me0,t,swim,TA){const L=[],add=(m,s,b)=>{if(m&&m.parent===SC)L.push([m.position.x+(b?b[0]:0),m.position.z+(b?b[1]:0),s])};if(swim&&me.md=='at'&&me.sw){const h=me.sw.h,d=u=>[me.x+Math.sin(h)*u,me.z+Math.cos(h)*u];L.push([...d(-.85),.6],[...d(.62),.35])}else if(TA=='splash'){for(const a of Object.values(A))if(a.m&&a.z<-1.6&&a.md=='at')add(a.m,.75,[Math.sin(a.yaw||0)*.35,Math.cos(a.yaw||0)*.35]);if(me.md=='at')add(me0,.75,[0,.3])}
+ for(const a of Object.values(A))if(a.md=='go'&&a.z<-1.3&&a.m)add(a.m,.4);seaSpray(U,L,t);seaProps(U,me,t);
+ for(const a of Object.values(A)){const m=a.m;if(m&&m.userData.sg&&!(a.md=='at'&&a.sp&&/^sun/.test(a.sp.acts[0])))sunGlass(m,false)}if(me0.userData.sg&&!(me.md=='at'&&me.sp))sunGlass(me0,false)
+ if(seaAct(S.cur)&&!ui.vg.told){ui.vg.told=1;const w=wearRec('me');if(!w||w.auto!==0)toast('เปลี่ยนเป็นชุดว่ายน้ำแล้ว','good')}}
+// the camera goes to the person in the water or on the mat, and back afterwards; it lets go as soon as the player turns the view
+function seaCam(t,wdt,me){const v=ui.vg,on=seaAct(S.cur),k=on?(S.cur.a.id||'')+S.cur.kind:'',sg=()=>[orb.th,orb.ph,orb.d,orb.tx,orb.ty,orb.tz].map(x=>x.toFixed(4)).join();
+ if(k!=(v.ck||'')){const was=v.ck;v.ck=k;if(on)v.cf={th:/^sun/.test(k)?.35:.12,ph:/^sun/.test(k)?.55:.4,d:/^sun/.test(k)?5.2:5.4,ty:.35,fol:1,u:sg()};else v.cf=was&&v.cf?{th:-.32,ph:.4,d:12.5,tx:0,ty:1,tz:.6,u:sg()}:null}
+ const c=v.cf;if(!c)return;if(c.u!=sg()){v.cf=null;return}const e=1-Math.exp(-Math.min(.1,wdt)*1.6),tx=c.fol?me.x:c.tx,tz=c.fol?me.z:c.tz;for(const q of['th','ph','d','ty'])orb[q]+=(c[q]-orb[q])*e;orb.tx+=(tx-orb.tx)*e;orb.tz+=(tz-orb.tz)*e;c.u=sg();if(!c.fol&&Math.abs(orb.d-c.d)<.05)v.cf=null}
 
 // ================= stock market =================
 const STK=[
@@ -10631,7 +10728,7 @@ function famVenue(o){const{n,m,a,A,loc,me,me0,mx,mz,t,dt,gs,U}=o;m.scale.setScal
  const G=vgGrid(loc),far=Math.hypot(a.x-tx,a.z-tz);if(st!='sea'&&st!='walk'){const k=vgFree(G,G.B,tx,tz),q=vgXZ(G,k);if(Math.hypot(q[0]-tx,q[1]-tz)>.24){tx=q[0];tz=q[1]}}
  if(a.fm!=mk){a.fm=mk;a.near=0;a.rp=9;const o0=a.md=='at'&&a.sp&&(a.sp.h!=null||a.sp.y)&&a.ax!=null;if(o0){a.x=a.ax;a.z=a.az}a.md='go';a.sp=a.os=null;a.lp=null;a.y=0;a.path=[]}
  // walk there round the furniture, then stay in place and move along with the player
- if(!a.near||far>(st=='by'?1.25:1.6)){a.near=0;a.rp=(a.rp||0)+dt;if(a.rp>.6||!a.path.length){a.rp=0;a.path=far<.6?[[tx,tz]]:vgPath(loc,a.x,a.z,tx,tz)}vMove(loc,A,a,1.75*gs,dt);if(Math.hypot(a.x-tx,a.z-tz)<.22||(!a.path.length&&!G.B[vgFree(G,G.B,a.x,a.z)]&&st!='walk'))a.near=1;glide(m,a.x,0,a.z,t,12);pose(m,{tod,gs,t,npc:1,walk:gs>0&&dt>0,mood:.6});a.m=m;a.yaw=m.rotation.y;return[a.x,a.z]}
+ if(!a.near||far>(st=='by'?1.25:1.6)){a.near=0;a.rp=(a.rp||0)+dt;if(a.rp>.6||!a.path.length){a.rp=0;a.path=far<.6||(st=='sea'&&a.z<-1.2)?[[tx,tz]]:vgPath(loc,a.x,a.z,tx,tz);if(st=='sea'&&a.z>=-1.2)a.path.push([tx,tz])}vMove(loc,A,a,1.75*gs,dt);if(Math.hypot(a.x-tx,a.z-tz)<.22||(!a.path.length&&!G.B[vgFree(G,G.B,a.x,a.z)]&&st!='walk'))a.near=1;glide(m,a.x,loc=='beach'?-seaDep(a.z)*Math.min(1,(m.userData.H||1.7)*(n.sc||1)/1.7):0,a.z,t,12);pose(m,{tod,gs,t,npc:1,walk:gs>0&&dt>0,mood:.6});a.m=m;a.yaw=m.rotation.y;return[a.x,a.z]}
  const mv=st=='walk'||st=='by';if(mv){if(st=='walk'||Math.hypot(tx-a.x,tz-a.z)>.45)a.hg=1;const k=Math.min(1,dt*gs*(st=='walk'?5:2.2));if(a.hg){a.x+=(tx-a.x)*k;a.z+=(tz-a.z)*k}if(st=='by'&&Math.hypot(tx-a.x,tz-a.z)<.12)a.hg=0}else{a.x=tx;a.z=tz}
  const y=st=='sea'?-.3*Math.min(1,(m.userData.H||1.7)*(n.sc||1)/1.7):0;glide(m,a.x,y,a.z,t,mv?12:4);a.md='at';a.m=m;a.ax=a.x;a.az=a.z;
  if(tod&&!mv){const sit=st!='sea'&&c.a.act!='dance';if(sit){sitKid(m,a.x,.03,a.z,ry,{t,bp:'sit',up:.2})}else{pose(m,{lie:1,t,bp:'stand',up:.35});m.rotation.set(0,ry,0)}a.yaw=ry;return[a.x,a.z]}
