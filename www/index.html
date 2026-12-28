@@ -33,41 +33,44 @@ small,.mut{color:var(--mut);font-size:13px}
 .speed{display:flex;gap:4px}
 .speed button{min-width:46px;background:#0003;color:#fff;border-color:#fff4;padding:4px 8px}
 .speed button.on{background:#fff;color:var(--sea)}
+:root{--pw:min(370px,100vw - 24px - var(--sal) - var(--sar))}
+@media(min-width:1700px) and (min-height:950px){:root{--pw:460px}#tabs button{font-size:15px!important;min-height:62px!important}#tabs i{font-size:22px!important;height:26px!important}#tabs u{width:8px!important}#acts button,#now button,.cur,#hud button,#cam button{font-size:17px!important;min-height:50px!important}#cam button{min-width:50px!important}.clock,.money{font-size:20px!important}#side{font-size:16px}}
 /* full-screen game: the 3D view fills the window and everything else lies on top (src/8u.js) */
 #create canvas{max-width:100%}@media(max-width:600px){#create canvas{max-width:230px;display:block;margin:0 auto}}
 html,body{height:100%}body{height:100vh;height:100dvh;overflow:hidden}
 #game,#stage,#view{position:absolute;inset:0}#view{background:#1b3a3c}
 #hud{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;align-items:center;gap:6px 10px;padding:calc(8px + var(--sat)) calc(12px + var(--sar)) 14px calc(12px + var(--sal));color:#fff;background:linear-gradient(#0a2426c9,#0a242600);pointer-events:none}
 #hud button{pointer-events:auto}#hud .menu{background:#fff;color:var(--sea);border:0}
-.clock{text-shadow:0 1px 3px #000a}
+.clock{text-shadow:0 1px 3px #000a}.clock,.money,#hud button{white-space:nowrap;flex:none}
 #dock{display:contents}
-#tabs{position:absolute;z-index:3;top:calc(var(--hud,60px) - 4px);right:calc(12px + var(--sar));width:min(370px,44vw);display:flex;gap:4px}
-#tabs button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:50px;padding:4px 2px;font-size:12px;line-height:1.25;white-space:nowrap;background:color-mix(in srgb,var(--panel) 90%,transparent);box-shadow:0 2px 8px #0003}
+#tabs{position:absolute;z-index:3;top:calc(var(--hud,60px) - 4px);right:calc(12px + var(--sar));width:var(--pw);display:flex;gap:4px}
+#tabs button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:50px;padding:4px 2px;font-size:clamp(10px,3.2vw,12px);line-height:1.25;white-space:nowrap;background:color-mix(in srgb,var(--panel) 90%,transparent);box-shadow:0 2px 8px #0003}
 #tabs button:first-child{flex-grow:1.35}#tabs button.on{background:var(--sea);color:#fff;border-color:transparent}#tabs button.wide{flex-direction:row;font-size:14px;min-height:44px}
 #tabs i{font-style:normal;font-size:17px;height:21px;display:flex;align-items:flex-end;justify-content:center;gap:2px}#tabs u{width:6px;border-radius:2px;box-shadow:0 0 0 1px #0002}#tabs button.on u{box-shadow:0 0 0 1px #fff8}
-#side{position:absolute;z-index:2;top:calc(var(--tabs,120px) + 6px);right:calc(12px + var(--sar));width:min(370px,44vw);max-height:calc(100dvh - var(--tabs,120px) - 72px - var(--sab));overflow:auto;overscroll-behavior:contain;background:color-mix(in srgb,var(--panel) 95%,transparent);border-radius:16px;border:1px solid var(--line);padding:12px;box-shadow:0 6px 24px #0003}
+#side{position:absolute;z-index:2;top:calc(var(--tabs,120px) + 6px);right:calc(12px + var(--sar));width:var(--pw);max-height:calc(100dvh - var(--tabs,120px) - var(--camh,40px) - 26px - var(--sab));overflow:auto;overscroll-behavior:contain;background:color-mix(in srgb,var(--panel) 95%,transparent);border-radius:16px;border:1px solid var(--line);padding:12px;box-shadow:0 6px 24px #0003}
 #side:empty{display:none}
 .ph{position:sticky;top:-12px;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:-12px -12px 8px;padding:6px 6px 6px 14px;background:var(--panel);border-bottom:1px solid var(--line)}.ph h2{font-size:18px}.ph button{border:0;min-width:44px;background:none;font-size:18px}
 #bar{position:absolute;z-index:2;left:calc(12px + var(--sal));right:calc(var(--camw,350px) + 24px + var(--sar));bottom:calc(10px + var(--sab));display:flex;flex-direction:column;gap:6px;pointer-events:none}
-#now,#acts{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;pointer-events:auto;width:fit-content;max-width:100%}#now::-webkit-scrollbar,#acts::-webkit-scrollbar{display:none}#now:empty,#acts:empty{display:none}
-#acts button,#now button{flex:none;white-space:nowrap}#acts button:not(.pri):not(.sea),#now>*{box-shadow:0 2px 8px #0003}
-@media(max-height:560px){#hud{padding-top:calc(4px + var(--sat));padding-bottom:8px}.brand{display:none}.clock{margin-right:auto}#hud .speed button,#hud .menu{min-height:36px}#tabs button{min-height:40px}#tabs i{height:16px;font-size:13px}#side{padding:10px;font-size:13px;max-height:calc(100dvh - var(--tabs,100px) - 60px - var(--sab))}.ph{top:-10px;margin:-10px -10px 6px}#acts button,.cur{min-height:40px}}
-@media(max-aspect-ratio:1/1){
-#hud{flex-wrap:wrap;padding-left:calc(10px + var(--sal));padding-right:calc(10px + var(--sar))}.brand{display:none}.clock{font-size:15px;flex:1 1 auto}.money{font-size:15px}.speed{flex:1 0 auto}.speed button{min-width:44px;min-height:40px}#hud .menu{min-height:40px}
+#now,#acts{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}#now>*,#acts>*{pointer-events:auto;max-width:100%}#acts.all{max-height:50dvh;overflow-y:auto}#acts [hidden]{display:none}#acts button[data-a=more]{border-style:dashed}#now:empty,#acts:empty{display:none}
+#acts button,#now button{flex:none;overflow-wrap:anywhere}#now .q{background:var(--panel)}.cur>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cur>.bar{flex:0 1 90px;min-width:30px}#acts button:not(.pri):not(.sea),#now>*{box-shadow:0 2px 8px #0003}
+@media(max-height:560px){#hud{padding-top:calc(4px + var(--sat));padding-bottom:8px}.brand{display:none}.clock{margin-right:auto}#hud .speed button,#hud .menu{min-height:36px}#tabs button{min-height:40px}#tabs i{height:16px;font-size:13px}#side{padding:10px;font-size:13px}.ph{top:-10px;margin:-10px -10px 6px}#acts button,.cur{min-height:40px}}
+@media(max-aspect-ratio:1/1),(max-width:640px) and (min-height:441px){
+#hud{flex-wrap:wrap;padding-left:calc(10px + var(--sal));padding-right:calc(10px + var(--sar))}.brand{display:none}.clock{font-size:clamp(12px,4vw,15px);flex:1 0 auto}.money{font-size:clamp(12px,4vw,15px);padding:4px 10px}.speed{flex:1 0 auto}.speed button{min-width:44px;min-height:40px}#hud .menu{min-height:40px}
 #dock{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:6px;padding:0 calc(8px + var(--sar)) max(8px,var(--sab)) calc(8px + var(--sal));pointer-events:none}
 #dock>*{position:static;width:100%;max-width:680px;margin:0 auto;pointer-events:auto}#dock>#bar{pointer-events:none}
-#side{max-height:min(42dvh,440px)}.build #side{max-height:36dvh}
+#side{max-height:min(42dvh,440px,max(110px,100dvh - var(--hud,90px) - 262px - var(--sab)))}.build #side{max-height:min(36dvh,max(110px,100dvh - var(--hud,90px) - 262px - var(--sab)))}
 .items:not([style]){grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:128px;overflow-x:auto;overflow-y:hidden}}
 #gl,#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #cv{touch-action:none;cursor:pointer}
 #cam{position:absolute;right:calc(12px + var(--sar));bottom:calc(10px + var(--sab));display:flex;gap:6px}
-@media(max-aspect-ratio:1/1){#cam{bottom:auto;right:calc(8px + var(--sar));top:calc(var(--hud,100px) + 2px);flex-direction:column;align-items:flex-end}.open #fsb,.open #sndb,.open #roofb,.open #cam [data-a=zoom]{display:none}}
+@media(max-width:1080px){.open #bar{right:calc(var(--pw) + 24px + var(--sar))}.open #now .q{display:none}#cam{flex-wrap:wrap;justify-content:flex-end;max-width:206px}.open #fsb,.open #sndb,.open #roofb,.open #cam [data-a=zoom]{display:none}}
+@media(max-aspect-ratio:1/1),(max-width:640px) and (min-height:441px){#cam{bottom:auto;right:calc(8px + var(--sar));top:calc(var(--hud,100px) + 2px);flex-flow:column wrap-reverse;align-content:flex-start;align-items:flex-end;justify-content:flex-start;max-width:none;max-height:calc(100dvh - var(--hud,100px) - var(--dockh,120px) - 8px)}.open #fsb,.open #sndb,.open #roofb,.open #cam [data-a=zoom]{display:none}}
 #cam button[hidden]{display:none}
 #cam button[aria-pressed=true]{background:#ffd166!important}
 #cam button{min-width:44px;min-height:40px;padding:2px 8px;background:#ffffffe6;color:#1d2b2b;border:0;font-family:Mitr;font-size:18px;box-shadow:0 2px 8px #0003}
-#banner{position:absolute;left:calc(12px + var(--sal));right:calc(min(370px,44vw) + 24px + var(--sar));top:calc(var(--hud,60px) - 2px);display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:none}
-@media(max-width:600px) and (max-aspect-ratio:1/1){.clock{flex-basis:55%}}
-@media(max-aspect-ratio:1/1){#banner{left:10px;right:62px;top:calc(var(--hud,100px) + 2px);font-size:14px}}
+#banner{position:absolute;left:calc(12px + var(--sal));right:calc(var(--pw) + 24px + var(--sar));top:calc(var(--hud,60px) - 2px);display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:none}
+@media(max-aspect-ratio:1/1),(max-width:640px) and (min-height:441px){#banner{left:calc(10px + var(--sal));right:calc(var(--camw,44px) + 16px + var(--sar));top:calc(var(--hud,100px) + 2px);font-size:14px}}
+@media(max-width:860px) and (max-height:440px){#banner{top:calc(var(--tabs,90px) + 6px);right:calc(12px + var(--sar));font-size:13px}.open #banner{right:calc(var(--pw) + 24px + var(--sar))}#hud{gap:6px}.clock,.money{font-size:14px}.money{padding:3px 8px}#hud .speed button{min-width:36px;padding:2px 6px}#hud .menu{padding:2px 10px}}
 #banner>div{pointer-events:auto;background:#1d2b2bee;color:#fff;padding:8px 14px;border-radius:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 4px 16px #0003}
 #banner button{min-height:38px}
 .cur{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 6px 4px 12px;min-height:44px}
@@ -10823,15 +10826,24 @@ const SND_ACT={snd:snModal,sndmute:()=>{snMute();if(ui.modal)snModal()},sndq:snM
 // The 3D view fills the whole window. The five tabs, their panel, the action bar and the clock lie on top of it.
 // viewIns() is the part of the window those cover; updateCam() keeps the scene centred in what is left.
 const TABS=[['needs','ความต้องการ',''],['skills','ทักษะ','📚'],['career','อาชีพ','💼'],['people','ผู้คน','👥'],['goals','เป้าหมาย','🎯']];
-ui.side=false;ui.shop=true;
+ui.side=false;ui.shop=true;ui.more=false;
 const sideOpen=()=>build?ui.shop:ui.side;
-function tabTo(k){if(ui.side&&ui.tab==k)ui.side=false;else{ui.side=true;ui.tab=k;$('#side').scrollTop=0}}
+function tabTo(k){ui.more=false;if(ui.side&&ui.tab==k)ui.side=false;else{ui.side=true;ui.tab=k;$('#side').scrollTop=0}}
 function tabsHTML(){if(build)return`<button class="wide" data-a="shop" aria-expanded="${ui.shop}">${ui.shop?'▾ ซ่อน':'▴ เปิด'}${ui.hd?'แบบบ้าน':'ร้านเฟอร์นิเจอร์'}</button>`;
  return TABS.map(([k,l,ic])=>{const on=ui.side&&ui.tab==k;return`<button class="${on?'on':''}" data-a="tab" data-v="${k}" aria-expanded="${on}"><i aria-hidden="true">${k=='needs'?NEEDS.map(([n])=>{const v=Math.round(S.needs[n]);return`<u style="height:${Math.max(12,v)}%;background:${needCol(v)}"></u>`}).join(''):ic}</i>${l}</button>`}).join('')}
+// The action bar never runs off the screen: it wraps, and what does not fit in the allowed rows goes behind a "more" button.
+const docked=()=>getComputedStyle($('#dock')).display!='contents';
+let fitK='';function fitActs(){const el=$('#acts'),wh=S.loc+'|'+!!build+'|'+!!ui.map;if(ui.moreAt!=wh){ui.moreAt=wh;ui.more=false}
+ const k=[ui.last.acts,innerWidth,innerHeight,el.parentNode.clientWidth,ui.more,sideOpen(),docked(),document.fonts?document.fonts.status:''].join('|');if(k==fitK)return;fitK=k;
+ el.querySelectorAll('[data-a=more]').forEach(b=>b.remove());const B=[...el.children];B.forEach(b=>b.hidden=false);el.classList.remove('all');
+ const max=docked()&&sideOpen()?1:2,rows=()=>new Set([...el.children].filter(b=>!b.hidden).map(b=>Math.round(b.getBoundingClientRect().bottom))).size;if(rows()<=max)return;
+ const m=document.createElement('button');m.dataset.a='more';if(ui.more){el.classList.add('all');m.textContent='ย่อ ▾';m.setAttribute('aria-expanded','true');el.append(m);return}
+ m.setAttribute('aria-expanded','false');el.append(m);const rank=b=>b.dataset.a=='vact'?0:b.dataset.a=='phone'?1:b.classList.contains('pri')?3:b.classList.contains('sea')?4:2;let n=0;
+ for(const b of B.map((b,i)=>[b,i]).sort((a,b)=>rank(a[0])-rank(b[0])||b[1]-a[1]).map(x=>x[0])){b.hidden=true;m.textContent='เพิ่มเติม +'+ ++n;if(rows()<=max)break}}
 const INS={t:0,r:0,b:0,l:0,w:0,h:0,c:null};
-function viewIns(){const v=cv.getBoundingClientRect(),hud=$('#hud').getBoundingClientRect(),bar=$('#bar').getBoundingClientRect(),sd=$('#side').getBoundingClientRect(),tb=$('#tabs').getBoundingClientRect(),port=getComputedStyle($('#dock')).display!='contents';if(!v.height)return;
+function viewIns(){const v=cv.getBoundingClientRect(),hud=$('#hud').getBoundingClientRect(),bar=$('#bar').getBoundingClientRect(),sd=$('#side').getBoundingClientRect(),tb=$('#tabs').getBoundingClientRect(),port=docked();if(!v.height)return;
  INS.w=v.width;INS.h=v.height;INS.t=hud.bottom;INS.r=!port&&sd.width?v.right-sd.left:0;INS.b=v.bottom-(port?$('#dock').getBoundingClientRect().top:Math.min(bar.height?bar.top:v.bottom,v.bottom-8));
- const st=document.documentElement.style,set=(k,x)=>{x=Math.round(x)+'px';if(INS[k]!==x){INS[k]=x;st.setProperty(k,x)}};set('--hud',hud.bottom);set('--tabs',tb.bottom);if(!port)set('--camw',$('#cam').getBoundingClientRect().width)}
+ const st=document.documentElement.style,set=(k,x)=>{x=Math.round(x)+'px';if(INS[k]!==x){INS[k]=x;st.setProperty(k,x)}};set('--hud',hud.bottom);set('--tabs',tb.bottom);const cb=[...$('#cam').children].map(b=>b.getBoundingClientRect()).filter(r=>r.width);if(cb.length){set('--camw',Math.max(...cb.map(r=>r.right))-Math.min(...cb.map(r=>r.left)));set('--camh',Math.max(...cb.map(r=>r.bottom))-Math.min(...cb.map(r=>r.top)))}if(port)set('--dockh',v.bottom-$('#dock').getBoundingClientRect().top)}
 // eased copy of the insets, so opening a panel slides the scene instead of jumping
 function insNow(still){if(!INS.h)return null;if(!still||!INS.c){const T=[INS.t,INS.r,INS.b],key=INS.w+'x'+INS.h;if(!INS.c||INS.key!=key||matchMedia('(prefers-reduced-motion:reduce)').matches)INS.c=T;else INS.c=INS.c.map((x,i)=>Math.abs(T[i]-x)<.5?T[i]:x+(T[i]-x)*.2);INS.key=key}
  const[t,r,b]=INS.c,w=INS.w,h=INS.h;return{t,r,b,w,h,vw:Math.max(w*.3,w-r),vh:Math.max(h*.3,h-t-b)}}
@@ -10840,7 +10852,7 @@ function insO(){const i=insNow(1);if(!i)return{x:W/2,y:H/2,t:0,b:H};const k=H/i.
 let fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
 function fsInit(){const b=$('#fsb'),d=document;if(!b||!(d.fullscreenEnabled||d.webkitFullscreenEnabled))return;b.hidden=false;const u=()=>{const on=!!fsOn();b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'ออกจากโหมดเต็มจอ':'เล่นเต็มจอ')};u();d.addEventListener('fullscreenchange',u);d.addEventListener('webkitfullscreenchange',u)}
 function fsToggle(){const d=document,e=d.documentElement;try{const p=fsOn()?(d.exitFullscreen||d.webkitExitFullscreen).call(d):(e.requestFullscreen||e.webkitRequestFullscreen).call(e);if(p&&p.catch)p.catch(()=>{$('#fsb').hidden=true;toast('ที่นี่เปิดเต็มจอไม่ได้')})}catch(x){$('#fsb').hidden=true}}
-fsInit();addEventListener('resize',()=>{if(mode=='play')viewIns()});if(window.ResizeObserver){const o=new ResizeObserver(()=>{if(mode=='play')viewIns()});for(const q of['#hud','#dock','#bar','#side','#tabs','#cam'])o.observe($(q))}
+fsInit();const relay=()=>{if(mode=='play'){fitActs();viewIns()}};addEventListener('resize',relay);if(window.ResizeObserver){const o=new ResizeObserver(relay);for(const q of['#hud','#dock','#bar','#side','#tabs','#cam'])o.observe($(q))}
 function drawFloor(x,y,w,h,ts){const f=S.house.floor;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
  if(FIMG[f]&&typeof HIMG!='undefined'&&HIMG[FIMG[f][0]]){const im=HIMG[FIMG[f][0]],tw=ts*FIMG[f][1];for(let xx=x;xx<x+w;xx+=tw)for(let yy=y;yy<y+h;yy+=tw)g.drawImage(im,xx,yy,tw,tw)}
  else if(FIMG[f]){g.fillStyle={parquet:'#5a3a22',marble:'#e8dcc8',granite:'#a9a9a9',gcarpet:'#5c5c5c',bamboo:'#4a2c1a',ceramic:'#d9cdb4'}[f];g.fillRect(x,y,w,h)}
@@ -10905,7 +10917,7 @@ function bannerHTML(){
  if(S.speed==0)return'<div>หยุดเวลาอยู่</div>';return''}
 function hudHTML(){return[`${DAYS[wday()]} · วันที่ ${day()+1} · ${clockStr()}`,`${fm(S.money)} ฿`,['หยุด','1x','2x','3x'].map((l,i)=>`<button class="${S.speed==i?'on':''}" data-a="speed" data-v="${i}" aria-label="ความเร็ว ${l}">${l}</button>`).join('')]}
 function setH(el,k,h){if(ui.last[k]!==h){el.innerHTML=h;ui.last[k]=h}}
-function updateDOM(force){if(mode!='play')return;if(ui.pd&&!force)return;const[c,m,sp]=hudHTML();setH($('#clock'),'c',c);setH($('#money'),'m',m);setH($('#speed'),'s',sp);document.body.classList.toggle('build',!!build);document.body.classList.toggle('open',sideOpen());{const a=$('#side .items'),x=a?a.scrollLeft:0,y=a?a.scrollTop:0;setH($('#side'),'side',sideOpen()?sideHTML():'');const b=$('#side .items');if(a&&b&&a!==b){b.scrollLeft=x;b.scrollTop=y}}setH($('#tabs'),'tabs',tabsHTML());const[bn,ba]=barHTML().split('<span class="sp"></span>');setH($('#now'),'now',bn);setH($('#acts'),'acts',ba);setH($('#banner'),'ban',bannerHTML());viewIns()}
+function updateDOM(force){if(mode!='play')return;if(ui.pd&&!force)return;const[c,m,sp]=hudHTML();setH($('#clock'),'c',c);setH($('#money'),'m',m);setH($('#speed'),'s',sp);document.body.classList.toggle('build',!!build);document.body.classList.toggle('open',sideOpen());{const a=$('#side .items'),x=a?a.scrollLeft:0,y=a?a.scrollTop:0;setH($('#side'),'side',sideOpen()?sideHTML():'');const b=$('#side .items');if(a&&b&&a!==b){b.scrollLeft=x;b.scrollTop=y}}setH($('#tabs'),'tabs',tabsHTML());const[bn,ba]=barHTML().split('<span class="sp"></span>');setH($('#now'),'now',bn);setH($('#acts'),'acts',ba);fitActs();setH($('#banner'),'ban',bannerHTML());viewIns()}
 
 // ================= modals =================
 function jobsModal(){let h='<h2>ตำแหน่งงานว่างในเมืองฟ้าใส</h2><p class="mut">เริ่มจากตำแหน่งแรกของสายงาน แล้วไต่เต้าด้วยผลงานและทักษะ บางสายงานต้องมีทักษะพื้นฐานก่อนสมัคร</p>';
@@ -10937,7 +10949,7 @@ function drawCreate(){snapPerson($('#ccv'),{skin:cc.skin,hair:cc.hair,hs:cc.hs,s
 function showScreen(id){$('#title').style.display=id=='title'?'grid':'none';$('#create').style.display=id=='create'?'block':'none'}
 function startPlay(){fixGone(S);mode='play';showScreen(null);ui.last={};ui.gp={};updateDOM(true)}
 const ACT={
- speed:d=>{S.speed=+d.v},tab:d=>tabTo(d.v),tabx:()=>{ui.side=false},shop:()=>{ui.shop=!ui.shop},fs:fsToggle,menu:menuModal,build:enterBuild,buildoff:exitBuild,map:()=>{hidePop();ui.map=true},mapoff:()=>{ui.map=false},gohome:()=>travel('home'),
+ speed:d=>{S.speed=+d.v},tab:d=>tabTo(d.v),tabx:()=>{ui.side=false},shop:()=>{ui.shop=!ui.shop},more:()=>{ui.more=!ui.more;if(ui.more&&!build)ui.side=false},fs:fsToggle,menu:menuModal,build:enterBuild,buildoff:exitBuild,map:()=>{hidePop();ui.map=true},mapoff:()=>{ui.map=false},gohome:()=>travel('home'),
  phone:phoneModal,gowork:goWork,leavework:()=>endWork(false),wstyle:d=>{S.work.style=d.v},cancel:()=>{S.cur=null},unq:d=>{S.q.splice(+d.i,1)},vact:d=>enqueue({kind:'venue',aid:d.id}),
  pop:d=>{const f=ui.popFns[+d.i];hidePop();if(f)f()},brot:rotBuild,bcat:d=>{build.cat=d.v},btool:d=>{build.tool=build.tool==d.v?null:d.v;build.wa=null;build.sel=null;putBack()},extend:d=>extend(d.v),bsel:d=>{build.tool=null;build.wa=null;build.sel=build.sel==d.v?null:d.v;putBack()},
  floor:d=>{const f=FLOORS.find(x=>x[0]==d.v);if(flNow()==d.v)return;if(S.money<f[2])return toast('เงินไม่พอ','bad');S.money-=f[2];const l=vLv();if(l)S.house.lv[l-1].f=d.v;else S.house.floor=d.v},
