@@ -7400,11 +7400,11 @@ function enqueue(j){if(S.cur&&S.cur.auto)S.cur=null;S.q=S.q.filter(x=>!x.auto);i
 function startNext(){
  if(S.cur||!S.q.length)return;const j=S.q.shift();
  if(j.kind=='obj'){if(S.loc!='home')return;const it=S.house.items.find(i=>i.uid==j.uid);if(!it)return;const a=CAT[it.type].acts.find(x=>x.id==j.aid);const why=reqFail(a)||(a.sleep&&bedInUse(it)?'มีคนนอนอยู่บนเตียงนี้':'');if(why){toast(why,'bad');return}
-  let seat=null;if(it.type=='tv'){const so=S.house.items.filter(i=>i.type=='sofa');seat=so.sort((p1,p2)=>Math.hypot(p1.x-it.x,p1.y-it.y)-Math.hypot(p2.x-it.x,p2.y-it.y))[0]||null}else if(it.type.startsWith('fridge')&&['snack','sandwich'].includes(a.id))seat=S.house.items.find(i=>i.type=='table')||null;
+  let seat=null;if(it.type=='tv'){const so=S.house.items.filter(i=>i.type=='sofa');seat=so.sort((p1,p2)=>Math.hypot(p1.x-it.x,p1.y-it.y)-Math.hypot(p2.x-it.x,p2.y-it.y))[0]||null}else if(it.type.startsWith('fridge')&&['snack','sandwich'].includes(a.id))seat=(nearSpot('table')||{}).it||null;
   let p=seat&&findPath(ptile(),itemGoals(seat));if(!p&&it.type=='dbrack'){seat=null;p=findPath(ptile(),gyFront(it))}if(!p){seat=null;p=findPath(ptile(),itemGoals(it))}if(!p){toast('เดินไปไม่ถึง ลองจัดเฟอร์นิเจอร์ใหม่','bad');return}S.cur={kind:'obj',uid:it.uid,seat:seat?seat.uid:null,a,phase:'walk',path:p,el:0,auto:j.auto}}
  else if(j.kind=='goto'){const p=findPath(ptile(),new Set([j.x+','+j.y]));if(p)S.cur={kind:'goto',a:{l:'เดิน',dur:0},phase:'walk',path:p,el:0}}
  else if(j.kind=='venue'){const V=VEN[S.loc];const a=V&&V.acts.find(x=>x.id==j.aid);if(!a)return;const h=hour();if(!isOpen(V,h)){toast(V.n+' ปิดแล้ว','bad');return}const why=reqFail(a);if(why){toast(why,'bad');return}if(!payFor(a))return;S.cur={kind:'venue',a,phase:'do',el:0}}
- else if(j.kind=='social'&&goNear(j))return;
+ else if(j.kind=='social'&&!TOGO[j.iid]&&goNear(j))return;
  else if(j.kind=='social')doSocial(j.npc,j.iid,j.auto);
  else if(j.kind=='self'){if(!payFor(j.a))return;S.cur={kind:'self',a:j.a,phase:'do',el:0,auto:j.auto}}
 }
@@ -7541,6 +7541,7 @@ function doSocial(id,iid,auto,force){const n=NPCS.find(x=>x.id==id),it=INTER.fin
  if(where(n)!=S.loc){toast(n.n+' ไม่ได้อยู่ที่นี่แล้ว');return}
  if(iid=='dinner'&&!S.house.items.some(i=>i.type=='table')){toast('ต้องมีโต๊ะกินข้าวในบ้านก่อน ซื้อได้ในโหมดตกแต่งบ้าน','bad');return}
  if((iid=='night'||iid=='baby')&&!S.house.items.some(i=>i.type=='bed2')){toast('ต้องมีเตียงคู่ในบ้านก่อน ซื้อได้ในโหมดตกแต่งบ้าน','bad');return}
+ const go=TOGO[iid]&&S.loc=='home'?nearSpot(TOGO[iid]):null;if(go&&!go.path){toast(go.busy?'มีคนนอนอยู่บนเตียงนี้':'เดินไปไม่ถึง ลองจัดเฟอร์นิเจอร์ใหม่','bad');return}
  const r=rel(id);if(it.cost&&!force&&S.money<it.cost){toast('เงินไม่พอ ต้องใช้ '+fm(it.cost)+' ฿','bad');return}
  let ok,line,df=0,dr=0;
  if(it.rom&&!n.rom){ok=false;line=n.noRom;df=-1}
@@ -7563,9 +7564,9 @@ function doSocial(id,iid,auto,force){const n=NPCS.find(x=>x.id==id),it=INTER.fin
  if(ok&&iid=='invite'){travel('home');r.vf=S.t;r.vu=S.t+25+180;toast(n.n+' จะไปเที่ยวบ้านคุณ');return}
  if(!ok&&it.rom&&n.rom)addMl('โดนปฏิเสธ',-8,240);
  if(df<=-8)addMl('มีปากเสียงกับคนอื่น',-6,240);
- if(ok&&iid=='dinner'){S.cur={kind:'social',npc:id,a:{l:'กินข้าวกับ'+n.n,dur:50,per:{hunger:2.4,social:1,fun:.6},dine:1,done:'dinner',npc:id},phase:'do',el:0,auto};return}
- if(ok&&iid=='baby'){S.cur={kind:'social',npc:id,a:{l:'ขอมีลูกกับ'+n.n,dur:90,per:{social:.8,fun:.9},fast:1,intimate:1,done:'baby',npc:id},phase:'do',el:0,auto};return}
- if(ok&&iid=='night'){S.cur={kind:'social',npc:id,a:{l:'ใช้เวลาส่วนตัวกับ'+n.n,dur:90,per:{social:.8,fun:.9,energy:-.03},fast:1,intimate:1,done:'night',npc:id},phase:'do',el:0,auto};return}
+ if(ok&&iid=='dinner'){S.cur={kind:'social',npc:id,a:{l:'กินข้าวกับ'+n.n,dur:50,per:{hunger:2.4,social:1,fun:.6},dine:1,done:'dinner',npc:id},...goWith(go),el:0,auto};return}
+ if(ok&&iid=='baby'){S.cur={kind:'social',npc:id,a:{l:'ขอมีลูกกับ'+n.n,dur:90,per:{social:.8,fun:.9},fast:1,intimate:1,done:'baby',npc:id},...goWith(go),el:0,auto};return}
+ if(ok&&iid=='night'){S.cur={kind:'social',npc:id,a:{l:'ใช้เวลาส่วนตัวกับ'+n.n,dur:90,per:{social:.8,fun:.9,energy:-.03},fast:1,intimate:1,done:'night',npc:id},...goWith(go),el:0,auto};return}
  S.cur={kind:'social',npc:id,a:{l:(it.id=='date'&&ok?'ไปเดทกับ':{hug:'กอด',kiss:'จูบ',greet:'ทักทาย'}[iid]&&ok?{hug:'กอด',kiss:'จูบ',greet:'ทักทาย'}[iid]:'คุยกับ')+n.n,dur,per,fast,iid,ok},phase:'do',el:0,auto};
 }
 
@@ -8060,7 +8061,7 @@ function socialPair(me,m,mx,mz,c){const i=c.a.iid,close=c.a.ok&&(i=='hug'||i=='k
 function bedY(it){return it.type=='bed2'?(GLB.mbed?MBY:GLB.bed?.36:.55):.55}
 let MBY=.6;
 const HGS=[1,1,1.9,3.1]; // how much faster people move at each game speed
-function updHome(t){const U=SC.userData,s=sz(),na=nightA(hour())/.45,c=S.cur,doing=c&&c.phase=='do'&&c.kind=='obj',happy=mood()>-10,inti=isIntimate(),spN=!build&&!inti?spouseInBed():null,spB=spN&&(S.house.items.find(i=>i.uid==((doing&&c.a.sleep&&(c.seat||c.uid))))||{}).type=='bed2'?S.house.items.find(i=>i.uid==(c.seat||c.uid)):spN?S.house.items.find(i=>i.type=='bed2'):null;
+function updHome(t){const U=SC.userData,s=sz(),na=nightA(hour())/.45,c=S.cur,doing=c&&c.phase=='do'&&c.kind=='obj',happy=mood()>-10,inti=isIntimate(),spN=!build&&!inti?spouseInBed():null,spB=spN&&(S.house.items.find(i=>i.uid==((doing&&c.a.sleep&&(c.seat||c.uid))))||{}).type=='bed2'?S.house.items.find(i=>i.uid==(c.seat||c.uid)):spN?mainBed():null;
  for(const uid in U.items)animItem(U.items[uid],(doing&&c.uid==uid)||(fpIs(c)&&c.phase=='do'&&c.uid==uid)||famPlays(+uid),t,na);
  const rf=outV();lvFrame(U,t,rf);{const q=hMat('clear'),k=rf?0:na;q.opacity=.24+k*.62;q.color.set('#d4ecf6').convertSRGBToLinear().lerp(new THREE.Color(.012,.02,.05),k)}if(U.roof)U.roof.visible=rf;const cd=new THREE.Vector3(cam.position.x-orb.tx,0,cam.position.z-orb.tz).normalize();for(const w of U.walls){w.visible=rf||(w.userData.lv||0)<U.vlv||w.userData.n.dot(cd)<.25;if(w.userData.lit)w.userData.lit.visible=rf&&na>.3}
  for(const w of U.iws||[]){if((w.userData.lv||0)!=U.vlv){w.visible=rf;continue}w.visible=true;const cutw=!rf&&Math.abs(w.userData.n.dot(cd))>.6,P=w.userData.parts;P[0].visible=!cutw;P[1].visible=cutw;if(w.userData.dr)doorStep(w,cutw)}
@@ -8074,7 +8075,7 @@ function updHome(t){const U=SC.userData,s=sz(),na=nightA(hour())/.45,c=S.cur,doi
  U.grid.visible=!!build;
  {if(!U.hov){const hm=new THREE.Mesh(new THREE.RingGeometry(.3,.42,28),new THREE.MeshBasicMaterial({color:LC('#ffffff'),transparent:true,opacity:.75,depthWrite:false}));hm.rotation.x=-Math.PI/2;hm.raycast=()=>{};hm.renderOrder=5;SC.add(hm);U.hov=hm}
   const ht=ui.htile;U.hov.visible=!!(ht&&!build&&ui.ptype=='mouse'&&inH(ht.x,ht.y));if(U.hov.visible){const[hx,hz]=homeXZ(ht.x,ht.y);U.hov.position.set(hx,baseY(U.vlv)+.03,hz);U.hov.material.opacity=.55+Math.sin(t*4)*.2}}
- const me=P('me',myLook()),HY=me.userData.hipY||.92,LH=me.userData.H||1.85;if(me.parent!==SC)SC.add(me);let[px,pz]=homeXZ(S.pos.x,S.pos.y),py=0,o={dir:S.dir,t,happy,walk:c&&c.phase=='walk'&&S.speed>0&&!build,talk:c&&c.kind=='social'&&c.phase=='do'};
+ const me=P('me',myLook()),HY=me.userData.hipY||.92,LH=me.userData.H||1.85;if(me.parent!==SC)SC.add(me);let[px,pz]=homeXZ(S.pos.x,S.pos.y),py=0,o={dir:S.dir,t,happy,walk:c&&c.phase=='walk'&&!c.w&&S.speed>0&&!build,talk:c&&c.kind=='social'&&c.phase=='do'};
  let yaw=0,gy=null;const toW=(it,lx,lz)=>{const d=CAT[it.type],f=fp(it.type,it.r),a=-(it.r||0)*Math.PI/2,x=lx-d.w/2,z=lz-d.h/2,cs=Math.cos(a),sn=Math.sin(a);return[it.x+f.w/2-s.c/2+x*cs+z*sn,ly(it.y)+f.h/2-s.r/2-x*sn+z*cs]};
  if(doing&&c.kind!='kid'){const it=S.house.items.find(i=>i.uid==(c.seat||c.uid));if(it){const d=CAT[it.type],ix=0,iz=0;yaw=-(it.r||0)*Math.PI/2;
   if(['bed1','bed2'].includes(it.type)){px=ix+(it.type=='bed2'&&spB?.55:d.w/2);pz=iz+.19+LH;py=bedY(it);o={lie:1,bed:1,t}}
@@ -8087,9 +8088,9 @@ function updHome(t){const U=SC.userData,s=sz(),na=nightA(hour())/.45,c=S.cur,doi
   else if(GYM[it.type]){gy=gymSpot(it,c.a.id,me,[px,pz],(c.a.dur-c.el)/(rate()||2.5));px=gy.x;pz=gy.z;py=gy.y;yaw=gy.yaw;o={...gy.o,t,happy}}
   else yaw=0;if(!gy&&(yaw||['bed1','bed2','sofa','kbean','bath','shower','tread','pc','table'].includes(it.type)))[px,pz]=toW(it,px,pz)}}
  if(c&&c.a.lie)o={lie:1,t};
- const dine=c&&c.kind=='social'&&c.a.dine&&c.phase=='do',tb=dine&&S.house.items.find(i=>i.type=='table'),TS=(sd)=>GLB.table?(tSeat(U,tb,sd>0?0:1,toW),[1+sd*.62,1.31,sd>0?'left':'right']):[1,sd>0?1.95:.05,sd>0?'up':'down'];
+ const dine=c&&c.kind=='social'&&c.a.dine&&c.phase=='do',tb=dine&&(S.house.items.find(i=>i.uid==c.uid)||S.house.items.find(i=>i.type=='table')),TS=(sd)=>GLB.table?(tSeat(U,tb,sd>0?0:1,toW),[1+sd*.62,1.31,sd>0?'left':'right']):[1,sd>0?1.95:.05,sd>0?'up':'down'];
  if(tb){const[lx,lz,dd]=TS(1);[px,pz]=toW(tb,lx,lz);yaw=-(tb.r||0)*Math.PI/2;py=-.46+.92-HY;o={sit:1,dir:dd,t,happy,act:Math.floor(t/9)%2?'eat':'talk'}}
- let bed=null;if(inti){bed=S.house.items.find(i=>i.type=='bed2');if(bed){[px,pz]=toW(bed,.55,.19+LH);yaw=-(bed.r||0)*Math.PI/2;py=bedY(bed);o={lie:1,bed:1,t}}}
+ let bed=null;if(inti){bed=S.house.items.find(i=>i.uid==c.uid)||mainBed();if(bed){[px,pz]=toW(bed,.55,.19+LH);yaw=-(bed.r||0)*Math.PI/2;py=bedY(bed);o={lie:1,bed:1,t}}}
  if(!o.act)o.act=sAct(c);const kcar=kPicked(c);if(kcar)o.act='k_hold';const kd=bed||build?null:careMe(c,t,toW,HY,px,pz)||famMe(U,c,t,toW,HY);if(kd){px=kd.x;pz=kd.z;py=kd.y;yaw=0;o=kd.o}{const kk=(kd||kcar)&&kids().find(x=>x.id==c.npc);if(kk){const K=me.userData.K,km=PP[c.npc],kh=km?(km.userData.H||.62)*(km.scale.y||1):1;if(K){K.kid=kidScale(kk);K.kt=kd&&kd.kt?[kd.kt[0]/K.H,kd.kt[1]/K.H,kd.kt[2]]:null;K.ky=kh*(kd&&kd.o.act=='k_spoon'?.53:kd&&kd.o.act=='k_plate'?.66:.77)/K.H}}}if(o.sit&&(o.act=='cook'))o.act='eat';o.tone=toneOf(c);const mate=c&&(c.kind=='social'||c.kind=='kid')&&c.phase=='do'&&PP[c.npc]&&PP[c.npc].parent===SC?PP[c.npc]:null;if(kd){if(['k_kneel','k_ball','k_plate'].includes(o.act)&&mate)o.look=headOf(mate)}else if(mate&&!kcar)o.look=headOf(mate);else if(!c||c.phase!='do'){let bd=2.6;for(const n of guestsHere()){const q=PP[n.id];if(!q||q.parent!==SC||n.baby||(ui.gp[n.id]&&lvOf(ui.gp[n.id].y)!=lvOf(S.pos.y)))continue;const dd=Math.hypot(q.position.x-px,q.position.z-pz);if(dd<bd&&hsh(Math.floor(t/3.5),4)>.35){bd=dd;o.look=headOf(q)}}}
  o.gs=HGS[S.speed]||1;o.mood=mood()/70;pose(me,o);me.rotation.order='YXZ';if(o.sofa)me.rotation.set(0,0,Math.PI/2);me.rotation.y+=yaw;if(kd)me.rotation.y=kd.yaw;if(o.lie){me.position.set(px,py,pz);me.userData.gt=null}else{[px,pz]=glide(me,px,py,pz,t,c&&c.phase=='walk'?11:7);if(!mate||kd)settle(me,t,yaw)}U.me=[px,py,pz,!!o.lie];const meL=c&&(c.a.sleep||bed||tb)&&(bed||tb||doing)?baseY(lvOf((bed||tb||S.house.items.find(i=>i.uid==(c.seat||c.uid))||S.pos).y)):doing?baseY(lvOf(S.pos.y)):heightAt(px+s.c/2-.5,pz+s.r/2-.5+lvOf(S.pos.y)*UP),iL=i=>baseY(lvOf(i.y));
  const slp=doing&&c.a.sleep?(c.seat||c.uid):null;for(const[uid,bk]of U.blankets||[]){const ib=inti&&bed&&bed.uid==uid;bk.visible=!!(ib||uid==slp||(spB&&spB.uid==uid)||kidInBed(uid,c));if(ib){bk.scale.y=1+Math.sin(t*3)*.08;bk.position.y=bk.userData.y0+.1+Math.sin(t*2.3)*.02}else if(bk.visible){const kb=uid!=slp&&!(spB&&spB.uid==uid);bk.scale.y=(kb?.85:1)+Math.sin(t*1.4)*.03;bk.position.y=bk.userData.y0-(kb?.015:0)}}
@@ -9474,6 +9475,18 @@ function lvHTML(){const l=vLv(),n=nLv(),b=(k,t)=>lvCan(k)?`<button class="sea" d
  return'<h3 style="margin-top:0">ชั้นบนและดาดฟ้า</h3>'+(n?'<div class="cat">'+Array.from({length:n+1},(_,i)=>`<button class="${i==l?'on':''}" aria-pressed="${i==l}" data-a="lv" data-v="${i}">${lvName(i)}</button>`).join('')+'</div>':'')+'<div class="btns" style="margin:6px 0">'+b('room','สร้างชั้น 2')+b('deck','สร้างดาดฟ้า')+(n?`<button data-a="lvdrop">รื้อ${lvName(n)}</button>`:'')+'</div><p class="mut">'+(n?'เลือกชั้นที่จะตกแต่งจากปุ่มด้านบน แตะบันไดเพื่อย้ายหรือหมุน':'ได้บันไดมาพร้อมกัน ย้ายตำแหน่งบันไดทีหลังได้ ชั้นบนวางเฟอร์นิเจอร์ได้เหมือนชั้นล่าง')+'</p>'}
 // tap on the stairs in play
 function popStair(it){const G=stairG(it),up=meLv()<=G.l,go=(t,w)=>({l:w+lvName(lvOf(t.y)),f:()=>enqueue({kind:'goto',x:t.x,y:t.y})}),a=go(G.land,'ขึ้นไป'),b=go(G.entry,'ลงไป');showPop('บันได',up?[a]:[b])}
+// things two people do at a piece of furniture: both walk to it, whatever level each of them is on
+const TOGO={dinner:'table',baby:'bed2',night:'bed2'};
+// the nearest one the player can reach. Beds: indoors before the deck, a child's own bed last, never one somebody sleeps in
+function nearSpot(type){const L=S.house.items.filter(i=>i.type==type);if(!L.length)return null;let b=null,busy=0;for(const it of L){if(type=='bed2'&&bedInUse(it)){busy=1;continue}const path=findPath(ptile(),itemGoals(it));if(!path)continue;const d=path.length+(type=='bed2'?(isDeck(lvOf(it.y))?1e3:0)+(it.own?1e4:0):0);if(!b||d<b.d)b={it,path,d}}return b||{busy}}
+// the couple's bed when nobody has picked one
+const mainBed=()=>{const L=S.house.items.filter(i=>i.type=='bed2'),w=i=>(i.own?2:0)+(isDeck(lvOf(i.y))?1:0);return L.sort((a,b)=>w(a)-w(b))[0]||null};
+const goWith=g=>g?{tog:1,uid:g.it.uid,phase:'walk',path:g.path}:{phase:'do'};
+// every frame while they walk: sends the partner along (again after a reload); false = the partner has left the house
+function mateWalk(c){const p=ui.gp[c.npc];if(!guestsHere().some(n=>n.id==c.npc)){S.cur=null;toast(famName(c.npc)+' ไม่ได้อยู่ที่นี่แล้ว');return false}
+ if(p&&(ui.tgp!==p||ui.tgc!==c)){ui.tgp=p;ui.tgc=c;famStop(c.npc);const it=S.house.items.find(i=>i.uid==c.uid);p.path=it&&findPath({x:Math.round(p.x),y:Math.round(p.y)},itemGoals(it))||[]}return true}
+// the player is there: wait up to 30 minutes for the partner, then start with the partner at the player's side
+function mateLate(c){const p=ui.gp[c.npc];if(!p)return false;if(p.path.length){if(!c.w)c.w=S.t;if(S.t-c.w<30)return true}c.w=0;p.path=[];if(lvOf(p.y)!=lvOf(S.pos.y)||Math.hypot(p.x-S.pos.x,p.y-S.pos.y)>5){const q=freeNear(ptile());p.x=q.x;p.y=q.y}return false}
 // talking to someone on another level: walk to them first
 function goNear(j){if(S.loc!='home')return false;const g=ui.gp[j.npc];if(!g||lvOf(g.y)==lvOf(S.pos.y)||(j.tr=(j.tr||0)+1)>3)return false;const t=freeNear({x:Math.round(g.x),y:Math.round(g.y)}),o=occ(),near=new Set();for(const[dx,dy]of D4)if(inH(t.x+dx,t.y+dy)&&!o[(t.x+dx)+','+(t.y+dy)])near.add((t.x+dx)+','+(t.y+dy));near.add(t.x+','+t.y);const p=findPath(ptile(),near);if(!p||!p.length)return false;S.q.unshift(j);S.cur={kind:'goto',a:{l:'เดิน',dur:0},phase:'walk',path:p,el:0};return true}
 
@@ -11503,13 +11516,13 @@ function onTap(e){if(mode!='play'||ui.modal||!R)return;const p=cpt(e);ui.popAt=[
 // ================= guests =================
 function guestStep(dt){const gs=guestsHere(),now=performance.now();for(const id in ui.gp)if(!gs.find(n=>n.id==id))delete ui.gp[id];
  for(const n of gs){let p=ui.gp[n.id];if(p&&lvOf(p.y)>nLv())p=null;if(!p){const d=freeNear(door());p=ui.gp[n.id]={x:d.x,y:d.y,path:[],next:now+1500,dir:'up'}}if(n.baby||(S.cur&&S.cur.kind=='kid'&&S.cur.npc==n.id)){p.path=[];p.ka=p.go=p.fa=p.fg=null;p.fs=0;continue}const fl=famLife(n,p,now);if(fl==1||(!fl&&kidLife(n,p,now)))continue;
-  if(!fl&&!p.path.length&&now>p.next&&S.speed>0){const s=sz(),nl=nLv(),l0=lvOf(p.y),go=nl&&!(n.st=='toddler')&&Math.random()<.14,l=go?(l0+1+Math.floor(Math.random()*nl))%(nl+1):l0,tx=go?Math.floor(Math.random()*s.c):clamp(Math.round(p.x+rnd(-3,3)),0,s.c-1),ty=l*UP+(go?Math.floor(Math.random()*s.r):clamp(Math.round(ly(p.y)+rnd(-3,3)),0,s.r-1));const pt=findPath({x:Math.round(p.x),y:Math.round(p.y)},new Set([tx+','+ty]));p.path=pt||[];p.next=now+rnd(2500,6000)}
+  if(!fl&&!p.path.length&&now>p.next&&S.speed>0&&!(S.cur&&S.cur.tog&&S.cur.npc==n.id)){const s=sz(),nl=nLv(),l0=lvOf(p.y),go=nl&&!(n.st=='toddler')&&Math.random()<.14,l=go?(l0+1+Math.floor(Math.random()*nl))%(nl+1):l0,tx=go?Math.floor(Math.random()*s.c):clamp(Math.round(p.x+rnd(-3,3)),0,s.c-1),ty=l*UP+(go?Math.floor(Math.random()*s.r):clamp(Math.round(ly(p.y)+rnd(-3,3)),0,s.r-1));const pt=findPath({x:Math.round(p.x),y:Math.round(p.y)},new Set([tx+','+ty]));p.path=pt||[];p.next=now+rnd(2500,6000)}
   let rem=[0,1.35,2.4,3.6][S.speed]*dt*(nLv()&&stairAt(Math.round(p.x),Math.round(p.y))?.65:1);while(rem>0&&p.path.length){const t=p.path[0];lvShift(p,t);const dx=t.x-p.x,dy=t.y-p.y,dd=Math.hypot(dx,dy);p.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');if(dd<=rem){p.x=t.x;p.y=t.y;p.path.shift();rem-=dd}else{p.x+=dx/dd*rem;p.y+=dy/dd*rem;rem=0}}}}
 
 // ================= loop =================
-function walkStep(dt){const c=S.cur;if(!c||c.phase!='walk')return;let rem=[0,1.8,3.5,5.7][S.speed]*dt*(nLv()&&stairAt(Math.round(S.pos.x),Math.round(S.pos.y))?.65:1);
+function walkStep(dt){const c=S.cur;if(!c||c.phase!='walk'||(c.tog&&!mateWalk(c)))return;let rem=[0,1.8,3.5,5.7][S.speed]*dt*(nLv()&&stairAt(Math.round(S.pos.x),Math.round(S.pos.y))?.65:1);
  while(rem>0&&c.path.length){const t=c.path[0];lvShift(S.pos,t);const dx=t.x-S.pos.x,dy=t.y-S.pos.y,d=Math.hypot(dx,dy);S.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');if(d<=rem){S.pos.x=t.x;S.pos.y=t.y;c.path.shift();rem-=d}else{S.pos.x+=dx/d*rem;S.pos.y+=dy/d*rem;rem=0}}
- if(!c.path.length){if(c.kind=='goto'){S.cur=null;startNext();return}if(c.a.cost&&!payFor(c.a)){S.cur=null;return}
+ if(!c.path.length){if(c.tog&&mateLate(c))return;if(c.kind=='goto'){S.cur=null;startNext();return}if(c.a.cost&&!payFor(c.a)){S.cur=null;return}
   const it=S.house.items.find(i=>i.uid==c.uid);if(it){const d=CAT[it.type],dx=it.x+d.w/2-.5-S.pos.x,dy=it.y+d.h/2-.5-S.pos.y;S.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')}
   c.phase='do';if(c.a.id=='dress')wardModal({id:'me'})}}
 function frame(ts){if(mode=='play'&&!paceDue(ts,ptrs.size>0)){requestAnimationFrame(frame);return}const dt=Math.min(.1,(ts-(ui.lastT||ts))/1000);ui.lastT=ts;
