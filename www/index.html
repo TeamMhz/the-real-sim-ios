@@ -7446,7 +7446,7 @@ function autonomy(){
 }
 
 // ================= time =================
-function rate(){if(mode!='play'||build||ui.modal||S.speed==0)return 0;const c=S.cur;const fast=S.loc=='travel'||S.loc=='work'||(c&&c.phase=='do'&&c.a.fast);return fast?60:[0,2.5,7,18][S.speed]}
+function rate(){if(mode!='play'||build||ui.modal||S.speed==0)return 0;const c=S.cur;if(lvEve())return lvRate();const fast=S.loc=='travel'||S.loc=='work'||(c&&c.phase=='do'&&c.a.fast);return fast?60:[0,2.5,7,18][S.speed]}
 function tick(){
  S.t++;const c=S.cur,doing=c&&c.phase=='do',sl=doing&&c.a.sleep,T=S.trait,dm=sl?.45:1;
  const dec={hunger:.085*(T=='foodie'?1.2:1),energy:.06,fun:.07*(T=='hard'?1.2:T=='cheer'?.75:1),social:.05*(T=='social'?1.2:1),hygiene:.05*(T=='neat'?.65:1)};
@@ -7561,7 +7561,7 @@ function doSocial(id,iid,auto,force){const n=NPCS.find(x=>x.id==id),it=INTER.fin
  if(!r.met){r.met=1;emit('meet');log('ได้รู้จักกับ'+n.n)}
  emit('social');addXp('charisma',.06);if(ok&&iid=='joke')emit('joke_ok');
  ui.bub={id,txt:line,u:performance.now()+4500};log(n.n+': “'+line+'”');
- let dur=10,per={social:1.6,fun:.3},fast=0;
+ let dur=10,per={social:1.6,fun:.3},fast=0;if(ok&&r.st&&(iid=='kiss'||iid=='hug'))dur=iid=='kiss'?22:16;
  if(ok&&it.cost&&!force)S.money-=it.cost;
  if(ok&&iid=='date'){dur=120;per={social:.9,fun:.7};fast=1;addMl('เดทสุดประทับใจ',14,720)}
  if(ok&&iid=='confess'){r.st='partner';addMl('เพิ่งได้เป็นแฟนกัน!',18,1440);toast(n.n+' ตกลงเป็นแฟนกับคุณแล้ว','good');log('ได้คบกับ'+n.n)}
@@ -7850,7 +7850,7 @@ const PJ={shirt:'#a9c4ef',pants:'#7d9bd1'};
 function myLook(){const c=S.cur,lk=S.look;if(!c||c.phase!='do'||!c.a)return lk;const mk=modelFor('me',lk);if(mk&&MD[mk])return lk;
  if(c.a.sleep)return Object.assign({},lk,PJ);if(isShower())return Object.assign({},lk,{shirt:lk.skin,pants:lk.skin});return lk}
 function isShower(){const c=S.cur;return !!(c&&c.phase=='do'&&c.a&&c.a.ev=='shower')}
-function P(id,lk){lk=folkOf(id,lk);const mk=modelFor(id,lk);if(!(mk&&MD[mk])&&S&&S.wear)lk=wearLook(id,lk);const k=JSON.stringify(lk)+Q+(mk&&MD[mk]?mk:'')+(mk=='cu'&&MD.cu?JSON.stringify(cuNow(id,lk)):'');let p=PP[id];if(!p||p.userData.lk!==k){if(p&&p.parent)p.parent.remove(p);cuFree(p);p=makeAny(lk,id);if(!HITM)HITM=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});const hp=new THREE.Mesh(G('hitp',()=>new THREE.CylinderGeometry(.34,.34,1.75,10)),HITM);hp.position.y=.88;hp.castShadow=hp.receiveShadow=false;hp.userData.hit=1;p.add(hp);p.userData.lk=k;p.userData.kind=id=='me'?'me':'npc';p.userData.id=id;PP[id]=p}if(p.userData.wu||(S&&S.wear&&S.wear[id])||(S&&S.loc=='beach'&&swimOn(id)))dress(p,wearNow(id));return p}
+function P(id,lk){lk=folkOf(id,lk);const mk=modelFor(id,lk);if(!(mk&&MD[mk])&&S&&S.wear)lk=wearLook(id,lk);const k=JSON.stringify(lk)+Q+(mk&&MD[mk]?mk:'')+(mk=='cu'&&MD.cu?JSON.stringify(cuNow(id,lk)):'');let p=PP[id];if(!p||p.userData.lk!==k){if(p&&p.parent)p.parent.remove(p);cuFree(p);p=makeAny(lk,id);if(!HITM)HITM=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});const hp=new THREE.Mesh(G('hitp',()=>new THREE.CylinderGeometry(.34,.34,1.75,10)),HITM);hp.position.y=.88;hp.castShadow=hp.receiveShadow=false;hp.userData.hit=1;p.add(hp);p.userData.lk=k;p.userData.kind=id=='me'?'me':'npc';p.userData.id=id;PP[id]=p}if(p.userData.wu||(S&&S.wear&&S.wear[id])||(S&&S.loc=='beach'&&swimOn(id))||lvWears(id))dress(p,wearNow(id));if(lvWears(id))lvSolid(p);return p}
 function pose(g,{walk=false,dir='down',sit=false,lie=false,t=0,happy=true,talk=false}={}){const u=g.userData;if(u.rig)return poseRig(g,arguments[1]||{});const s=u.seed||0;if(!u.K)u.K=initKin(g,u.b,{head:u.hd,upL:u.R,upR:u.L,lgL:u.RK,lgR:u.LK,arL:u.AR,arR:u.AL,faL:u.ER,faR:u.EL},1.85,{ex:{hdL:new THREE.Vector3(.13,.475,0),hdR:new THREE.Vector3(-.13,.475,0)}});poseRig(g,arguments[1]||{});
  const bl=lie||((t+s)%4.3)<.13;for(const e of u.eyes)e.scale.y=bl?.15:1;
  u.mouth.rotation.z=happy?Math.PI:0;u.mouth.position.y=happy?-.15:-.175;u.mouth.scale.x=talk?1+Math.abs(Math.sin(t*9))*.25:1;
@@ -8100,9 +8100,9 @@ function updHome(t){const U=SC.userData,s=sz(),na=nightA(hour())/.45,c=S.cur,doi
  if(c&&c.a.lie)o={lie:1,t};
  const dine=c&&c.kind=='social'&&c.a.dine&&c.phase=='do',tb=dine&&(S.house.items.find(i=>i.uid==c.uid)||S.house.items.find(i=>kd(i)=='table')),TS=(sd)=>CAT[tb.type].tb?(tSeat(U,tb,sd>0?0:1,toW),(q=>[q[0],q[1],q[3]?'up':'down'])(famSeat(tb,sd>0?0:1))):GLB.table?(tSeat(U,tb,sd>0?0:1,toW),[1+sd*.62,1.31,sd>0?'left':'right']):[1,sd>0?1.95:.05,sd>0?'up':'down'];
  if(tb){const[lx,lz,dd]=TS(1);[px,pz]=toW(tb,lx,lz);yaw=-(tb.r||0)*Math.PI/2;py=-.46+.92-HY;o={sit:1,dir:dd,t,happy,act:Math.floor(t/9)%2?'eat':'talk'}}
- let bed=null;if(inti){bed=S.house.items.find(i=>i.uid==c.uid)||mainBed();if(bed){[px,pz]=toW(bed,bdX(bed,-1),bdZ(bed)+LH);yaw=-(bed.r||0)*Math.PI/2;py=bedY(bed);o={lie:1,bed:1,t}}}
- if(!o.act)o.act=sAct(c);const kcar=kPicked(c);if(kcar)o.act='k_hold';const kcp=bed||build?null:careMe(c,t,toW,HY,px,pz)||famMe(U,c,t,toW,HY);if(kcp){px=kcp.x;pz=kcp.z;py=kcp.y;yaw=0;o=kcp.o}{const kk=(kcp||kcar)&&kids().find(x=>x.id==c.npc);if(kk){const K=me.userData.K,km=PP[c.npc],kh=km?(km.userData.H||.62)*(km.scale.y||1):1;if(K){K.kid=kidScale(kk);K.kt=kcp&&kcp.kt?[kcp.kt[0]/K.H,kcp.kt[1]/K.H,kcp.kt[2]]:null;K.ky=kh*(kcp&&kcp.o.act=='k_spoon'?.53:kcp&&kcp.o.act=='k_plate'?.66:.77)/K.H}}}if(o.sit&&(o.act=='cook'))o.act='eat';o.tone=toneOf(c);const mate=c&&(c.kind=='social'||c.kind=='kid')&&c.phase=='do'&&PP[c.npc]&&PP[c.npc].parent===SC?PP[c.npc]:null;if(kcp){if(['k_kneel','k_ball','k_plate'].includes(o.act)&&mate)o.look=headOf(mate)}else if(mate&&!kcar)o.look=headOf(mate);else if(!c||c.phase!='do'){let bd=2.6;for(const n of guestsHere()){const q=PP[n.id];if(!q||q.parent!==SC||n.baby||(ui.gp[n.id]&&lvOf(ui.gp[n.id].y)!=lvOf(S.pos.y)))continue;const dd=Math.hypot(q.position.x-px,q.position.z-pz);if(dd<bd&&hsh(Math.floor(t/3.5),4)>.35){bd=dd;o.look=headOf(q)}}}
- o.gs=HGS[S.speed]||1;o.mood=mood()/70;pose(me,o);me.rotation.order='YXZ';if(o.sofa)me.rotation.set(0,0,Math.PI/2);me.rotation.y+=yaw;if(kcp)me.rotation.y=kcp.yaw;if(o.lie){me.position.set(px,py,pz);me.userData.gt=null}else{[px,pz]=glide(me,px,py,pz,t,c&&c.phase=='walk'?11:7);if(!mate||kcp)settle(me,t,yaw)}U.me=[px,py,pz,!!o.lie];const meL=c&&(c.a.sleep||bed||tb)&&(bed||tb||doing)?baseY(lvOf((bed||tb||S.house.items.find(i=>i.uid==(c.seat||c.uid))||S.pos).y)):doing?baseY(lvOf(S.pos.y)):heightAt(px+s.c/2-.5,pz+s.r/2-.5+lvOf(S.pos.y)*UP),iL=i=>baseY(lvOf(i.y));
+ let bed=null;const lv=lvStep(me,px,pz,t);if(inti&&!lv){bed=S.house.items.find(i=>i.uid==c.uid)||mainBed();if(bed){[px,pz]=toW(bed,bdX(bed,-1),bdZ(bed)+LH);yaw=-(bed.r||0)*Math.PI/2;py=bedY(bed);o={lie:1,bed:1,t}}}
+ if(!o.act)o.act=sAct(c);const kcar=kPicked(c);if(kcar)o.act='k_hold';const kcp=bed||build||lv?null:careMe(c,t,toW,HY,px,pz)||famMe(U,c,t,toW,HY);if(kcp){px=kcp.x;pz=kcp.z;py=kcp.y;yaw=0;o=kcp.o}{const kk=(kcp||kcar)&&kids().find(x=>x.id==c.npc);if(kk){const K=me.userData.K,km=PP[c.npc],kh=km?(km.userData.H||.62)*(km.scale.y||1):1;if(K){K.kid=kidScale(kk);K.kt=kcp&&kcp.kt?[kcp.kt[0]/K.H,kcp.kt[1]/K.H,kcp.kt[2]]:null;K.ky=kh*(kcp&&kcp.o.act=='k_spoon'?.53:kcp&&kcp.o.act=='k_plate'?.66:.77)/K.H}}}if(o.sit&&(o.act=='cook'))o.act='eat';o.tone=toneOf(c);const mate=c&&(c.kind=='social'||c.kind=='kid')&&c.phase=='do'&&PP[c.npc]&&PP[c.npc].parent===SC?PP[c.npc]:null;if(kcp){if(['k_kneel','k_ball','k_plate'].includes(o.act)&&mate)o.look=headOf(mate)}else if(mate&&!kcar)o.look=headOf(mate);else if(!c||c.phase!='do'){let bd=2.6;for(const n of guestsHere()){const q=PP[n.id];if(!q||q.parent!==SC||n.baby||(ui.gp[n.id]&&lvOf(ui.gp[n.id].y)!=lvOf(S.pos.y)))continue;const dd=Math.hypot(q.position.x-px,q.position.z-pz);if(dd<bd&&hsh(Math.floor(t/3.5),4)>.35){bd=dd;o.look=headOf(q)}}}
+ if(lv){[px,pz]=lvPose(lv.A,t);py=0;o={}}else{o.gs=HGS[S.speed]||1;o.mood=mood()/70;pose(me,o);me.rotation.order='YXZ';if(o.sofa)me.rotation.set(0,0,Math.PI/2);me.rotation.y+=yaw;if(kcp)me.rotation.y=kcp.yaw;if(o.lie){me.position.set(px,py,pz);me.userData.gt=null}else{[px,pz]=glide(me,px,py,pz,t,c&&c.phase=='walk'?11:7);if(!mate||kcp)settle(me,t,yaw)}}U.me=[px,py,pz,!!o.lie];const meL=c&&(c.a.sleep||bed||tb)&&(bed||tb||doing)?baseY(lvOf((bed||tb||S.house.items.find(i=>i.uid==(c.seat||c.uid))||S.pos).y)):doing?baseY(lvOf(S.pos.y)):heightAt(px+s.c/2-.5,pz+s.r/2-.5+lvOf(S.pos.y)*UP),iL=i=>baseY(lvOf(i.y));
  const slp=doing&&c.a.sleep?(c.seat||c.uid):null;for(const[uid,bk]of U.blankets||[]){const ib=inti&&bed&&bed.uid==uid;bk.visible=!!(ib||uid==slp||(spB&&spB.uid==uid)||kidInBed(uid,c));if(ib){bk.scale.y=1+Math.sin(t*3)*.08;bk.position.y=bk.userData.y0+.1+Math.sin(t*2.3)*.02}else if(bk.visible){const kb=uid!=slp&&!(spB&&spB.uid==uid);bk.scale.y=(kb?.85:1)+Math.sin(t*1.4)*.03;bk.position.y=bk.userData.y0-(kb?.015:0)}}
  const gs=guestsHere(),sw=build?[]:NPCS.filter(n=>where(n)=='street'),ids=new Set(gs.concat(sw).map(n=>n.id));SC.children.filter(x=>x.userData.kind=='npc'&&!ids.has(x.userData.id)).forEach(x=>SC.remove(x));U.gp=[];
  if(U.btub)U.btub.visible=false;if(U.kp)for(const q of U.kp.g.children)q.visible=false;let i0=0;for(const n of gs){i0++;const p=ui.gp[n.id];if(!p)continue;const m=P(n.id,n.look);if(m.parent!==SC)SC.add(m);const r2=S.rel[n.id];m.scale.setScalar(n.sc||1);
@@ -8118,6 +8118,7 @@ function updHome(t){const U=SC.userData,s=sz(),na=nightA(hour())/.45,c=S.cur,doi
   if(tb&&c.npc==n.id){const[lx,lz,dd]=TS(-1),[wx,wz]=toW(tb,lx,lz);m.position.set(wx,-.46+.92-(m.userData.hipY||.92),wz);pose(m,{sit:1,dir:dd,t,happy:true,npc:1,act:Math.floor(t/9)%2?'talk':'eat',look:headOf(me)});m.rotation.order='YXZ';m.rotation.y+=-(tb.r||0)*Math.PI/2;U.gp.push([n,wx,wz,iL(tb)]);continue}
   if(spB&&spN.id==n.id){const[wx,wz]=toW(spB,bdX(spB,1),bdZ(spB)+(m.userData.H||1.85)),[tx,tz]=toW(spB,bdX(spB,1),1.2);m.position.set(wx,bedY(spB),wz);pose(m,{lie:1,bed:1,t});m.rotation.order='YXZ';m.rotation.y=-(spB.r||0)*Math.PI/2;U.gp.push([n,tx,tz,iL(spB)]);continue}
   if(inti&&bed&&c.npc==n.id){const[wx,wz]=toW(bed,bdX(bed,1),bdZ(bed)+(m.userData.H||1.85)),[tx,tz]=toW(bed,bdX(bed,1),1.2);m.position.set(wx,bedY(bed),wz);pose(m,{lie:1,bed:1,t});m.rotation.order='YXZ';m.rotation.y=-(bed.r||0)*Math.PI/2;U.gp.push([n,tx,tz,iL(bed)]);continue}
+  if(lv&&lv.id==n.id){const q=lvPose(lv.B,t,{npc:1});if(!p.lv){p.lv=1;p.path=[]}if(lvOf(p.y)!=lvOf(S.pos.y)||Math.hypot(p.x-S.pos.x,p.y-S.pos.y)>1.6){const f=freeNear(ptile());p.x=f.x;p.y=f.y}U.gp.push([n,q[0],q[1],meL]);continue}
   const pair0=c&&(c.kind=='social'||c.kind=='kid')&&c.npc==n.id&&c.phase=='do';if(pair0&&lvOf(p.y)!=lvOf(S.pos.y)){const q=freeNear(ptile());p.x=q.x;p.y=q.y;p.path=[]}const XZ=homeXZ(p.x,p.y),[x,z]=pair0?XZ:glide(m,XZ[0],0,XZ[1],t,9);const pair=c&&(c.kind=='social'||c.kind=='kid')&&c.npc==n.id&&c.phase=='do'&&!c.a.dine&&!c.a.intimate&&!c.a.fast;const hold=!pair&&S.cgVis&&S.cgVis.sp==n.id&&S.cgVis.u>S.t;pose(m,{tod:n.st=='toddler',gs:HGS[S.speed]||1,mood:r2&&r2.f>=60?.6:0,walk:!pair&&p.path&&p.path.length>0,dir:p.dir,t,happy:!r2||r2.f>=0,talk:pair,npc:1,tone:pair?toneOf(c):null,act:pair?sAct(c,1):hold?'k_hold':null,look:hold?null:pair||(lvOf(p.y)==lvOf(S.pos.y)&&Math.hypot(me.position.x-m.position.x,me.position.z-m.position.z)<3&&hsh(Math.floor(t/3+i0),i0)>.45)?headOf(me):null});
   if(pair0&&!pair)m.position.set(x,0,z);if(pair){m.position.set(x,0,z);const[nx,nz]=socialPair(me,m,px,pz,c);U.gp.push([n,nx,nz]);continue}U.gp.push([n,x,z])}
  {const zS=s.r/2+4+1.55,L=60;sw.forEach((n,i)=>{const m=P(n.id,n.look);if(m.parent!==SC)SC.add(m);const v=1.05+(i%3)*.14,fw=i%2==0,ph=((t*v+i*17.3)%L+L)%L,x=fw?-L/2+ph:L/2-ph,z=zS+(fw?-.4:.4);m.position.set(x,.13,z);pose(m,{walk:true,dir:fw?'right':'left',t,happy:true,act:i%4==2?'phone':null});U.gp.push([n,x,z,0])})}
@@ -8174,14 +8175,15 @@ function updVenue(t){const V=VEN[S.loc];if(!V)return;const U=SC.userData,ps=peop
    if(!a.near){if(a.md=='at'||(a.md=='go'&&!a.path.length)||(go&&a.md=='go'&&(a.rp=(a.rp||0)+dt)>.7)){a.rp=0;const vb=vBeside(loc,me,a);a.path=vgPath(loc,a.x,a.z,...vb);if(vb[1]<-1.3&&TA=='splash')a.path.push(vb);a.md='go'}vStep(loc,A,a,dt,gs);const[x,z]=vPose(A,m,a,t,dt,gs,{act:null,npc:1});wait=wait||m;U.np.push([n,x,z]);return}
    let x,z;if(tm&&go){const nx=-(me.dz||0)*.62,nz=(me.dx||0)*.62;[x,z]=glide(m,mx+nx,0,mz+nz,t,6);pose(m,{walk:gs>0,gs,t,npc:1,look:hsh(Math.floor(t/3),i)>.4?headOf(me0):null})}
    else if(tm){[x,z]=glide(m,mx+(TA=='sway'?.62:.85),my,mz+.05,t,4);pose(m,{t,act:sAct(tg,1),npc:1,look:headOf(me0)});faceTo(m,x,z,mx,mz);pairN=m}
-   else{pose(m,{t,npc:1,tone:toneOf(c0),act:sAct(c0,1),look:headOf(me0)});m.position.set(a.x,0,a.z);pairN=m;[x,z]=socialPair(me0,m,mx,mz,c0)}
+   else{pose(m,{t,npc:1,tone:toneOf(c0),act:sAct(c0,1),look:headOf(me0)});m.position.set(a.x,0,a.z);pairN=m;[x,z]=socialPair(me0,m,mx,mz,c0);const lp=me.sp?null:lvStep(me0,mx,mz,t);if(lp)[x,z]=lvPose(lp.B,t,{npc:1})}
    a.x=x;a.z=z;a.y=0;a.yaw=m.rotation.y;a.md='at';a.sp=null;a.ax=null;a.m=m;U.np.push([n,x,z]);return}
   if(a.cm){a.cm=0;a.fast=1;a.near=0;a.sp=null;a.lp=null;a.md='at';a.act=null;a.until=t+vRnd(1.5,5)}
   vStep(loc,A,a,dt,gs);if(a.md=='at'&&a.k==1&&!a.until)a.until=t+(a.sp&&a.sp.h!=null?vRnd(40,110):a.sp&&/yoga|tread|dance|dj|sing|guitar|sun|floor/.test(a.act||'')?vRnd(35,80):vRnd(12,34))/Math.max(1,gs);
   if(a.until&&t>a.until&&a.md=='at'&&gs||a.md=='loop'&&a.end<0){a.until=0;vLeave(loc,A,a,vChoose(loc,A,a),t)}
   if(a.sp&&a.md=='at'&&a.sp.acts.length>1&&gs){if(!a.na)a.na=t+vRnd(12,30);if(t>a.na){a.na=0;a.act=a.sp.acts[Math.floor(Math.random()*a.sp.acts.length)]||null}}
   const[x,z]=vPose(A,m,a,t,dt,gs,{npc:1,look2:hsh(Math.floor(t/3.3+i),i)>.74&&Math.hypot(a.x-mx,a.z-mz)<4?headOf(me0):null});U.np.push([n,x,z])});
- if(pairN&&me.lp==null){const ry=me0.rotation.y;pose(me0,{t,act:sAct(c0),tone:toneOf(c0),look:headOf(pairN),mood:me.mood});faceTo(me0,mx,mz,pairN.position.x,pairN.position.z);glide(me0,mx,my,mz,t,14);me.yaw=me0.rotation.y}
+ if(pairN&&LV.p&&LV.p.t===t){lvPose(LV.p.A,t);me.yaw=me0.rotation.y}
+ else if(pairN&&me.lp==null){const ry=me0.rotation.y;pose(me0,{t,act:sAct(c0),tone:toneOf(c0),look:headOf(pairN),mood:me.mood});faceTo(me0,mx,mz,pairN.position.x,pairN.position.z);glide(me0,mx,my,mz,t,14);me.yaw=me0.rotation.y}
  else if(swim&&loc=='beach'&&me.md=='at'){seaSwim(me0,me,t,dt,gs);mx=me.x;mz=me.z;my=seaH(mx,mz,t)-.9}
  else if((lie||swim||TA=='splash')&&me.md=='at'){pose(me0,{lie,t,float:swim,dir:swim?'right':'down',act:sAct(c0)});if(lie){me0.position.set(mx,.1,mz);me0.userData.gt=null}else glide(me0,mx,my,mz,t,6);me.yaw=me0.rotation.y}
  else{const fq=famLook();const w=wait&&me.md=='at'?Math.atan2(wait.position.x-mx,wait.position.z-mz):null,s=VSIT(me);vPose(A,me0,me,t,dt,gs,{act:sAct(c0),rem:c0&&c0.phase=='do'&&c0.a.dur?(c0.a.dur-(c0.el||0))/(rate()||2.5):null,ry:w!=null&&!s?w:me.md=='at'&&!me.sp?(typeof want=='number'||want=='home'?0:me.yaw):null,look:wait?headOf(wait):fq?headOf(fq):null});me0.userData.gt=null}
@@ -8231,14 +8233,14 @@ function bubbleSmall(x,y,t){const z=Z();g.font='500 '+14*z+'px Mitr,sans-serif';
 function thought(x,y){if(S.cur&&S.cur.phase=='do')return;let k=null,v=101;for(const[n,l]of NEEDS)if(S.needs[n]<18&&S.needs[n]<v){v=S.needs[n];k=n}if(!k)return;bubbleSmall(x,y,{hunger:'หิวจัง',energy:'ง่วงมาก',fun:'เบื่อจัง',social:'เหงาจัง',hygiene:'อยากอาบน้ำ'}[k])}
 function overlay(base){g=cx;g.clearRect(0,0,W,H);ui.os=clamp(413/(cv.clientHeight||640),Math.min(1,W/425),2.2);const C=insO();const z=Z();const U=SC.userData,b=ui.bub,showB=b&&performance.now()<b.u;
  const tagPeople=list=>{for(const[n,x,z,y=0]of list){const f=proj(x,y,z),hd=proj(x,y+2.05,z);if(f.b)continue;const r=S.rel[n.id];nameTag(f.x,f.y+4,r&&r.met?n.n:'คนแปลกหน้า',showB&&b.id==n.id);if(showB&&b.id==n.id)bubble(hd.x,hd.y,b.txt)}};
- if(base=='home'){if(U.gp)tagPeople(U.gp);if(U.me&&!build&&U.meV!==false){const[x,y,z,lie]=U.me,hp=proj(x,y+(lie?.5:2),z);if(isIntimate()){}else if(S.cur&&S.cur.a.sleep||lie)zz(hp.x+10,hp.y);else thought(hp.x,hp.y)}}
+ if(base=='home'){if(U.gp&&!isIntimate())tagPeople(U.gp);if(U.me&&!build&&U.meV!==false){const[x,y,z,lie]=U.me,hp=proj(x,y+(lie?.5:2),z);if(isIntimate()){}else if(S.cur&&S.cur.a.sleep||lie)zz(hp.x+10,hp.y);else thought(hp.x,hp.y)}}
  else if(base=='v'){const V=VEN[S.loc];if(U.np)tagPeople(U.np);if(U.me){const f=proj(U.me[0],0,U.me[2]);nameTag(f.x,f.y+4,S.name,true);if(U.me[3]){const hp=proj(U.me[0],.5,U.me[2]);zz(hp.x,hp.y)}}
   const h=hour();if(!isOpen(V,h)){rr(C.x-170*z,C.y-40*z,340*z,64*z,14,'rgba(29,43,43,.85)');txt('ปิดแล้ว · เปิด '+V.o[0]+':00 ถึง '+pad(V.o[1])+':00',C.x,C.y,18*z,'#fff')}
   else if(!U.np||!U.np.length){rr(C.x-150*z,C.b-64*z,300*z,40*z,12,'rgba(29,43,43,.75)');txt('ตอนนี้ยังไม่มีใครอยู่ที่นี่',C.x,C.b-38*z,15*z,'#fff')}}
  else if(base=='map'){for(const id in TOWN){const[x,y,w,h]=TOWN[id],[cx2,cz]=id=='beach'?m2w(480,505):m2w(x+w/2,y+h/2),p=proj(cx2,id=='beach'?.3:(MAPC[id]?2.6:1.2),cz);if(p.b)continue;const name=id=='home'?'บ้านของฉัน':VEN[id].n;g.font='500 '+15*z+'px Mitr';const tw=g.measureText(name).width+20*z;p.x=clamp(p.x,tw/2+4,W-tw/2-4);rr(p.x-tw/2,p.y-26*z,tw,26*z,13*z,'rgba(255,255,255,.94)');txt(name,p.x,p.y-8*z,15*z,'#1d2b2b');
    if(id!='home'){const n=peopleAt(id).length;if(n){circ(p.x+tw/2,p.y-26*z,12*z,'#ff6a45');txt(String(n),p.x+tw/2,p.y-21*z,13*z,'#fff')}}}
   if(S.loc=='travel'){rr(C.x-210*z,C.t+44*z,420*z,46*z,14,'rgba(29,43,43,.85)');txt('กำลังเดินทางไป'+(S.trav.to=='home'?'บ้าน':VEN[S.trav.to].n),C.x,C.t+75*z,19*z,'#fff')}}
- if(base=='home'&&isIntimate())intimateFX();
+ if(base=='home'&&(isIntimate()||lvDark()>0))intimateFX();
  if(base=='work'){const s=shift();if(s){const p=proj(0,6.6,1.2);g.font='500 '+20*z+'px Mitr';const tw=g.measureText(s.C.place).width+28*z;rr(p.x-tw/2,p.y-30*z,tw,36*z,12,'rgba(29,43,43,.85)');txt(s.C.place,p.x,p.y-6*z,20*z,'#fff')}}}
 const FPS={n:0,t0:0,low:0,last:0,stall:0,sk:'',f:0,dn:0};
 function autoRes(){if(!R||document.hidden)return;const now=performance.now(),tf=PACE.f;if(tf!=FPS.f||tf<30||TV.op){FPS.f=tf;FPS.t0=0;FPS.last=now;return}if(now-FPS.last>400||SK!==FPS.sk)FPS.stall=now;FPS.last=now;FPS.sk=SK;if(now-FPS.stall<4000){FPS.t0=0;return}if(!FPS.t0){FPS.t0=now;FPS.n=0;return}FPS.n++;const el=now-FPS.t0;if(el<2000)return;const fps=FPS.n*1000/el;FPS.t0=now;FPS.n=0;ui.fps=Math.round(fps);if(!QA||ui.modal)return;
@@ -8507,8 +8509,8 @@ function poseRig(g,o={}){const u=g.userData,K=u.K;if(!K)return;const{dir='down',
  const xw=u.xa<u.xd?1-sstep(0,u.xd,u.xa):0;for(let i=0;i<46;i++)O[i]=P[i]+X[i]*xw;
  if(K.g)gripArms(K,O,u,1-xw,ez(9));
  solve(g,u,K,O,!lie&&!sit&&!o.float&&!bb&&act!='floor'&&!KLOW[act]&&!air);
- if(u.lids){if(u.nb==null||t<u.nb-10)u.nb=t+1+(s%2);if(t>u.nb+.15)u.nb=t+2.2+((s*7+t*3)%3.5);const b=lie&&!o.eyes?1:t>u.nb?Math.sin(Math.min(1,(t-u.nb)/.15)*Math.PI):0;for(const L of u.lids)L.b.quaternion.copy(L.r).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),b*.55))}
- if(K.fing||K.fg)fingers(K,u,act,m,ez(8),gait);if(u.face){const sp=act=='talk'&&Math.floor(t/6.4+(o.npc?.5:0))%2==1&&t%.9<.75,L=act=='laugh',nice=act=='hug'||act=='kiss'||act=='dance'||act=='wave'||act=='give'||act=='clap';if(u.nb==null||t<u.nb-10)u.nb=t+1+(s%2);if(t>u.nb+.15)u.nb=t+2.2+((s*7+t*3)%3.5);u.face({mood:L?1:nice?.7:clamp(o.mood==null?.2:o.mood,-1,1),angry:o.tone=='angry'?1:0,talk:L?.7+.3*Math.sin(t*17):act=='sing'?.5+.5*Math.sin(t*6):sp?Math.abs(Math.sin(t*9)*Math.sin(t*5.3+1)):0,blink:lie&&!o.eyes||act=='kiss'?1:t>u.nb?Math.sin(Math.min(1,(t-u.nb)/.15)*Math.PI):0,gx:clamp((u.hy||0)*.5+wob(t*.7,s)*.15,-1,1),gy:clamp((act=='read'||act=='phone'||act=='type'?.5:0)-(u.hx||0),-1,1)})}
+ if(u.lids){if(u.nb==null||t<u.nb-10)u.nb=t+1+(s%2);if(t>u.nb+.15)u.nb=t+2.2+((s*7+t*3)%3.5);const b=lie&&!o.eyes?1:act=='k_love'&&K.lv&&K.lv.eye>.02?K.lv.eye:t>u.nb?Math.sin(Math.min(1,(t-u.nb)/.15)*Math.PI):0;for(const L of u.lids)L.b.quaternion.copy(L.r).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),b*.55))}
+ if(K.fing||K.fg)fingers(K,u,act,m,ez(8),gait);if(u.face){const sp=act=='talk'&&Math.floor(t/6.4+(o.npc?.5:0))%2==1&&t%.9<.75,L=act=='laugh',nice=act=='k_love'||act=='hug'||act=='kiss'||act=='dance'||act=='wave'||act=='give'||act=='clap';if(u.nb==null||t<u.nb-10)u.nb=t+1+(s%2);if(t>u.nb+.15)u.nb=t+2.2+((s*7+t*3)%3.5);u.face({mood:L?1:nice?.7:clamp(o.mood==null?.2:o.mood,-1,1),angry:o.tone=='angry'?1:0,talk:L?.7+.3*Math.sin(t*17):act=='sing'?.5+.5*Math.sin(t*6):sp?Math.abs(Math.sin(t*9)*Math.sin(t*5.3+1)):0,blink:lie&&!o.eyes||act=='kiss'?1:act=='k_love'&&K.lv&&K.lv.eye>.02?K.lv.eye:t>u.nb?Math.sin(Math.min(1,(t-u.nb)/.15)*Math.PI):0,gx:clamp((u.hy||0)*.5+wob(t*.7,s)*.15,-1,1),gy:clamp((act=='read'||act=='phone'||act=='type'?.5:0)-(u.hx||0),-1,1)})}
  u.blob.visible=!lie;if(act||u.blz){u.blob.position.z=(K.bz||0)*H;u.blz=K.bz}props(g,u,lie?null:act,m)}
 // hands: relaxed, closed round what they hold, a fist when running or boxing
 function fingers(K,u,act,m,k,gait){u.fc=u.fc||{L:0,R:0};for(const s of['L','R']){const w=K.nb?.3:act=='punch'||act=='lift'||GYGRIP[act]?1.25:act&&PROPS[act]?(s==m||/book|gift|guitar/.test(PROPS[act])?.75:.1):gait&&u.run>.5?.8:act=='wave'&&s==m?-.18:0;u.fc[s]+=(w-u.fc[s])*k;if(K.fg)for(const f of K.fg[s])f.b.quaternion.copy(f.r).multiply(_qh.setFromAxisAngle(f.ax,f.k*Math.max(0,u.fc[s])));else for(const f of K.fing[s]){if(f.a0==null)f.a0=2*Math.acos(clamp(Math.abs(f.b.quaternion.w),0,1));f.b.quaternion.setFromAxisAngle(f.ax,f.a0+f.k*u.fc[s])}}}
@@ -11452,6 +11454,114 @@ function shwFrame(){if(!SC||!S)return;const now=performance.now(),L=[];for(const
  if(S.loc=='home'&&!build)for(const id in ui.gp||{}){const f=shwFa(id);if(!f||shwGrown(id))continue;const it=S.house.items.find(i=>i.uid==f.uid);if(it)shwCurtain(it)}
  if(L.length||SHB.on)shwSteam(L.slice(0,3),now/1000);SHB.on=L.length>0}
 const shwDraw0=draw3D;draw3D=function(){shwFrame();shwDraw0()};
+// ================= couples: hug, kiss and the romantic evening =================
+// Two adults stand face to face. lvPlan() works out one shared plan per frame (how far they lean, where the faces meet, where the
+// hands go); the act k_love poses each of them from it. The evening (baby / night) is a short scene of about 26 seconds:
+// holding hands, forehead to forehead, a kiss, a long hug, one more kiss, then the picture goes dark and the rest is left out.
+// Rules for these scenes: grown-ups only, always dressed (long satin nightwear), nothing beyond hugging and kissing.
+const LVT=26,LV={p:null,cam:0,out:0,shut:0};
+// both have to be known as grown-ups: life stage, age group and the recipe of their body all have to say so
+const lvGrown=id=>{const lk=id=='me'?S.look:(NPCS.find(n=>n.id==id)||{}).look,n=id=='me'?{}:NPCS.find(x=>x.id==id);if(!n||n.kid||n.kidOf||/^(kid|teen)$/.test(FK_AGE[id]||''))return false;const f=folkOf(id,lk)||{};return!((f.cu||{}).kid)&&!(MODELS[modelFor(id,f)]||{}).kid};
+const lvPair=c=>{if(!c||c.kind!='social'||c.phase!='do'||!c.a||c.a.dine)return null;const n=NPCS.find(x=>x.id==c.npc),r=n&&S.rel[n.id];if(!n||n.kid||!r||(r.st!='partner'&&r.st!='spouse')||!lvGrown('me')||!lvGrown(n.id))return null;return c.a.intimate?'eve':c.a.ok&&(c.a.iid=='kiss'||c.a.iid=='hug')?c.a.iid:null};
+const lvEve=()=>!!S&&S.loc=='home'&&lvPair(S.cur)=='eve';
+// share of the scene that has passed; ui.acc is the part of the running game minute
+const lvK=c=>clamp((c.el+clamp(ui.acc||0,0,1))/c.a.dur,0,1);
+// the evening runs by its own clock, so it takes the same time whatever the game speed (faster speeds shorten it)
+const lvRate=()=>S.cur.a.dur/LVT*[0,1,1.6,3][S.speed];
+const lvUp=(s,a,b)=>sstep(a,b,s);
+// weights of the stages at one moment: near = foreheads together, kiss, hug; tilt = side the heads lean to
+function lvStage(kind,k){if(kind=='hug')return{near:0,kiss:0,hug:lvUp(k,0,.22)*(1-lvUp(k,.88,1)),tilt:1};
+ if(kind=='kiss'){const q=lvUp(k,.3,.46)*(1-lvUp(k,.84,.95));return{near:lvUp(k,.04,.24)*(1-q),kiss:q,hug:0,tilt:1}}
+ const s=k*LVT,k1=lvUp(s,7,8.6)*(1-lvUp(s,13.4,14.6)),h=lvUp(s,14.4,16.2)*(1-lvUp(s,18.6,20)),k2=lvUp(s,20,21.4);return{near:lvUp(s,2.6,5)*(1-Math.min(1,k1+k2))*(1-h),kiss:Math.max(k1,k2),hug:h,tilt:s<17?1:-1}}
+
+// ---------- where the face is ----------
+// tip of the nose relative to the head joint, in body heights, measured once per model
+const LVF={},LVN={everyday:[.898,.09],constr:[.894,.08]}; // LVN: a cap's peak hides the nose here
+function lvFace(m){const u=m.userData,K=u.K,id=u.mk&&u.mk!='cu'?u.mk:'';if(u.lvf)return u.lvf;if(id&&LVF[id])return u.lvf=LVF[id];let f=null;const nx=LVN[id],jh=K.J.head,H=K.H;
+ if(nx)f=new THREE.Vector3(0,nx[0]-K.p.head.y,nx[1]);else if(jh&&u.mk){m.updateMatrixWorld(true);const hw=jh.b.getWorldPosition(V3()),qi=m.getWorldQuaternion(new THREE.Quaternion()).multiply(jh.W).invert(),v=V3(),L=[],sc=m.scale.y||1;let top=-9;
+  m.traverse(o=>{if(!o.isSkinnedMesh||!o.visible)return;const g=o.geometry,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,hb=new Set();jh.b.traverse(b=>{const i=o.skeleton.bones.indexOf(b);if(i>=0)hb.add(i)});if(!si||!hb.size)return;o.skeleton.update();const n=si.count,st=Math.max(1,Math.floor(n/30000));
+   for(let i=0;i<n;i+=st){let w=0;for(const[c,d]of[['getX','getX'],['getY','getY'],['getZ','getZ'],['getW','getW']])if(hb.has(si[c](i)))w+=sw[d](i);if(w<.6)continue;o.boneTransform(i,v);o.localToWorld(v);v.sub(hw).applyQuaternion(qi).divideScalar(H*sc);L.push([v.x,v.y,v.z]);if(v.y>top)top=v.y}});
+  // the profile along the middle of the face; the nose is what sticks out most from the lines above and below it
+  if(L.length>60){const D=.004,N=60,z=new Array(N).fill(-9);for(const q of L){const i=Math.floor((top-q[1])/D);if(Math.abs(q[0])<.02&&i>=0&&i<N&&q[2]>z[i])z[i]=q[2]}for(let i=1;i<N;i++)if(z[i]<z[i-1]-.012&&i<N-1&&z[i+1]>z[i]+.012)z[i]=(z[i-1]+z[i+1])/2;let bv=0;for(let i=15;i<34;i++){const v=z[i]-.5*(Math.max(z[i-7],z[i-6])+Math.max(Math.min(z[i+5],z[i+6]),z[i]-.014))+(z[i]>=z[i-1]&&z[i]>=z[i+1]?.004:0);if(v>bv&&z[i]>.03&&z[i]<.13){bv=v;f=new THREE.Vector3(0,top-(i+.5)*D,z[i])}}}}
+ if(!f)f=new THREE.Vector3(0,.94-(K.p.head||K.p.chest).y,.07);u.lvf=f;if(id)LVF[id]=f;return f}
+
+// ---------- the plan ----------
+// trunk and head of one of them: q.b = [pelvis x, y, z, pitch, yaw, roll, chest pitch, yaw, roll, head pitch, yaw, roll]
+function lvFrames(K,q){const b=q.b,p=K.p,Wh=QE(b[3],b[4],b[5]),Wc=QE(b[6]+b[3]*.4,b[7],b[8]),Wd=QE(b[9]+b[6]*.35,b[10],b[11]+b[8]*.3),r=(v,o,Q)=>v.clone().sub(o).applyQuaternion(Q);
+ const O=new THREE.Vector3(b[0],b[1]+q.tip,b[2]),ch=r(p.chest,p.hips,Wh).add(p.hips).add(O);let hd=ch.clone();if(p.head){if(p.neck){hd.add(r(p.neck,p.chest,Wc)).add(r(p.head,p.neck,Wc.clone().slerp(Wd,.42)))}else hd.add(r(p.head,p.chest,Wc))}q.Wc=Wc;q.Wd=Wd;q.ch=ch;q.hd=hd;q.hp=p.hips.clone().add(O);return q}
+const lvAt=(q,f,x,y,z)=>new THREE.Vector3(f.x+x,f.y+y,f.z+z).applyQuaternion(q.Wd).add(q.hd);
+// me = the player at (x,z), m = the partner, th = direction from the player to the partner; ctr: 0 the player stays put, 1 both share the spot
+function lvPlan(me,m,x,z,th,kind,k,t,ctr){const w=lvStage(kind,k),A={m:me,K:me.userData.K,f:lvFace(me)},B={m,K:m.userData.K,f:lvFace(m)},L=[A,B];for(const q of L)q.S=q.K.H*(q.m.scale.y||1);
+ const big=A.S>=B.S?A:B,sml=big==A?B:A,cl=Math.max(w.near,w.kiss),sw=Math.sin(t*.95)*(.35+.65*w.hug),br=Math.sin(t*1.6),roll=w.near*.13+w.kiss*(.27+.05*Math.sin(t*1.25)),soft=w.kiss*Math.max(0,Math.sin(t*1.45))*.05;let lean=0,tip=0,dip=0;
+ const fill=()=>{for(const q of L){const g=q==big,sd=q==A?1:-1,ps=clamp((big.S-sml.S)*1.3,0,.24)*cl;q.tip=g?0:tip;
+   q.b=[sd*sw*.012,(g?-dip:0)-.002,0,.02+.05*cl+(g?lean*.18:0),0,sd*sw*.022,.02+.07*cl+.05*w.hug+(g?lean:-.02*cl)+br*.008,0,sd*sw*.012,(g?.04+ps+lean*.12:.0-ps)*cl+soft+w.hug*(g?.16:.02)+(1-cl-w.hug)*(g?.1:-.08),w.hug*w.tilt*(g?.32:.5),-roll*w.tilt+w.hug*w.tilt*(g?-.1:-.2)];
+   lvFrames(q.K,q);const y=mix(.034,-.024,w.kiss),dz=mix(-.012,-.007,w.kiss);q.c=lvAt(q,q.f,0,y,dz).multiplyScalar(q.S)}};
+ // bring the two faces to one height: the taller one bends, then bends the knees a little while the other one goes up on the toes
+ for(let i=0;i<7;i++){fill();const e=(big.c.y-sml.c.y)*cl;if(e<.004)break;dip=Math.min(.04,dip+e*.35/big.S);tip=Math.min(.03,tip+e*.3/sml.S);lean=Math.min(.42,lean+e*(i<2?.5:1.3))}fill();
+ // distance between the two pairs of feet: faces touch, or chests in a hug, never closer than two bodies allow
+ const gap=.012*w.near+(.004+.012*(.5+.5*Math.cos(t*1.45)))*w.kiss,face=A.c.z+B.c.z+gap,hold=.62,close=.275+.02*(A.S+B.S-3.3),K0=1-cl-w.hug,d=Math.max(.25,hold*Math.max(0,K0)+face*cl+close*w.hug),side=(A.c.x+B.c.x)*cl+w.hug*w.tilt*.085;
+ const F=[Math.sin(th),Math.cos(th)],l=[Math.cos(th),-Math.sin(th)],o=ctr?.5:0;A.x=x-F[0]*d*o-l[0]*side*o;A.z=z-F[1]*d*o-l[1]*side*o;A.yaw=th;B.x=A.x+F[0]*d+l[0]*side;B.z=A.z+F[1]*d+l[1]*side;B.yaw=th+Math.PI;
+ for(const q of L){q.Y=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),q.yaw);q.W=v=>v.multiplyScalar(q.S).applyQuaternion(q.Y).add(new THREE.Vector3(q.x,0,q.z))}
+ // hands, as points on the other one's body: s = that person's side, facing means my left hand is at their right
+ const on=(q,j,x,y,z)=>{const p=q.K.p;if(j=='hip')return q.W(new THREE.Vector3(x,y,z).add(q.hp));const v=j=='chest'?new THREE.Vector3(x,y,z):p[j].clone().sub(p.chest).add(new THREE.Vector3(x,y,z));return q.W(v.applyQuaternion(q.Wc).add(q.ch))};
+ // on the outside of the upper arm, k of the way down to the elbow, wherever that arm is right now
+ const arm=(q,s,k)=>{const p=q.K.p,i=s=='L'?12:25,sg=s=='L'?1:-1,O=q.m.userData.O,h=q.K.s[s];if(!p['ar'+s]||!h.u0||!O)return on(q,'chest',sg*.12,.02,0);const u=new THREE.Vector3(O[i],O[i+1],O[i+2]).normalize().multiplyScalar(h.lu*k);return q.W(p['ar'+s].clone().sub(p.chest).add(u).add(new THREE.Vector3(sg*.022,0,.005)).applyQuaternion(q.Wc).add(q.ch))};
+ for(const q of L){const o2=q==A?B:A,g=q==big;q.h={};for(const s of['L','R']){const sg=s=='L'?1:-1,os=s=='L'?'R':'L',ax=-sg,ar='ar'+os,fa=o2.K.p[ar]?ar:'chest',P=[];
+   // held hands, low between the two
+   const mid=q.W(new THREE.Vector3(sg*.075,.565,0)),mo=o2.W(new THREE.Vector3(ax*.075,.565,0));mid.lerp(mo,.5);P.push([mid.addScaledVector(new THREE.Vector3(F[0],0,F[1]),(q==A?-1:1)*.03),Math.max(0,K0)]);
+   // close: the taller one holds the waist and the shoulder, the other one an arm and the shoulder by the neck
+   P.push([g?(s=='L'?on(o2,'hip',ax*.08,.075,.03):on(o2,fa,ax*.034,.012,-.012)):(s=='R'?arm(o2,os,.8):on(o2,fa,ax*-.005,.038,.012)),w.near]);
+   P.push([g?(s=='L'?on(o2,'hip',ax*.075,.09,-.005):on(o2,fa,ax*.03,.018,-.02)):(s=='R'?arm(o2,os,.6):on(o2,fa,ax*-.005,.038,.012)),w.kiss]);
+   P.push([g?(s=='L'?on(o2,'chest',ax*.078,.065,-.02):on(o2,'hip',ax*.07,.13,-.02)):(s=='R'?on(o2,'chest',ax*.08,-.03,-.02):on(o2,'chest',ax*.078,.03,-.02)),w.hug]);
+   let sum=0;const v=V3();for(const[a,k]of P){v.addScaledVector(a,k);sum+=k}v.multiplyScalar(1/(sum||1));const e=on(q,'ar'+s in q.K.p?'ar'+s:'chest',0,0,0).sub(v);q.h[s]=v.addScaledVector(e.normalize(),.035*q.S*cl)}
+  q.t=q.tip;q.hug=w.hug;q.cl=cl;q.eye=Math.max(w.kiss,w.near*.55,w.hug*.8);q.K.lv=q}
+ return{A,B,w,x:(A.x+B.x)/2,z:(A.z+B.z)/2,y:(A.W(A.f.clone().applyQuaternion(A.Wd).add(A.hd)).y+B.W(B.f.clone().applyQuaternion(B.Wd).add(B.hd)).y)/2}}
+ACTS.k_love=(P,c)=>{const K=c.K,q=K.lv;if(!q)return;for(let i=0;i<12;i++)P[i]=q.b[i];const f=q.t>.001;P[1]+=q.t;const fo=[0,1].map(i=>{if(!f)return null;const h=K.s[i?'R':'L'],a=Math.min(.75,Math.asin(Math.min(.7,q.t/(h.toe*.8||.07)))),ah=h.toe*.8*Math.sin(a)-h.ha*(1-Math.cos(a));return[0,Math.max(0,ah),0,a]});plant(K,P,fo);if(f)P[1]=0;
+ const iy=q.Y.clone().invert(),ic=q.Wc.clone().invert();for(const s of['L','R']){const a=K.p['ar'+s],h=K.s[s];if(!a||!h.u0)continue;const v=q.h[s].clone().sub(new THREE.Vector3(q.x,0,q.z)).applyQuaternion(iy).multiplyScalar(1/q.S).sub(q.ch).applyQuaternion(ic).sub(a.clone().sub(K.p.chest));const sg=s=='L'?1:-1;ik2(P,s=='L'?12:25,h.lu,h.lf,v.x,v.y,v.z,sg*mix(.8,1.2,q.hug),mix(-1,-.5,q.hug),-.25);P[s=='L'?39:42]=mix(.35*q.cl,1,q.hug)}
+ if(K.scan)armCap(K,P)};
+
+// ---------- on stage ----------
+// profile view for the camera; for a kiss in passing the partner stays on the side they came from
+function lvDir(me,m,x,z,kind){const r=orb.th+Math.PI/2,dx=m.position.x-x,dz=m.position.z-z,a=Math.hypot(dx,dz)>.05?Math.atan2(dx,dz):r,s=Math.cos(a-r)>=0?r:r+Math.PI;return s}
+const lvReady=m=>m&&m.userData.K&&m.userData.K.p.head&&m.userData.K.s.L.u0&&!m.userData.K.baby;
+// returns the plan while two lovers are at it, null otherwise. Called before the player is posed
+function lvStep(me,x,z,t){const c=S.cur,kind=!build&&lvPair(c);if(!kind)return LV.p=null;const m=PP[c.npc];if(!m||m.parent!==SC||!lvReady(m)||!lvReady(me))return LV.p=null;
+ if(LV.c!==c){LV.c=c;LV.th=lvDir(me,m,x,z,kind);LV.t0=t;famStop(c.npc)}LV.kind=kind;LV.k=lvK(c);LV.p=lvPlan(me,m,x,z,LV.th,kind,LV.k,t,kind=='eve');LV.p.t=t;LV.p.id=c.npc;return LV.p}
+function lvPose(q,t,o={}){const m=q.m;pose(m,{t,act:'k_love',mood:1,...o});m.rotation.order='YXZ';m.rotation.set(0,q.yaw,0);const[x,z]=glide(m,q.x,0,q.z,t,LV.t0!=null&&t-LV.t0<1.4?6:22);settle(m,t);return[x,z]}
+
+// ---------- nightwear for the evening ----------
+// long, plain satin; put on when the scene begins and off again when it is over (unless automatic changing is switched off)
+const LVW={f:['ชุดนอนซาตินไวน์แดง','#7a2338'],m:['ชุดนอนซาตินกรมท่า','#22305c'],x:['ชุดนอนซาตินเขียวมรกต','#1d5a4c']};
+for(const k in LVW){const[n,c]=LVW[k];LVW[k].ft={t:[c],o:[c],b:[c],f:['#efe6d6'],l:[c],a:[c]};WFIT.push([n,'sleep',LVW[k].ft])}
+const lvSex=id=>{const n=NPCS.find(x=>x.id==id)||{},f=folkOf(id,id=='me'?S.look:n.look)||{},k=modelFor(id,f);return k=='cu'?(f.cu.g=='m'?'m':'f'):(MODELS[k]||{}).g||NPC_G[id]||'f'};
+const lvWears=id=>{if(!lvEve()||(id!='me'&&id!=S.cur.npc))return false;const w=wearRec(id);return!w||w.auto!==0};
+// seen this close, the seams of a scan must not let the room shine through: draw the cloth from both sides
+// and the bare shoulder of a scan becomes part of the sleeve
+const LVG=new WeakMap();
+function lvSolid(p){const u=p.userData;if(!u.wm)return;for(const w of u.wm){for(const m of[].concat(w[2]))if(m.side!=THREE.DoubleSide){m.side=THREE.DoubleSide;m.needsUpdate=true}
+  const o=w[0],g=o.geometry;if(!o.isSkinnedMesh||g.userData.lvg)continue;let q=LVG.get(g);if(q===undefined){q=null;const A=g.attributes.wA,B=g.attributes.wB,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,ar=new Set();o.skeleton.bones.forEach((b,i)=>{if(b.name=='ArmL'||b.name=='ArmR')ar.add(i)});
+   if(A&&B&&ar.size){const n=B.clone();let c=0;for(let i=0;i<n.count;i++){if(A.getX(i)||A.getY(i)||A.getZ(i)||A.getW(i)||B.getX(i)||B.getY(i))continue;let w=0;for(const k of['getX','getY','getZ','getW'])if(ar.has(si[k](i)))w+=sw[k](i);if(w>.35){n.array[i*n.itemSize+1]=255;c++}}
+    if(c){q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setAttribute('wB',n);q.setIndex(g.index);for(const r of g.groups)q.addGroup(r.start,r.count,r.materialIndex);q.boundingSphere=g.boundingSphere;Object.assign(q.userData,g.userData,{lvg:1})}}LVG.set(g,q)}
+  if(q)o.geometry=q}}
+const lvKey=id=>{const g=lvSex(id);return id!='me'&&lvSex('me')==g?'x':g};
+{const n0=wearNow;wearNow=id=>lvWears(id)?LVW[lvKey(id)].ft:n0(id);const c0=cuNow;cuNow=(id,lk)=>{if(!id||!lvWears(id))return c0(id,lk);const c=LVW[lvKey(id)][1],g=lk.cu.g=='m'?'m':'f';return{t:['male_casualsuit03_t',c],b:[g+'_wide',c]}}}
+
+// ---------- camera ----------
+// moves in on the faces and slowly round the couple; dragging still turns the view. Called at the end of updateCam
+const _lvA=HAS3&&V3(),_lvB=HAS3&&V3();
+function lvCam(){const p=LV.p,on=p&&!build&&!ui.modal&&SK.startsWith('home')&&(LV.kind=='eve'||LV.kind=='kiss'),now=performance.now()/1000,dt=clamp(now-(LV.ct||now),0,.1);LV.ct=now;
+ const goal=on&&!(LV.kind=='kiss'&&LV.k>.93)?1:0;LV.cam=clamp(LV.cam+(goal?dt/1.8:-dt/1.1),0,1);if(!on&&lvDark()>.6)LV.cam=0;if(LV.cam<=0){if(LV.nr){LV.nr=0;orb.vo=null}return}
+ if(on){const eve=LV.kind=='eve',s=LV.k*LVT,port=(cam.aspect||1.5)<.9,D=(eve?mix(2.5,1.75,sstep(2,8,s))+.35*p.w.hug:2.5)*(port?1.25:1);LV.look=[p.x,p.y-.13-(D-1.75)*.2,p.z,D,eve?(s-13)*.014:0]}
+ if(!LV.look)return;const[x,y,z,D,a]=LV.look,k=sstep(0,1,LV.cam),th=orb.th+a,ph=.1+.12*(1-k),L=baseY(lvOf(S.pos.y));_lvA.set(x+D*Math.cos(ph)*Math.sin(th),L+y+D*Math.sin(ph),z+D*Math.cos(ph)*Math.cos(th));_lvB.set(orb.tx,orb.ty,orb.tz).lerp(_lvA.clone().set(x,L+y,z),k);cam.position.lerp(_lvA,k);cam.lookAt(_lvB);const nr=mix(cam.near,.12,k);if(Math.abs(nr-cam.near)>.02){cam.near=nr;cam.updateProjectionMatrix();LV.nr=1}}
+{const u0=updateCam;updateCam=()=>{u0();lvCam()}}
+
+// ---------- light, hearts and the fade ----------
+// how dark the picture is: a short blink while they change clothes, then for good at the end; it clears again afterwards
+function lvDark(){const now=performance.now()/1000;if(lvEve()){const s=lvK(S.cur)*LVT,a=s<1?1-sstep(.25,1,s):sstep(22,23.8,s);LV.out=now;LV.a=a;return a}const a=(LV.a||0)>.3&&LV.out?1-sstep(.1,1.2,now-LV.out):0;if(a<=0)LV.a=0;return a}
+intimateFX=()=>{const a=lvDark(),z=Z(),t=performance.now()/1000,s=lvEve()?lvK(S.cur)*LVT:LVT;
+ if(lvEve()&&a<1){const w=sstep(1,5,s),v=g.createRadialGradient(W/2,H*.48,H*.2,W/2,H*.5,Math.max(W,H)*.72);v.addColorStop(0,'rgba(255,170,130,'+(.07*w).toFixed(3)+')');v.addColorStop(.55,'rgba(190,70,90,'+(.12*w).toFixed(3)+')');v.addColorStop(1,'rgba(40,8,28,'+(.72*w).toFixed(3)+')');g.fillStyle=v;g.fillRect(0,0,W,H);
+  const n=LV.p?Math.max(LV.p.w.kiss,LV.p.w.hug*.7,.15):0;for(let i=0;i<12;i++){const p=(t*.075+i/12)%1,x=W*((i*.618)%1)+Math.sin(t*.7+i*2)*18*z,e=Math.min(1,Math.abs(x/W-.5)*4);g.globalAlpha=Math.sin(p*Math.PI)*.62*n*e*w;heart(x,H*(1.02-p*.95),(9+(i%4)*5)*z,i%3?'#ff7a9c':'#ffd0dc')}g.globalAlpha=1}
+ if(a>0){g.fillStyle='rgba(16,6,18,'+a.toFixed(3)+')';g.fillRect(0,0,W,H);if(s>22&&lvEve()&&a>.5){g.globalAlpha=(a-.5)*2;const C=insO();heart(C.x,C.y-64*z,26*z,'#ff7a9c');txt('ค่ำคืนนี้เป็นของเราสองคน',C.x,C.y+4*z,25*z,'#ffe3ea');g.globalAlpha=1}}};
 // ================= cloud save =================
 // The save stays in localStorage (SAVE) and a copy goes to the artifact's private per-player store:
 //   data/users/<id>/save = newest save, data/users/<id>/prev = the save it last replaced.
@@ -11651,7 +11761,7 @@ const SNA={shower:()=>snWant('water:sh',.5,{bus:'fx',tc:.2}),wash(){snWant('wate
  help:()=>snEvery('hp',1.5,3.5,()=>snPlay(pick(['block','cloth','drop']),{v:.25}),.3),shop:()=>snEvery('sh',4,8,()=>snPlay(pick(['cloth','coin']),{v:.22}),1)};
 Object.assign(SNA,{bbq(){snWant('sizzle',.6,{bus:'fx',lp:9000,tc:.8});snEvery('grl',4,9,()=>snPlay('metal',{v:.12,rate:1.3}),2)},kmake(){snEvery('km',1.2,2.2,()=>snPlay('cloth',{v:.3}),.2)},ktidy(){snEvery('kt',1,2,()=>snPlay('block',{v:.25}),.2)},shower2:SNA.shower,gshower:SNA.shower,feast:SNA.cook,tvcook:SNA.tv,chat:SNA.code,free:SNA.code,...KDSND});
 function snChat(){} // people talk without a sound; 7f.js calls this too
-function snDoing(c){const a=c.a,id=a.id;if(a.lie||a.intimate)return;if(c.kind=='fam')return famSnd(c);
+function snDoing(c){const a=c.a,id=a.id;if(a.lie)return;if(a.intimate||lvPair(c)=='kiss'){const w=LV.p&&LV.p.w;if(!w)return;if(w.kiss>.7)snEvery('ks',1.8,3,()=>snNoise({v:.1,a:.012,d:.05,f0:2600,f1:1500,q:3}),.2);else if(w.hug>.4)snEvery('hg',2,3,()=>snPlay('cloth',{v:.3}),.2);return}if(c.kind=='fam')return famSnd(c);
  if(a.sleep)return snEvery('zz',3.4,3.9,()=>{snNoise({v:.045,a:1,d:1,f0:380,f1:620,pink:1,q:1.2});snNoise({at:1.7,v:.03,a:.5,d:1.4,f0:600,f1:330,pink:1,q:1})},.6);
  if(c.kind=='kid'){if(a.carry&&(id=='rock'||id=='kbed'||id=='hold'))return;if(a.go=='bath'){SNA.bath();return}if(id=='feed')snEat();if(id=='hw')snEvery('pc',2.2,4.5,()=>snPlay('pencil',{v:.3}),.8);if(id=='play')snEvery('bl',.5,1.6,()=>snPlay('block',{v:.3}),.3);return}
  if(c.kind=='social'){if(a.dine)return snEat();const i=a.iid;if(i=='hug')return snEvery('hg',2,3,()=>snPlay('cloth',{v:.35}),.2);if(i=='kiss')return snEvery('ks',3,5,()=>snNoise({v:.12,a:.012,d:.05,f0:2600,f1:1500,q:3}),.8);return}
@@ -11704,7 +11814,7 @@ function snTick(){if(!snOn())return;const t=SN.x.currentTime;let mu=null,mv=.8,l
  if(mode!='play'){SN.p={};if($('#create').style.display=='block'||mode=='title')mu='build',mv=.8}
  else if(S){snEvents();const play=rate()>0,c=S.cur,on=play&&c&&c.phase=='do'&&c.a?c:null;[mu,mv,lp]=snPlace(play);if(on)snDoing(on);
   if(build){mu='build';mv=.7}else if(on&&(on.a.id=='guitar'||on.a.id=='busk')){mu='guitar';mv=1}else if(on&&on.a.id=='tvmusic'){mu=tvSong()[1];mv=.75;lp=4200}else if(on&&on.kind=='kid'&&['rock','kbed','hold'].includes(on.a.id)){mu='lull';mv=.9}
-  if(on&&on.a.intimate){dk=.3;mu=null}else if(ui.modal)dk=.6}
+  if(on&&on.a.intimate){const s=lvK(on)*LVT;dk=s>22?.25:.75;mu='guitar';mv=.55;lp=3200}else if(ui.modal)dk=.6}
  SN.duck.gain.setTargetAtTime(dk,t,.3);snMusic(mu,mv,lp);snLoops()}
 let snT=0;function snFrame(ts){requestAnimationFrame(snFrame);if(!snOn())return;try{snFeet(ts);if(ts-snT>90){snT=ts;snTick()}}catch(e){if(!SN.err){SN.err=e;console.warn('sound',e)}}}
 requestAnimationFrame(snFrame);
