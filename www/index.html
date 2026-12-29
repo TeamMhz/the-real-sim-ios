@@ -8226,18 +8226,11 @@ function floorPt(p){rc.setFromCamera(new THREE.Vector2(p.x/W*2-1,-(p.y/H*2-1)),c
 function floorTile(p){rc.setFromCamera(new THREE.Vector2(p.x/W*2-1,-(p.y/H*2-1)),cam);const v=new THREE.Vector3();if(!rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-baseY(vLv())),v))return{x:-99,y:-99};const s=sz();return{x:Math.floor(v.x+s.c/2),y:Math.floor(clamp(v.z+s.r/2,-9,80))+vLv()*UP}}
 
 // ---------- overlay ----------
-function censor(U){if(!isShower()||!U.me||build||(SK.startsWith('home')&&U.meV===false))return;const pm=PP.me,ud=pm?pm.userData:{},HY=ud.hipY||.92,k=(ud.H||1.85)/1.85,[x,y,z]=U.me,sit=S.cur.a.id=='bath',hip=y+HY,top=hip+.52*k,bot=sit?hip-.04:hip-.36*k,hw=.27*k;
- const rv=new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld,0),fw=new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld,2);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
- for(const yy of[top,bot])for(const sx of[-1,1])for(const sz of[-1,1]){const p=proj(x+rv.x*hw*sx+fw.x*.12*sz,yy,z+rv.z*hw*sx+fw.z*.12*sz);x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
- if(!(x1>x0)||x1-x0>W)return;const cols=6,cs=(x1-x0)/cols,rows=Math.max(3,Math.round((y1-y0)/cs)),ch=(y1-y0)/rows,sk=(S.look.skin||'#e0b48a').replace('#',''),R0=parseInt(sk.slice(0,2),16),G0=parseInt(sk.slice(2,4),16),B0=parseInt(sk.slice(4,6),16),fr=Math.floor(performance.now()/140);
- for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){if((j==0||j==rows-1)&&(i==0||i==cols-1))continue;const h=Math.sin((i*12.9898+j*78.233+fr*.37)*43758.5453),v=(h-Math.floor(h)-.5)*46;g.fillStyle='rgb('+clamp(R0+v,0,255)+','+clamp(G0+v*.9,0,255)+','+clamp(B0+v*.8,0,255)+')';g.fillRect(x0+i*cs,y0+j*ch,cs+.6,ch+.6)}
- const t=performance.now()/900;for(let i=0;i<5;i++){const kk=(t+i/5)%1;g.globalAlpha=(1-kk)*.35;g.fillStyle='#ffffff';g.beginPath();g.arc(x0+(i+.5)*(x1-x0)/5+Math.sin(t*2+i)*6,y0-kk*(y1-y0)*.9,(4+kk*10)*(cs/8+.5),0,7);g.fill()}g.globalAlpha=1}
 function zz(x,y){const t=performance.now()/600;for(let i=0;i<3;i++){const k=(t+i/3)%1;g.globalAlpha=1-k;txt('z',x+k*18+i*4,y-k*30,15+i*3,'#ffffff');g.globalAlpha=1}}
 function bubbleSmall(x,y,t){const z=Z();g.font='500 '+14*z+'px Mitr,sans-serif';const w=g.measureText(t).width+18*z;rr(x-w/2,y-26*z,w,26*z,13*z,'#fff');txt(t,x,y-8*z,14*z,'#dd4637')}
 function thought(x,y){if(S.cur&&S.cur.phase=='do')return;let k=null,v=101;for(const[n,l]of NEEDS)if(S.needs[n]<18&&S.needs[n]<v){v=S.needs[n];k=n}if(!k)return;bubbleSmall(x,y,{hunger:'หิวจัง',energy:'ง่วงมาก',fun:'เบื่อจัง',social:'เหงาจัง',hygiene:'อยากอาบน้ำ'}[k])}
 function overlay(base){g=cx;g.clearRect(0,0,W,H);ui.os=clamp(413/(cv.clientHeight||640),Math.min(1,W/425),2.2);const C=insO();const z=Z();const U=SC.userData,b=ui.bub,showB=b&&performance.now()<b.u;
  const tagPeople=list=>{for(const[n,x,z,y=0]of list){const f=proj(x,y,z),hd=proj(x,y+2.05,z);if(f.b)continue;const r=S.rel[n.id];nameTag(f.x,f.y+4,r&&r.met?n.n:'คนแปลกหน้า',showB&&b.id==n.id);if(showB&&b.id==n.id)bubble(hd.x,hd.y,b.txt)}};
- if(base!='town')censor(U);
  if(base=='home'){if(U.gp)tagPeople(U.gp);if(U.me&&!build&&U.meV!==false){const[x,y,z,lie]=U.me,hp=proj(x,y+(lie?.5:2),z);if(isIntimate()){}else if(S.cur&&S.cur.a.sleep||lie)zz(hp.x+10,hp.y);else thought(hp.x,hp.y)}}
  else if(base=='v'){const V=VEN[S.loc];if(U.np)tagPeople(U.np);if(U.me){const f=proj(U.me[0],0,U.me[2]);nameTag(f.x,f.y+4,S.name,true);if(U.me[3]){const hp=proj(U.me[0],.5,U.me[2]);zz(hp.x,hp.y)}}
   const h=hour();if(!isOpen(V,h)){rr(C.x-170*z,C.y-40*z,340*z,64*z,14,'rgba(29,43,43,.85)');txt('ปิดแล้ว · เปิด '+V.o[0]+':00 ถึง '+pad(V.o[1])+':00',C.x,C.y,18*z,'#fff')}
@@ -11392,6 +11385,73 @@ function xPool(sc,P){const m=xGet('xp').clone(true),g=grp();g.add(m);g.scale.set
 function xPoolBtn(){const h=S.house,has=h.poolo;return`<button class="sea" data-a="xpool" style="width:100%;margin:0 0 10px" ${!has&&S.money<XPP?'disabled':''}>🏊 ${!has?'สระว่ายน้ำใหญ่ในสวน · '+fm(XPP)+' ฿ · ตกแต่ง +12':h.pool?'เปลี่ยนกลับเป็นสระเล็ก':'เปลี่ยนเป็นสระว่ายน้ำใหญ่'}</button>`}
 const X_ACT={xpool:()=>{const h=S.house;if(!h.poolo){if(S.money<XPP)return;S.money-=XPP;h.poolo=1;h.pool=1;toast('ได้สระว่ายน้ำใหญ่ในสวนแล้ว','good');log('สร้างสระว่ายน้ำใหญ่ในสวน')}else h.pool=h.pool?0:1;SK='';updateDOM(true)}};
 const XCRED='เฟอร์นิเจอร์ชุดใหม่จาก Sketchfab (ย่อขนาดและปรับแก้): KRONZI, Vladyslav Holhanov, SofiaWolfie, DALGO, bledr, Эльба Мебель, GreenG, CR!STALLL, Jakoza, Aghasonic, Warrior3D, Korusss, Model Wala, Puneet Sharma, projectkaizen, saeed khalili, Vilson Pistori, Renend Studio (CC BY 4.0) · cgwings, DailyArt, MADE.COM (CC BY-NC 4.0) · สระว่ายน้ำโดย 1-3D.com (CC BY-SA 4.0)';
+// ================= bathing: everybody in the house can wash =================
+// Grown-ups are undressed under a coarse mosaic that is part of the 3D scene; it cannot be turned off.
+// Everybody else (children, teens, and anyone whose age is not known) keeps swimwear on and washes behind a closed, opaque curtain.
+// shwMode(id) decides this in one place: 'bare', 'swim' or ''. The mosaic follows userData.bare, which is set only together with the bare look.
+const SHWF={shw:1,bth:1};
+// only true when we are sure that this is an adult
+function shwGrown(id){const mk=(S.look||{}).model;if(id=='me')return!(MODELS[mk]||{}).kid;const k=kids().find(q=>q.id==id);if(k)return Number.isFinite(k.born)&&kstage(k)[0]=='adult'&&!((kidLook(k)||{}).cu||{}).kid;const n=NPCS.find(q=>q.id==id),r=S.rel[id];return!!(n&&!n.kid&&!((folkOf(id,n.look)||{}).cu||{}).kid&&r&&r.st=='spouse'&&!(MODELS[modelFor(id,n.look)]||{}).kid)}
+function shwFa(id){const p=S&&S.loc=='home'&&!build&&ui.gp&&ui.gp[id];return p&&p.fa&&SHWF[p.fa.id]?p.fa:null}
+const shwMode=id=>!S||mode!='play'||!(id=='me'?isShower():shwFa(id))?'':shwGrown(id)?'bare':'swim';
+
+// ---------- what they wear ----------
+// The bare look exists only for the figure in the scene, while P() makes it: pictures, portraits and the wardrobe always get clothes.
+let SHWON=0;
+function shwSkin(mk){if(SWSKIN[mk])return SWSKIN[mk];const c=WMAP&&WMAP.m[mk]&&WMAP.m[mk].c[6];return c?'#'+c.map(x=>Math.round(new THREE.Color(x*x,x*x,x*x).convertLinearToSRGB().r*255).toString(16).padStart(2,'0')).join(''):'#e0b48a'}
+const shwLook=id=>id=='me'?S.look:(NPCS.find(q=>q.id==id)||{}).look||(k=>k?kidLook(k):{})(kids().find(q=>q.id==id));
+const shwTone=id=>{const l=folkOf(id,shwLook(id))||{},mk=modelFor(id,l);return mk=='cu'?(l.cu&&l.cu.sk)||CU_SK[1]:mk&&MD[mk]?shwSkin(mk):l.skin||'#e0b48a'};
+const shwWear0=wearNow;wearNow=function(id){const m=SHWON?shwMode(id):'';if(m=='bare'){const c=[shwTone(id)];return{t:c,o:c,b:c,f:c,l:c,a:c,sw:1}}return m=='swim'?{...swimDef(id),sw:1}:shwWear0(id)};
+// a recipe made for a child or teenager never gets the bare look, whatever the life stage says
+const shwKidFit=(id,cu)=>{const c=['#2a9d97','#3f7fd0','#f0705a','#24407a'][fkHash(id)%4];return{t:['male_casualsuit04_t',c],b:[(cu.g=='m'?'m':'f')+'_berm','#17263f']}};
+const shwCu0=cuNow;cuNow=function(id,lk){const m=SHWON?shwMode(id):'';return!m?shwCu0(id,lk):lk.cu.kid?shwKidFit(id,lk.cu):m=='bare'?{}:id=='me'||lk.cu.fit&&lk.cu.fit.swim?cuFitOf(lk.cu,'swim'):shwKidFit(id,lk.cu)};
+const shwP0=P;P=function(id,lk){SHWON++;try{const p=shwP0(id,lk),u=p.userData,m=shwMode(id);if(m||u.shw){u.shw=m;u.bare=m=='bare';dress(p,wearNow(id))}return p}finally{SHWON--}};
+
+// ---------- the family washes by itself ----------
+{const sh=[{id:'shw',l:'อาบน้ำ',w:'SATC',act:'scrub',s:[[.5,.55]],k:{c:35},p:1.6,t:15}],bt=(s,y)=>[{id:'bth',l:'แช่น้ำในอ่าง',w:'SATC',s:[s],bt:y,k:{c:25,f:3},p:1,t:30}];
+ FACT.shower=sh;FACT.bath=bt([1,.5],.37);for(const t in CAT){const d=CAT[t];if(d.as=='shower'){const q=d.sw||[d.w/2,.55];FACT[t]=[{...sh[0],s:[q]}]}else if(d.as=='bath'){const q=d.bt||[d.w/2,.5,.37];FACT[t]=bt([q[0],q[1]],q[2])}}}
+const shwHas=()=>S.house.items.some(i=>kd(i)=='shower'||kd(i)=='bath');
+// S.shw = when each person washed last. Children go when they are dirty, grown-ups once in the morning or evening
+function shwDue(id){const k=kids().find(q=>q.id==id),h=hour(),ago=S.t-((S.shw||{})[id]??-9999);if(ago<240)return false;if(k&&kstage(k)[0]!='adult')return k.nd.c<60;return ago>600&&(h>=6&&h<9||h>=18&&h<23)}
+const shwOpt0=famOptions;famOptions=function(id,asked){const L=shwOpt0(id,asked);return asked?L:L.filter(e=>!SHWF[e[1].id]||shwDue(id))};
+const shwWt0=famWeight;famWeight=function(id,a){const w=shwWt0(id,a),k=kids().find(q=>q.id==id);return SHWF[a.id]&&k&&k.nd.c<40?w*4:w};
+const shwSend0=famSend;famSend=function(id,it,a,q,now,dur){return shwSend0(id,it,a,q,now,SHWF[a.id]?a.t:dur)};
+const shwDone0=famDone;famDone=function(id,a){shwDone0(id,a);if(!SHWF[a.id])return;(S.shw||(S.shw={}))[id]=S.t;const k=kids().find(q=>q.id==id);if(k)k.nd.c=100};
+function shwAsk(id){const L=famOptions(id,1).filter(e=>SHWF[e[1].id]).sort((a,b)=>(a[1].id=='shw'?0:1)-(b[1].id=='shw'?0:1));for(const e of L)if(famSend(id,e[0],e[1],e[2],performance.now())){ui.bub={id,txt:pick(['ไปอาบน้ำก่อนนะ','โอเค อาบเดี๋ยวนี้เลย','กำลังอยากอาบน้ำพอดี']),u:performance.now()+3000};return}toast(L.length?famName(id)+'เดินไปที่ห้องน้ำไม่ถึง':'ห้องน้ำไม่ว่าง รอสักครู่','bad')}
+const shwMenu0=famMenu;famMenu=function(id){const L=shwMenu0(id),w=famLet[famStage(id)],r=S.rel[id]||{},k=kids().find(q=>q.id==id);if(S.loc=='home'&&w&&w!='D'&&(k?!kidSleeping(k)&&!kOut(k):r.st=='spouse')&&shwHas()&&!shwFa(id))L.push({l:'🚿 ชวนไปอาบน้ำ',f:()=>shwAsk(id)});return L};
+const shwPose0=famPose;famPose=function(U,m,n,p,t,toW,me){const f=p.fa;if(!f||!SHWF[f.id]||(famIn(n.id)&&p.fs))return shwPose0(U,m,n,p,t,toW,me);const it=S.house.items.find(i=>i.uid==f.uid),a=it&&famDef(it.type,f.id);if(!a)return null;
+ const u=m.userData,HY=(u.hipY||.92)*(n.sc||1),[x,z]=toW(it,a.s[0][0],a.s[0][1]),yaw=-(it.r||0)*Math.PI/2+(a.bt?Math.PI/2:0);glide(m,x,a.bt?a.bt-HY:0,z,t,6);pose(m,a.bt?{t,npc:1,sit:1,bath:1,mood:.6}:{t,npc:1,gs:HGS[S.speed]||1,act:'scrub',mood:.6,dir:'down'});m.rotation.order='YXZ';m.rotation.y=yaw;u.yaw=u.ra=yaw;u.rt=t;return[x,z,baseY(lvOf(it.y))]};
+
+// ---------- mosaic, steam and curtain ----------
+const SHB={m:{},c:{},s:null};
+function shwMos(id){let q=SHB.m[id];if(q)return q;const c=document.createElement('canvas');c.width=7;c.height=9;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;
+ const m=new THREE.Mesh(G('shwq',()=>new THREE.PlaneGeometry(1,1)),new THREE.MeshLambertMaterial({map:t,color:'#dedede',alphaTest:.5,side:THREE.DoubleSide}));m.raycast=()=>{};m.frustumCulled=false;return SHB.m[id]={m,c,t,k:''}}
+// big blocks in shades of the skin; nothing of the figure is sampled, so nothing can show through
+function shwPaint(q,id,now){const f=Math.floor(now/260),k=f+shwTone(id);if(q.k==k)return;q.k=k;const x=q.c.getContext('2d'),b=new THREE.Color(shwTone(id)),W=7,H=9;x.clearRect(0,0,W,H);for(let j=0;j<H;j++)for(let i=0;i<W;i++){if((j==0||j==H-1)&&(i==0||i==W-1))continue;const e=Math.abs(i-3)/3,s=hsh(i*7+j*31,3),w=.05*Math.sin(f*.5+s*9),l=1.04-.2*e*e+(s-.5)*.17+w,g=.1*e;x.fillStyle='rgb('+[b.r,b.g,b.b].map(v=>Math.round(clamp((v*l)*(1-g)+.92*g,0,1)*255)).join()+')';x.fillRect(i,j,1,1)}q.t.needsUpdate=true}
+const _bv=HAS3&&V3(),_bo=HAS3&&V3(),_bx=HAS3&&V3(),_by=HAS3&&V3(),_bz=HAS3&&V3();
+// covers from the shoulders to the knees, seen from any side: the points of the body are measured in the camera's own directions
+function shwCover(p,id,now){const q=shwMos(id),m=q.m,u=p.userData,s=p.scale.y||1,H=(u.H||1.75),sit=id=='me'?S.cur&&S.cur.a&&S.cur.a.id!='gshower'&&kd(S.house.items.find(i=>i.uid==S.cur.uid)||{})=='bath':(shwFa(id)||{}).id=='bth';shwPaint(q,id,now);if(m.parent!==SC)SC.add(m);m.visible=true;p.updateMatrixWorld(true);
+ _bx.setFromMatrixColumn(cam.matrixWorld,0);_by.setFromMatrixColumn(cam.matrixWorld,1);_bz.setFromMatrixColumn(cam.matrixWorld,2);const hy=(u.hipY||H*.52)/H,L=sit?[[.8,0,.15],[hy+.05,0,.17],[hy,.27,.15],[hy-.05,0,.15]]:[[.8,0,.17],[.62,0,.19],[.5,0,.18],[SWSKIRT.has(u.mk)?.17:.27,0,.15]];
+ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z1=-1e9;p.localToWorld(_bo.set(0,H*.5,0));for(const[y,z,r]of L){p.localToWorld(_bv.set(0,y*H,z*H)).sub(_bo);const x=_bv.dot(_bx),v=_bv.dot(_by),d=_bv.dot(_bz),R0=r*H*s;x0=Math.min(x0,x-R0);x1=Math.max(x1,x+R0);y0=Math.min(y0,v-(sit?.09:.03)*H);y1=Math.max(y1,v+(sit?.07:.03)*H);z1=Math.max(z1,d+(sit?.42:.2)*H*s)}
+ m.position.copy(_bo).addScaledVector(_bx,(x0+x1)/2).addScaledVector(_by,(y0+y1)/2).addScaledVector(_bz,z1);
+ // it stands in front of the body, so it is drawn smaller to keep its size on the screen
+ const d1=cam.position.distanceTo(m.position),k=d1/(d1+z1);m.position.sub(cam.position);const off=m.position.dot(_bz);_bv.copy(_bo).addScaledVector(_bx,(x0+x1)/2).addScaledVector(_by,(y0+y1)/2).sub(cam.position);_bv.multiplyScalar(off/_bv.dot(_bz));m.position.copy(cam.position).add(_bv);m.scale.set((x1-x0)*k,(y1-y0)*k,1);m.quaternion.setFromRotationMatrix(cam.matrixWorld);return[_bo.x,_bo.y,_bo.z,H*s]}
+function shwSteam(L,t){let a=SHB.s;if(!a){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),r=x.createRadialGradient(32,32,2,32,32,31);r.addColorStop(0,'rgba(255,255,255,.75)');r.addColorStop(.5,'rgba(255,255,255,.3)');r.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=r;x.fillRect(0,0,64,64);const T=new THREE.CanvasTexture(c);a=SHB.s=Array.from({length:18},()=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:T,transparent:true,depthWrite:false,opacity:0}));s.raycast=()=>{};s.renderOrder=6;return s})}
+ a.forEach((s,i)=>{const p=L.length?L[i%L.length]:null;s.visible=!!p&&i<L.length*6;if(!s.visible)return;if(s.parent!==SC)SC.add(s);const f=frac(t*.16+hsh(i,2)),g=i*2.4;s.position.set(p[0]+Math.cos(g+f)*.24,p[1]-p[3]*.35+f*p[3]*1.05,p[2]+Math.sin(g+f)*.24);const z=.3+f*.55;s.scale.set(z,z,1);s.material.opacity=.42*Math.sin(f*Math.PI)})}
+function shwCloth(){if(SHB.t)return SHB.t;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#e8f4f3';x.fillRect(0,0,128,128);const d=(a,b,r,k)=>{x.fillStyle=k;x.beginPath();x.arc(a,b,r,0,7);x.fill()};d(32,32,13,'#7cc4c0');d(96,96,13,'#7cc4c0');d(96,32,7,'#f2b8a0');d(32,96,7,'#f2b8a0');const t=SHB.t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+// a closed ring of folded cloth round the item, w x d metres
+function shwRing(w,d){return G('shwc'+w+'_'+d,()=>{const N=260,p=[],u=[],ix=[],r=.1,a=w/2+.012,b=d/2+.012,P0=[],push=(x,z,nx,nz)=>P0.push([x,z,nx,nz]);const S2=[[0,-b,1,0,a-r],[a,0,0,1,b-r],[0,b,-1,0,a-r],[-a,0,0,-1,b-r]];
+  for(const[cx,cz,dx,dz,h]of S2){for(let i=0;i<=20;i++){const q=-h+2*h*i/20;push(cx+dx*q,cz+dz*q,dz,-dx)}const ex=cx+dx*h-dz*r,ez=cz+dz*h+dx*r;const ox=ex,oz=ez;for(let i=1;i<6;i++){const g=i/6*Math.PI/2,c=Math.cos(g),s=Math.sin(g);const nx=dz*c+dx*s,nz=-dx*c+dz*s;push(ox+nx*r,oz+nz*r,nx,nz)}}
+  P0.push(P0[0].slice());let L=0;const l=[0];for(let i=1;i<P0.length;i++)l.push(L+=Math.hypot(P0[i][0]-P0[i-1][0],P0[i][1]-P0[i-1][1]));const F=Math.round(L/.13);let j=0;for(let i=0;i<=N;i++){const e=L*i/N;while(j<l.length-2&&l[j+1]<e)j++;const k=clamp((e-l[j])/((l[j+1]-l[j])||1),0,1),A=P0[j],B=P0[j+1],o=.013*Math.sin(i/N*F*6.2832);for(const y of[.05,1.96]){const q=y>1?o*.5:o;p.push(mix(A[0],B[0],k)+mix(A[2],B[2],k)*q,y,mix(A[1],B[1],k)+mix(A[3],B[3],k)*q);u.push(e/.36,y/.36)}if(i<N){const v=i*2;ix.push(v,v+1,v+2,v+1,v+3,v+2)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();return g})}
+function shwCurtain(it){const d=CAT[it.type],f=fp(it.type,it.r),s=sz(),k=it.uid+it.type;let g=SHB.c[k];if(!g){g=SHB.c[k]=grp();const m=new THREE.Mesh(shwRing(d.w,d.h),new THREE.MeshLambertMaterial({map:shwCloth(),side:THREE.DoubleSide}));m.castShadow=m.receiveShadow=true;g.add(m);for(const[x,z,l,r]of[[0,-d.h/2-.012,d.w,1],[0,d.h/2+.012,d.w,1],[-d.w/2-.012,0,d.h,0],[d.w/2+.012,0,d.h,0]]){const q=cy(g,.012,.012,l,'#c9d1d6',x,1.98,z,{r:.3});if(r)q.rotation.z=Math.PI/2;else q.rotation.x=Math.PI/2}g.traverse(o=>{if(o.isMesh)o.raycast=()=>{}})}
+ if(g.parent!==SC)SC.add(g);g.position.set(it.x+f.w/2-s.c/2,baseY(lvOf(it.y)),ly(it.y)+f.h/2-s.r/2);g.rotation.y=-(it.r||0)*Math.PI/2;g.visible=lvOf(it.y)<=SC.userData.vlv;return g}
+// just before every picture, after everybody and the camera are in place
+function shwFrame(){if(!SC||!S)return;const now=performance.now(),L=[];for(const k in SHB.c)SHB.c[k].visible=false;for(const k in SHB.m)SHB.m[k].m.visible=false;cam.updateMatrixWorld();
+ for(const id in PP){const p=PP[id];if(p.parent!==SC||!p.userData.shw||p.visible===false)continue;if(p.userData.bare)L.push(shwCover(p,id,now));else{const H=(p.userData.H||1.4)*(p.scale.y||1);L.push([p.position.x,p.position.y+H*.55,p.position.z,H])}}
+ if(S.loc=='home'&&!build)for(const id in ui.gp||{}){const f=shwFa(id);if(!f||shwGrown(id))continue;const it=S.house.items.find(i=>i.uid==f.uid);if(it)shwCurtain(it)}
+ if(L.length||SHB.on)shwSteam(L.slice(0,3),now/1000);SHB.on=L.length>0}
+const shwDraw0=draw3D;draw3D=function(){shwFrame();shwDraw0()};
 // ================= cloud save =================
 // The save stays in localStorage (SAVE) and a copy goes to the artifact's private per-player store:
 //   data/users/<id>/save = newest save, data/users/<id>/prev = the save it last replaced.
