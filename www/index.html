@@ -7413,10 +7413,11 @@ function ensureFree(){const t=freeNear(ptile());S.pos={x:t.x,y:t.y}}
 function itemAt(x,y,walkToo){let w=null;for(const it of S.house.items){const d=CAT[it.type],f=fp(it.type,it.r);if(x>=it.x&&x<it.x+f.w&&y>=it.y&&y<it.y+f.h){if(!d.walk)return it;w=it}if(it.type=='stair'&&x>=it.x&&x<it.x+f.w&&y>=it.y+UP&&y<it.y+UP+f.h)return it}return walkToo?w:null}
 
 // ================= actions =================
-function jobLabel(j){if(j.kind=='obj'){const it=S.house.items.find(i=>i.uid==j.uid);const a=it&&CAT[it.type].acts.find(x=>x.id==j.aid);return a?a.l:'...'}if(j.kind=='venue'){const a=VEN[S.loc]?.acts.find(x=>x.id==j.aid);return a?a.l:'...'}if(j.kind=='social')return INTER.find(i=>i.id==j.iid).l+' · '+NPCS.find(n=>n.id==j.npc).n;if(j.kind=='self')return j.a.l;return 'เดิน'}
+function jobLabel(j){if(j.kind=='obj'){const it=S.house.items.find(i=>i.uid==j.uid);const a=it&&CAT[it.type].acts.find(x=>x.id==j.aid);return a?a.l:'...'}if(j.kind=='venue'){const a=VEN[S.loc]?.acts.find(x=>x.id==j.aid);return a?a.l:'...'}if(j.kind=='social')return INTER.find(i=>i.id==j.iid).l+' · '+NPCS.find(n=>n.id==j.npc).n;if(j.kind=='self')return j.a.l;if(j.kind=='pool')return pwAct(j.aid,j.who||[]).l;return 'เดิน'}
 function enqueue(j){if(S.cur&&S.cur.auto)S.cur=null;S.q=S.q.filter(x=>!x.auto);if(S.q.length>=5){toast('คิวเต็มแล้ว (สูงสุด 5 อย่าง)');return}S.q.push(j);S.idle=0;if(!S.cur)startNext()}
 function startNext(){
- if(S.cur||!S.q.length)return;const j=S.q.shift();
+ if(S.cur||!S.q.length||(ui.pw&&ui.pw.w.me&&!(S.q[0].kind=='pool'&&ui.pw.w.me.md=='in')))return;const j=S.q.shift();
+ if(j.kind=='pool')return pwStart(j);
  if(j.kind=='obj'){if(S.loc!='home')return;const it=S.house.items.find(i=>i.uid==j.uid);if(!it)return;const a=CAT[it.type].acts.find(x=>x.id==j.aid);const why=reqFail(a)||(a.sleep&&bedInUse(it)?'มีคนนอนอยู่บนเตียงนี้':'');if(why){toast(why,'bad');return}
   let seat=null;if(kd(it)=='tv'){const so=S.house.items.filter(i=>kd(i)=='sofa');seat=so.sort((p1,p2)=>Math.hypot(p1.x-it.x,p1.y-it.y)-Math.hypot(p2.x-it.x,p2.y-it.y))[0]||null}else if(kd(it).startsWith('fridge')&&['snack','sandwich'].includes(a.id))seat=(nearSpot('table')||{}).it||null;
   let p=seat&&findPath(ptile(),itemGoals(seat));if(!p&&it.type=='dbrack'){seat=null;p=findPath(ptile(),gyFront(it))}if(!p){seat=null;p=findPath(ptile(),itemGoals(it))}if(!p){toast('เดินไปไม่ถึง ลองจัดเฟอร์นิเจอร์ใหม่','bad');return}S.cur={kind:'obj',uid:it.uid,seat:seat?seat.uid:null,a,phase:'walk',path:p,el:0,auto:j.auto}}
@@ -7426,7 +7427,7 @@ function startNext(){
  else if(j.kind=='social')doSocial(j.npc,j.iid,j.auto);
  else if(j.kind=='self'){if(!payFor(j.a))return;S.cur={kind:'self',a:j.a,phase:'do',el:0,auto:j.auto}}
 }
-function actMinute(){const c=S.cur,a=c.a;if(famHold(c))return;if(a.tv)tvMinute(c);for(const k in a.per){let v=a.per[k];if(k=='hygiene'&&v>0&&S.trait=='neat')v*=1.5;S.needs[k]+=v}if(a.xp)for(const k in a.xp)addXp(k,a.xp[k]);c.el++;
+function actMinute(){const c=S.cur,a=c.a;if(famHold(c)||pwHold(c))return;if(a.tv)tvMinute(c);for(const k in a.per){let v=a.per[k];if(k=='hygiene'&&v>0&&S.trait=='neat')v*=1.5;S.needs[k]+=v}if(a.xp)for(const k in a.xp)addXp(k,a.xp[k]);c.el++;
  if(a.until?S.needs[a.until]>=99.5:c.el>=a.dur)finishAct()}
 const TOG={club:[['tdance','เต้นคู่กับ',45,{fun:1.4,social:1.2,energy:-.25},'dance'],['tshot','ชนแก้วช็อตกับ',15,{fun:.9,social:1},'drink']],
  bar:[['tcheers','ชนแก้วค็อกเทลกับ',30,{fun:.8,social:1.2},'drink'],['tsway','โยกตามดนตรีสดกับ',40,{fun:1,social:1},'sway']],
@@ -7472,7 +7473,7 @@ function tick(){
  workCheck();
  if(S.loc=='home'&&!S.cur&&!S.q.length){S.idle++;if(S.free&&S.idle>=25){S.idle=0;autonomy()}}else S.idle=0;
  if(S.t%10==0){S.ml=S.ml.filter(m=>m.u>S.t);for(const n of NPCS){const r=S.rel[n.id];if(r&&r.vu&&S.t>=r.vu){r.vu=0;if(S.loc=='home'&&r.st!='spouse'){toast(n.n+' ขอตัวกลับบ้านแล้ว');log(n.n+' กลับบ้านไปแล้ว')}}}}
- if(S.t%20==0)partnerInvite();
+ if(S.t%20==0&&!ui.pw)partnerInvite();pwHint();
  kidsTick();famTick();tvDay();kidsLife();kidsRoomTick();careTick();careReport();
  if(S.t%60==0)hourly();
  if(sl&&!c.sp&&S.t%5==0){const it=S.house.items.find(i=>i.uid==(c.seat||c.uid)),sp=spouseInBed();if(it&&kd(it)=='bed2'&&sp){c.sp=1;const r=rel(sp.id);r.r=clamp(r.r+2,0,100);r.f=clamp(r.f+1,-100,100);addMl('นอนข้างคนที่รัก',8,600);log('เข้านอนพร้อม'+sp.n)}}
@@ -7592,7 +7593,7 @@ function doSocial(id,iid,auto,force){const n=NPCS.find(x=>x.id==id),it=INTER.fin
 function canPlace(type,x,y,ign,r){const d0=CAT[type],d=fp(type,r),s=sz();if(!inH(x,y)||x+d.w>s.c||ly(y)+d.h>s.r)return false;if(!stairFree(d0,x,y,d,ign)||(type=='stair'&&!stairOK(x,y,ign,r)))return false;const dr=door();
  for(const it of S.house.items){if(it.uid===ign)continue;const e0=CAT[it.type],e=fp(it.type,it.r);if(!!e0.walk!==!!d0.walk)continue;if(x<it.x+e.w&&x+d.w>it.x&&y<it.y+e.h&&y+d.h>it.y)return false}
  if(!d0.walk&&dr.x>=x&&dr.x<x+d.w&&dr.y>=y&&dr.y<y+d.h)return false;const wm=iwMap();for(let i=0;i<d.w;i++)for(let j=0;j<d.h;j++){if(i>0&&wm[iwKey('v',x+i,y+j)])return false;if(j>0&&wm[iwKey('h',x+i,y+j)])return false}return true}
-function enterBuild(){if(S.loc!='home')return;ui.shop=true;ui.hd=null;S.q=[];S.cur=null;hidePop();build={sel:null,held:null,cat:'ทั้งหมด',fresh:new Set(),freshW:new Set(),rot:0,tool:null,wa:null}}
+function enterBuild(){if(S.loc!='home')return;ui.pw=null;ui.shop=true;ui.hd=null;S.q=[];S.cur=null;hidePop();build={sel:null,held:null,cat:'ทั้งหมด',fresh:new Set(),freshW:new Set(),rot:0,tool:null,wa:null}}
 function rotBuild(){if(!build)return;if(build.held)build.held.r=((build.held.r||0)+1)%4;else build.rot=(build.rot+1)%4}
 const ESS=[['เตียงนอน',['bed1','bed2']],['ตู้เย็น',['fridge1','fridge2']],['ที่อาบน้ำ',['shower','bath']]];
 function missingEss(){return ESS.filter(([n,ts])=>!S.house.items.some(i=>ts.includes(kd(i)))).map(x=>x[0])}
@@ -7628,7 +7629,7 @@ function nightA(h){if(h>=20||h<5)return .45;if(h>=18)return(h-18)/2*.45;if(h<7)r
 // needs is given back a moment after the place changed (memTidy). Measure with tools/mem/mem.js. Computers keep everything, as before.
 let SLIM0=null;const slim0=()=>SLIM0||(SLIM0=(()=>{const c=document.createElement('canvas');c.width=c.height=1;return c})());
 // once a texture is on the chip its picture in main memory is let go; if the texture is thrown out and needed again, load() brings the picture back
-function slim(t,load,own){if(!DEV.mob)return t;t.onUpdate=()=>{if(t.image===slim0()){if(t.userData.bk)return;t.userData.bk=1;load().then(c=>{t.image=c;t.needsUpdate=true}).catch(()=>{}).then(()=>{t.userData.bk=0});return}const c=t.image;t.image=slim0();if(own&&c&&c.getContext)c.width=c.height=0};return t}
+function slim(t,load,own){if(!DEV.mob)return t;let bk=0;t.onUpdate=()=>{if(t.image===slim0()){if(bk)return;bk=1;load().then(c=>{t.image=c;t.needsUpdate=true}).catch(()=>{}).then(()=>{bk=0});return}const c=t.image;t.image=slim0();if(own&&c&&c.getContext)c.width=c.height=0};return t}
 const texOf=(m,f)=>{for(const k in m)if(m[k]&&m[k].isTexture)f(m[k]);if(m.uniforms)for(const k in m.uniforms){const v=m.uniforms[k].value;if(v&&v.isTexture)f(v)}};
 function freeSkel(g){if(g)g.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton&&o.skeleton.boneTexture)o.skeleton.dispose()})}
 // a figure that is not used any more: its bones, the copies of its cloth materials, and its place among the made-up people
@@ -8168,10 +8169,10 @@ function updHome(t){const U=SC.userData,s=sz(),na=nightA(hour())/.45,c=S.cur,doi
  if(tb){const[lx,lz,dd]=TS(1);[px,pz]=toW(tb,lx,lz);yaw=-(tb.r||0)*Math.PI/2;py=-.46+.92-HY;o={sit:1,dir:dd,t,happy,act:c.a.cof?'tcup':'teat',dish:'meal',tb:tabHomeO(tb,0,py,1)}}
  let bed=null;const lv=lvStep(me,px,pz,t);if(inti&&!lv){bed=S.house.items.find(i=>i.uid==c.uid)||mainBed();if(bed){[px,pz]=toW(bed,bdX(bed,-1),bdZ(bed)+LH);yaw=-(bed.r||0)*Math.PI/2;py=bedY(bed);o={lie:1,bed:1,t}}}
  if(!o.act)o.act=sAct(c);const kcar=kPicked(c);if(kcar)o.act='k_hold';const kcp=bed||build||lv?null:careMe(c,t,toW,HY,px,pz)||famMe(U,c,t,toW,HY);if(kcp){px=kcp.x;pz=kcp.z;py=kcp.y;yaw=0;o=kcp.o}{const kk=(kcp||kcar)&&kids().find(x=>x.id==c.npc);if(kk){const K=me.userData.K,km=PP[c.npc],kh=km?(km.userData.H||.62)*(km.scale.y||1):1;if(K){K.kid=kidScale(kk);K.kt=kcp&&kcp.kt?[kcp.kt[0]/K.H,kcp.kt[1]/K.H,kcp.kt[2]]:null;K.ky=kh*(kcp&&kcp.o.act=='k_spoon'?.53:kcp&&kcp.o.act=='k_plate'?.66:.77)/K.H}}}if(o.sit&&(o.act=='cook'))o.act='eat';o.tone=toneOf(c);const mate=c&&(c.kind=='social'||c.kind=='kid')&&c.phase=='do'&&PP[c.npc]&&PP[c.npc].parent===SC?PP[c.npc]:null;if(kcp){if(['k_kneel','k_ball','k_plate'].includes(o.act)&&mate)o.look=headOf(mate)}else if(mate&&!kcar)o.look=headOf(mate);else if(!c||c.phase!='do'){let bd=2.6;for(const n of guestsHere()){const q=PP[n.id];if(!q||q.parent!==SC||n.baby||(ui.gp[n.id]&&lvOf(ui.gp[n.id].y)!=lvOf(S.pos.y)))continue;const dd=Math.hypot(q.position.x-px,q.position.z-pz);if(dd<bd&&hsh(Math.floor(t/3.5),4)>.35){bd=dd;o.look=headOf(q)}}}
- if(lv){[px,pz]=lvPose(lv.A,t);py=0;o={}}else{o.gs=HGS[S.speed]||1;o.mood=mood()/70;pose(me,o);me.rotation.order='YXZ';if(o.sofa)me.rotation.set(0,0,Math.PI/2);me.rotation.y+=yaw;if(kcp)me.rotation.y=kcp.yaw;if(o.lie){me.position.set(px,py,pz);me.userData.gt=null}else{[px,pz]=glide(me,px,py,pz,t,c&&c.phase=='walk'?11:7);if(!mate||kcp)settle(me,t,yaw)}}U.me=[px,py,pz,!!o.lie];const meL=c&&(c.a.sleep||bed||tb)&&(bed||tb||doing)?baseY(lvOf((bed||tb||S.house.items.find(i=>i.uid==(c.seat||c.uid))||S.pos).y)):doing?baseY(lvOf(S.pos.y)):heightAt(px+s.c/2-.5,pz+s.r/2-.5+lvOf(S.pos.y)*UP),iL=i=>baseY(lvOf(i.y));
+ const pq=!lv&&!build?pwPose('me',me,t):null;if(lv){[px,pz]=lvPose(lv.A,t);py=0;o={}}else if(pq){[px,pz]=pq;py=0;o={lie:pq[2]}}else{o.gs=HGS[S.speed]||1;o.mood=mood()/70;pose(me,o);me.rotation.order='YXZ';if(o.sofa)me.rotation.set(0,0,Math.PI/2);me.rotation.y+=yaw;if(kcp)me.rotation.y=kcp.yaw;if(o.lie){me.position.set(px,py,pz);me.userData.gt=null}else{[px,pz]=glide(me,px,py,pz,t,c&&c.phase=='walk'?11:7);if(!mate||kcp)settle(me,t,yaw)}}U.me=[px,py,pz,!!o.lie];const meL=c&&(c.a.sleep||bed||tb)&&(bed||tb||doing)?baseY(lvOf((bed||tb||S.house.items.find(i=>i.uid==(c.seat||c.uid))||S.pos).y)):pq?0:doing?baseY(lvOf(S.pos.y)):heightAt(px+s.c/2-.5,pz+s.r/2-.5+lvOf(S.pos.y)*UP),iL=i=>baseY(lvOf(i.y));
  const slp=doing&&c.a.sleep?(c.seat||c.uid):null;for(const[uid,bk]of U.blankets||[]){const ib=inti&&bed&&bed.uid==uid;bk.visible=!!(ib||uid==slp||(spB&&spB.uid==uid)||kidInBed(uid,c));if(ib){bk.scale.y=1+Math.sin(t*3)*.08;bk.position.y=bk.userData.y0+.1+Math.sin(t*2.3)*.02}else if(bk.visible){const kb=uid!=slp&&!(spB&&spB.uid==uid);bk.scale.y=(kb?.85:1)+Math.sin(t*1.4)*.03;bk.position.y=bk.userData.y0-(kb?.015:0)}}
  const gs=guestsHere(),sw=build?[]:NPCS.filter(n=>where(n)=='street'),ids=new Set(gs.concat(sw).map(n=>n.id));SC.children.filter(x=>x.userData.kind=='npc'&&!ids.has(x.userData.id)).forEach(x=>SC.remove(x));U.gp=[];
- if(U.btub)U.btub.visible=false;if(U.kp)for(const q of U.kp.g.children)q.visible=false;let i0=0;for(const n of gs){i0++;const p=ui.gp[n.id];if(!p)continue;const m=P(n.id,n.look);if(m.parent!==SC)SC.add(m);const r2=S.rel[n.id];m.scale.setScalar(n.sc||1);
+ if(U.btub)U.btub.visible=false;if(U.kp)for(const q of U.kp.g.children)q.visible=false;let i0=0;for(const n of gs){i0++;const p=ui.gp[n.id];if(!p)continue;const m=P(n.id,n.look);if(m.parent!==SC)SC.add(m);const r2=S.rel[n.id];m.scale.setScalar(n.sc||1);{const q=build?null:pwPose(n.id,m,t,1);if(q){U.gp.push([n,q[0],q[1],0]);continue}}
   if(!build&&(p.fa||p.fs)&&!(c&&c.npc==n.id)){const fa=famPose(U,m,n,p,t,toW,me);if(fa){U.gp.push([n,...fa]);continue}}
   if(n.kidOf){const k=kids().find(x=>x.id==n.id),kc=c&&c.kind=='kid'&&c.npc==n.id?c:null,H2=(m.userData.H||.62)*(n.sc||1),PI2=Math.PI/2;
    const cvm=!kc&&S.cgVis&&S.cgVis.k==n.id&&S.cgVis.u>S.t&&PP[S.cgVis.sp]&&PP[S.cgVis.sp].parent===SC?PP[S.cgVis.sp]:null;
@@ -8188,7 +8189,7 @@ function updHome(t){const U=SC.userData,s=sz(),na=nightA(hour())/.45,c=S.cur,doi
   const pair0=c&&(c.kind=='social'||c.kind=='kid')&&c.npc==n.id&&c.phase=='do';if(pair0&&lvOf(p.y)!=lvOf(S.pos.y)){const q=freeNear(ptile());p.x=q.x;p.y=q.y;p.path=[]}const XZ=homeXZ(p.x,p.y),[x,z]=pair0?XZ:glide(m,XZ[0],0,XZ[1],t,9);const pair=c&&(c.kind=='social'||c.kind=='kid')&&c.npc==n.id&&c.phase=='do'&&!c.a.dine&&!c.a.intimate&&!c.a.fast;const hold=!pair&&S.cgVis&&S.cgVis.sp==n.id&&S.cgVis.u>S.t;pose(m,{tod:n.st=='toddler',gs:HGS[S.speed]||1,mood:r2&&r2.f>=60?.6:0,walk:!pair&&p.path&&p.path.length>0,dir:p.dir,t,happy:!r2||r2.f>=0,talk:pair,npc:1,tone:pair?toneOf(c):null,act:pair?sAct(c,1):hold?'k_hold':null,look:hold?null:pair||(lvOf(p.y)==lvOf(S.pos.y)&&Math.hypot(me.position.x-m.position.x,me.position.z-m.position.z)<3&&hsh(Math.floor(t/3+i0),i0)>.45)?headOf(me):null});
   if(pair0&&!pair)m.position.set(x,0,z);if(pair){m.position.set(x,0,z);const[nx,nz]=socialPair(me,m,px,pz,c);U.gp.push([n,nx,nz]);continue}U.gp.push([n,x,z])}
  {const zS=s.r/2+4+1.55,L=60;sw.forEach((n,i)=>{const m=P(n.id,n.look);if(m.parent!==SC)SC.add(m);const v=1.05+(i%3)*.14,fw=i%2==0,ph=((t*v+i*17.3)%L+L)%L,x=fw?-L/2+ph:L/2-ph,z=zS+(fw?-.4:.4);m.position.set(x,.13,z);pose(m,{walk:true,dir:fw?'right':'left',t,happy:true,act:i%4==2?'phone':null});U.gp.push([n,x,z,0])})}
- famThings(U,t);lvLift(U,me,meL,rf);
+ famThings(U,t);lvLift(U,me,meL,rf);pwEnd(U,t);
  const ty=build&&(build.held?build.held.type:build.sel);if(U.gt!==ty){if(U.ghost)SC.remove(U.ghost);U.ghost=null;U.gt=ty;if(ty){const gh=makeItem(ty,build.held);gh.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.6;m.castShadow=false;m.raycast=()=>{}}});const d=CAT[ty],pl=new THREE.Mesh(new THREE.PlaneGeometry(d.w,d.h),new THREE.MeshBasicMaterial({color:'#3cc86e',transparent:true,opacity:.35}));pl.rotation.x=-Math.PI/2;pl.position.set(d.w/2,.03,d.h/2);pl.raycast=()=>{};gh.add(pl);const gp=grp();gh.position.set(-d.w/2,0,-d.h/2);gp.add(gh);gp.userData.pl=pl;U.ghost=gp;SC.add(gp)}}
  if(U.ghost){if(ui.hover){const rr2=build.held?build.held.r||0:build.rot,f=fp(ty,rr2);U.ghost.visible=true;U.ghost.position.set(ui.hover.x+f.w/2-s.c/2,baseY(lvOf(ui.hover.y)),ly(ui.hover.y)+f.h/2-s.r/2);U.ghost.rotation.y=-rr2*Math.PI/2;U.ghost.userData.pl.material.color.set(canPlace(ty,ui.hover.x,ui.hover.y,build.held&&build.held.uid,rr2)?'#3cc86e':'#e63c32')}else U.ghost.visible=false}}
 
@@ -10723,7 +10724,7 @@ CU_DEF.m.swim={b:['m_short','#24407a',6,'#8fd0e6']};
 const swimDef=id=>{let h=0;for(const c of String(id))h=h*31+c.charCodeAt(0)|0;return JSON.parse(JSON.stringify(SWIMF[Math.abs(h)%SWIMF.length][1]))};
 // who is in swimwear now: whoever went into the sea or lay down in the sun, until they leave the beach
 const seaAct=c=>c&&c.phase=='do'&&S.loc=='beach'?c.kind=='venue'&&/^(swim|sun|sunmat)$/.test(c.a.id)||(c.kind=='tog'||c.kind=='fam')&&c.a.tog=='splash':false;
-function swimOn(id){if(!S||S.loc!='beach'||!ui.vg||ui.vg.loc!='beach')return false;const w=ui.vg.sw||(ui.vg.sw={});if(w[id])return true;const c=S.cur;
+function swimOn(id){if(S&&S.loc=='home')return!!(ui.pw&&ui.pw.w[id]);if(!S||S.loc!='beach'||!ui.vg||ui.vg.loc!='beach')return false;const w=ui.vg.sw||(ui.vg.sw={});if(w[id])return true;const c=S.cur;
  if(seaAct(c)&&(id=='me'||c.npc==id||(c.kind=='fam'&&c.a.who.includes(id))))w[id]=1;else{const a=ui.vg.ag[id];if(a&&id!='me'&&a.sp&&/^sun/.test(a.sp.acts[0]))w[id]=1}return!!w[id]}
 // the skin seen in these scans is too little or too dark to take the colour from
 const SWSKIN={stand:'#dcae8c',eric:'#c08a68',nathan:'#96604a',sport:'#d9a996',office:'#dcb09c'};
@@ -10792,8 +10793,9 @@ function seaSwim(m,a,t,dt,gs){const u=m.userData,H=u.H||1.7,q=a.sw||(a.sw={c:Mat
  const sx=-Math.sin(q.c)*SWC[2],sz=Math.cos(q.c)*SWC[3],v=u.K&&u.K.scan?.62:.85;q.c+=run*v*q.k/Math.max(.6,Math.hypot(sx,sz));const tx=SWC[0]+Math.cos(q.c)*SWC[2],tz=SWC[1]+Math.sin(q.c)*SWC[3],e=1-Math.exp(-dt*2);q.x+=(tx-q.x)*(q.k<1?e:Math.max(e,.2));q.z+=(tz-q.z)*(q.k<1?e:Math.max(e,.2));
  const hd=Math.atan2(sx,sz);q.h+=Math.atan2(Math.sin(hd-q.h),Math.cos(hd-q.h))*(1-Math.exp(-dt*3));a.x=q.x;a.z=q.z;a.dx=Math.sin(q.h);a.dz=Math.cos(q.h);const crawl=!!(u.K&&!u.K.scan&&!u.K.hold),ds=sstep(0,1,q.k),inc=crawl?.1:.24;
  pose(m,{lie:1,t,eyes:1,fill:stSwim,fk:'swim',sp:q.p,crawl,mk:u.mk});const w=seaH(q.x,q.z,t)+.02,stand=-seaDep(q.z)+(u.K?u.K.p.hips.y:.53)*H;seaPut(m,q.x,mix(stand,w-(crawl?0:.035)*H,ds),q.z,q.h,(Math.PI/2-inc)*ds);a.yaw=u.yaw=q.h;u.gt=null;a.m=m}
+const SEAH=seaH;
 // drops and widening rings where somebody moves in the water
-function seaSpray(U,L,t){let F=U.spr;if(!F){F=U.spr={d:[],r:[]};const g1=new THREE.SphereGeometry(.017,6,5),mt=new THREE.MeshBasicMaterial({color:'#f4fdff',transparent:true,opacity:.85}),g2=new THREE.RingGeometry(.86,1,36);g2.rotateX(-Math.PI/2);for(let i=0;i<42;i++){const m=new THREE.Mesh(g1,mt);m.visible=false;m.raycast=()=>{};SC.add(m);F.d.push(m)}for(let i=0;i<12;i++){const m=new THREE.Mesh(g2,new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}));m.visible=false;m.raycast=()=>{};SC.add(m);F.r.push(m)}}
+function seaSpray(U,L,t,wy){const seaH=wy==null?SEAH:()=>wy;let F=U.spr;if(!F){F=U.spr={d:[],r:[]};const g1=new THREE.SphereGeometry(.017,6,5),mt=new THREE.MeshBasicMaterial({color:'#f4fdff',transparent:true,opacity:.85}),g2=new THREE.RingGeometry(.86,1,36);g2.rotateX(-Math.PI/2);for(let i=0;i<42;i++){const m=new THREE.Mesh(g1,mt);m.visible=false;m.raycast=()=>{};SC.add(m);F.d.push(m)}for(let i=0;i<12;i++){const m=new THREE.Mesh(g2,new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}));m.visible=false;m.raycast=()=>{};if(wy!=null)m.renderOrder=2;SC.add(m);F.r.push(m)}}
  const n=L.length;F.d.forEach((m,i)=>{m.visible=false;if(!n)return;const s=L[i%n],T=.62,c=t/T+hsh(i,1)*3,k=Math.floor(c),f=(c-k)*T;if(hsh(i,k+5)>s[2])return;const a=hsh(i,k)*6.283,v=.35+hsh(i,k+9)*.75,vy=1.1+hsh(i,k+3)*1.5,y=vy*f-4.9*f*f;if(y<-.02)return;m.visible=true;m.position.set(s[0]+Math.cos(a)*(.08+v*f),seaH(s[0],s[1],t)+.03+y,s[1]+Math.sin(a)*(.08+v*f));m.scale.setScalar(.6+hsh(i,k+7)*.9)});
  F.r.forEach((m,i)=>{m.visible=false;if(!n)return;const c=t/1.8+Math.floor(i/n)/Math.max(1,Math.floor(12/n)),k=Math.floor(c),f=c-k;if(m.userData.k!==k){m.userData.k=k;m.userData.p=L[i%n].slice()}const p=m.userData.p;m.visible=true;m.position.set(p[0],seaH(p[0],p[1],t)+.035,p[1]);m.scale.setScalar(.22+f*.85);m.material.opacity=.34*(1-f)*Math.min(1,f*6)})}
 // once per frame, after everybody has been placed
@@ -11792,6 +11794,79 @@ function xPool(sc,P){const m=xGet('xp').clone(true),g=grp();g.add(m);g.scale.set
 function xPoolBtn(){const h=S.house,has=h.poolo;return`<button class="sea" data-a="xpool" style="width:100%;margin:0 0 10px" ${!has&&S.money<XPP?'disabled':''}>🏊 ${!has?'สระว่ายน้ำใหญ่ในสวน · '+fm(XPP)+' ฿ · ตกแต่ง +12':h.pool?'เปลี่ยนกลับเป็นสระเล็ก':'เปลี่ยนเป็นสระว่ายน้ำใหญ่'}</button>`}
 const X_ACT={xpool:()=>{const h=S.house;if(!h.poolo){if(S.money<XPP)return;S.money-=XPP;h.poolo=1;h.pool=1;toast('ได้สระว่ายน้ำใหญ่ในสวนแล้ว','good');log('สร้างสระว่ายน้ำใหญ่ในสวน')}else h.pool=h.pool?0:1;SK='';updateDOM(true)}};
 const XCRED='เฟอร์นิเจอร์ชุดใหม่จาก Sketchfab (ย่อขนาดและปรับแก้): KRONZI, Vladyslav Holhanov, SofiaWolfie, DALGO, bledr, Эльба Мебель, GreenG, CR!STALLL, Jakoza, Aghasonic, Warrior3D, Korusss, Model Wala, Puneet Sharma, projectkaizen, saeed khalili, Vilson Pistori, Renend Studio (CC BY 4.0) · ไนต์คลับจาก Night Dance Club Lowpoly โดย 00amza (CC BY 4.0, ตัดและปรับแก้) · cgwings, DailyArt, MADE.COM (CC BY-NC 4.0) · สระว่ายน้ำโดย 1-3D.com (CC BY-SA 4.0)';
+// ================= swimming in the pool at home =================
+// S.cur = {kind:'pool', a:{id:'pswim'|'pplay', who:[ids], …}}: the player walks to the front door on the tiles, then everybody has an own way outside the house,
+// kept in ui.pw.w[id] = {md:'out' (walking to the edge) | 'dip' | 'in' | 'exit' (swimming to the edge) | 'up' | 'back'}. Whoever is in there wears swimwear (swimOn in 5z.js).
+// The minutes count only while the player is in the water. When the act ends or is cancelled they climb out and walk in; the next job waits for that.
+const PWA={pswim:{l:'ว่ายน้ำในสระ',dur:40,per:{fun:1.1,energy:-.3,hygiene:.4},o:{xp:{fitness:.026},ev:'fitness'}},pplay:{l:'เล่นน้ำในสระ',dur:35,per:{fun:1.3,energy:-.12,hygiene:.4},o:{}}};
+// the pool that is in the garden now: water rectangle, height of the water and of the edge, where people get in, the way there from the front door
+function pwPool(){const s=sz(),k=[s.c,s.r,xPoolOn()?1:0,door().x].join();if(pwPool.k===k)return pwPool.v;const big=xPoolOn(),gx=door().x+.5-s.c/2;let x,z,w,d,y,top,rim;
+ if(big){const P=xPoolAt(s);[x,z,w,d]=P.hole;y=P.y;top=.03;rim=.45;d-=2*.58*1.1;z+=.58*1.1}else{w=2.3;d=Math.max(3,s.r-2.2);x=s.c/2+2.45;z=-s.r/2+.5+d/2;y=.1;top=.14;rim=.2}
+ const ex=x-w/2-rim,ez=z+d/2-Math.min(1.1,d*.25),ix=x-w/2+.6;pwPool.k=k;
+ return pwPool.v={k,big,x,z,w,d,y,top,ex,ez,ix,path:[[gx,s.r/2-.5],[gx,s.r/2+1.4],[s.c/2+.4,Math.max(s.r/2+1.2,ez)],[ex,ez]]}}
+const pwOn=()=>{const c=S&&S.cur;return c&&c.kind=='pool'&&c.phase=='do'?c:null};
+const pwAt=id=>ui.pw&&ui.pw.w[id]||null,pwWet=id=>{const w=pwAt(id);return!!w&&/dip|in|exit|up/.test(w.md)};
+const pwHold=c=>c.kind=='pool'&&!(pwAt('me')&&pwAt('me').md=='in');
+// children who may come along: past the toddler years, at home and awake
+const pwCan=id=>!['baby','toddler'].includes(famStage(id))&&!famCan(id,'meal')&&!!ui.gp[id];
+function pwAct(id,who){const d=PWA[id],n=who.length;return A(id,d.l+(n?'กับ'+famNames(who):''),d.dur,n?{...d.per,social:.9}:d.per,{...d.o,who,done:'pool',eff:{f:45,l:8,c:10}})}
+function pwStart(j){if(S.loc!='home'||build)return;const who=(j.who||[]).filter(pwCan),a=pwAct(j.aid,who);if(S.needs.energy<8)return toast('เหนื่อยเกินไป พักก่อนลงน้ำดีกว่า','bad');
+ if(pwAt('me')&&pwAt('me').md=='in'){S.cur={kind:'pool',a,phase:'do',el:0};return}
+ const d=door(),p=findPath(ptile(),new Set([d.x+','+d.y]));if(!p)return toast('เดินไปที่ประตูบ้านไม่ได้ ลองจัดเฟอร์นิเจอร์ใหม่','bad');S.cur={kind:'pool',a,phase:'walk',path:p,el:0}}
+DONE.pool=a=>{addMl(a.who.length?'เล่นน้ำในสระกับครอบครัว':'ได้ลงสระเย็นๆ ที่บ้าน',a.who.length?12:8,480);if(a.who.length){for(const id of a.who){const k=kids().find(q=>q.id==id),R=rel(id);if(k){k.nd.f=clamp(k.nd.f+a.eff.f,0,100);k.nd.c=clamp(k.nd.c+a.eff.c,0,100);k.l=clamp(k.l+a.eff.l,0,100)}else{R.f=clamp(R.f+4,-100,100);R.r=clamp(R.r+4,0,100);R.last=S.t}}log('เล่นน้ำในสระกับ'+famNames(a.who))}};
+const pwNew=(P,i)=>({md:'out',x:P.path[0][0],z:P.path[0][1],yaw:0,i:1,k:0,s:0,p:i*.7,dl:0,n:i});
+const pwTurn=(w,h,e)=>{w.yaw+=Math.atan2(Math.sin(h-w.yaw),Math.cos(h-w.yaw))*e};
+// goes to a point; true when there
+function pwTo(w,x,z,v,e){const dx=x-w.x,dz=z-w.z,d=Math.hypot(dx,dz);if(d>.05)pwTurn(w,Math.atan2(dx,dz),e);if(d<=v||d<.02){w.x=x;w.z=z;return true}w.x+=dx/d*v;w.z+=dz/d*v;return false}
+// once per frame, with the walking of the player
+function pwStep(dt){const c=pwOn();if(!c&&!ui.pw)return;const P=pwPool();if(S.loc!='home'||(ui.pw&&ui.pw.k!=P.k)||(!c&&S.cur&&S.cur.phase=='do')){const w=pwAt('me');ui.pw=null;if(!(S.cur&&S.cur.kind=='pool'))return;if(w)PP.me&&(PP.me.userData.gt=null)}
+ const pw=ui.pw||(ui.pw={k:P.k,w:{},c:[]}),W=pw.w,G=HGS[S.speed]||1,g=S.speed?dt*G:0;if(c){if(!W.me)W.me=pwNew(P,0);if(!pw.told&&(!wearRec('me')||wearRec('me').auto!==0)){pw.told=1;toast('เปลี่ยนเป็นชุดว่ายน้ำแล้ว','good')}}
+ const ids=Object.keys(W),wet=ids.filter(i=>W[i].md=='in'&&i!='me'),v=[0,1.7,3.3,5.4][S.speed]*dt,e=1-Math.exp(-g*7),wl=[];
+ for(const[j,id]of ids.entries()){const w=W[id],want=!!c&&(id=='me'||c.a.who.includes(id));
+  if(w.md=='out'){if(!want){w.md='back';w.i=Math.max(0,w.i-1);continue}const q=P.path[w.i];if(pwTo(w,q[0],q[1],v,e)){if(w.i<P.path.length-1)w.i++;else{w.md='dip';w.k=0}}}
+  else if(w.md=='dip'){pwTurn(w,Math.PI/2,1-Math.exp(-g*9));w.k=Math.min(1,w.k+g/.85);w.x=mix(P.ex,P.ix,sstep(.25,1,w.k));if(w.k>=1){w.md='in';w.s=0;w.dir=-1;w.tn=0}}
+  else if(w.md=='in'){if(!want){w.dl+=g;if(w.dl>j*.9){w.md='exit';w.dl=0}else pwSwim(P,w,id,c,g,wl);continue}pwSwim(P,w,id,c,g,wl)}
+  else if(w.md=='exit'){if(want){w.md='in';continue}const near=Math.hypot(P.ix-w.x,P.ez-w.z)<.45;w.s=clamp(w.s+(near||w.pl?-g*1.4:g),0,1);w.p+=g*.9;if(pwTo(w,P.ix,P.ez,g*(w.s>.4?.85:.55),1-Math.exp(-g*4))){w.s=Math.max(0,w.s-g*1.4);pwTurn(w,-Math.PI/2,1-Math.exp(-g*5));if(w.s<=0&&Math.abs(Math.sin((w.yaw+Math.PI/2)/2))<.12){w.md='up';w.k=1;w.pl=0}}}
+  else if(w.md=='up'){pwTurn(w,-Math.PI/2,e);w.k=Math.max(0,w.k-g/1.15);w.x=mix(P.ex,P.ix,sstep(.1,.8,w.k));if(w.k<=0){w.md='back';w.i=P.path.length-2}}
+  else{if(want){w.md='out';w.i=Math.min(P.path.length-1,w.i+1);continue}const q=P.path[w.i];if(pwTo(w,q[0],q[1],v,e)){if(w.i>0)w.i--;else{const d=door(),o=id=='me'?S.pos:ui.gp[id];if(o){o.x=d.x;o.y=d.y}if(id=='me')S.dir='up';else if(o){o.path=[];o.next=performance.now()+800}delete W[id]}}}}
+ for(const f of SC&&SC.userData.floats||[]){const b=f.userData.b;if(b.sea)continue;const u=P.w/2-.42,e2=1-Math.exp(-dt*.8);b.x+=(P.x+u-b.x)*e2;b.z+=(P.z+P.d/2-.42-b.z)*e2;b.drift+=(.03-b.drift)*e2}
+ if(!c&&!Object.keys(W).length){ui.pw=null;if(!S.cur)startNext()}}
+// in the water: lengths of the pool, each in an own lane with a turn at both ends, or playing in a ring
+function pwSwim(P,w,id,c,g){const a=c?c.a.id:w.pl?'pplay':'pswim',ids=Object.keys(ui.pw.w),n=ids.length,i=ids.indexOf(id);w.p+=g*(g?1:0);
+ if(a=='pplay'){w.pl=1;w.s=Math.max(0,w.s-g*1.3);const r=n<2?0:Math.min(P.w/2-.55,.45+n*.1),h=i/n*Math.PI*2+.6,cz=P.z+Math.min(.5,P.d*.06),tx=P.x+Math.sin(h)*r,tz=cz+Math.cos(h)*r*(P.d>5?1.15:1.05);
+  if(!pwTo(w,tx,tz,g*.6,1-Math.exp(-g*4)))w.st=0;else{w.st=1;pwTurn(w,n<2?.5+Math.sin(w.p*.21)*1.1:h+Math.PI,1-Math.exp(-g*3))}return}
+ w.pl=0;const L=Math.min(4,P.w>3?4:2),m=Math.min(n,L),lane=P.x+(m<2?0:((i%L)/(m-1)-.5)*(P.w-1.3)*(m<4?.75:1)),end=Math.max(.35,P.d/2-1.15);w.x+=(lane-w.x)*(1-Math.exp(-g*1.3));
+ if(w.tn>0){w.tn=Math.max(0,w.tn-g/1.25);w.yaw=w.y0+Math.PI*sstep(0,1,1-w.tn);w.s=1-.8*Math.sin(Math.PI*w.tn);if(!w.tn){w.dir*=-1;w.s=1}return}
+ w.s=Math.min(1,w.s+g*.9);pwTurn(w,w.dir>0?0:Math.PI,1-Math.exp(-g*3));w.z+=w.dir*g*.85*w.s*(.8+.2*(i%2));if((w.z-P.z)*w.dir>end-Math.min(.4,end*.3)*(i%2)){w.z=P.z+w.dir*Math.min(end,Math.abs(w.z-P.z));w.tn=1;w.y0=w.yaw}}
+// places one person for this frame: [x, z] or null when they are not on the way to the pool or in it
+function pwPose(id,m,t,npc){const w=pwAt(id);if(!w)return null;const P=pwPool(),u=m.userData,H=(u.H||1.7),sc=m.scale.y||1,hp=u.K?u.K.p.hips.y:.53,gs=HGS[S.speed]||1,mv=S.speed>0;m.rotation.order='YXZ';let y=.03,lie=false;
+ const deep=P.y-.63*H*sc,bob=Math.sin(t*1.5+w.n*2)*.012;
+ if(w.md=='out'||w.md=='back'){pose(m,{t,walk:mv,dir:'down',gs,happy:true,mood:.5,npc});const s=sz();y=w.z<s.r/2&&w.x<s.c/2?0:w.z<s.r/2+1.35&&w.x<s.c/2-.05?.1:Math.abs(w.x-P.ex)<.5&&Math.abs(w.z-P.ez)<.6?P.top:.0;u.pwy=u.pwt&&t-u.pwt<.4?u.pwy+(y-u.pwy)*(1-Math.exp(-(t-u.pwt)*gs*12)):y;u.pwt=t;m.position.set(w.x,u.pwy,w.z);m.rotation.set(0,w.yaw,0)}
+ else if(w.md=='dip'||w.md=='up'){const k=w.k,q=w.md=='dip'?sstep(.35,1,k):sstep(.05,.75,k),h=w.md=='dip'?.16*Math.sin(Math.PI*clamp((k-.2)/.55,0,1)):.05*Math.sin(Math.PI*k);pose(m,{t,walk:mv&&k<.25,act:k>.25?'swim':null,dir:'down',gs,happy:true,npc});m.position.set(w.x,mix(P.top,deep,q)+h,w.z);m.rotation.set(0,w.yaw,0)}
+ else{const ds=sstep(0,1,w.s);if(ds<.02){const sp=w.pl&&w.st&&(w.n+Math.floor(t/5.5))%3<2;pose(m,{t,act:sp?'splash':'swim',dir:'down',gs,happy:true,mood:.9,npc});m.position.set(w.x,deep+bob,w.z);m.rotation.set(0,w.yaw,0)}
+  else{lie=true;const crawl=!!(u.K&&!u.K.scan&&!u.K.hold),inc=crawl?.1:.24;pose(m,{lie:1,t,eyes:1,fill:stSwim,fk:'swim',sp:w.p+w.n*.37,crawl,mk:u.mk,npc});m.rotation.set(0,0,0);seaPut(m,w.x,mix(deep+hp*H*sc,P.y+.02-(crawl?0:.035)*H*sc,ds)+bob*.6,w.z,w.yaw,(Math.PI/2-inc)*ds)}}
+ u.yaw=w.yaw;u.gt=null;return[w.x,w.z,lie]}
+// drops, rings and the camera; called at the end of updHome
+function pwEnd(U,t){const pw=ui.pw,P=pw||U.spr?pwPool():null;if(P){const L=[];if(pw&&S.speed)for(const id in pw.w){const w=pw.w[id],m=PP[id];if(!m||m.parent!==SC)continue;const f=d=>[w.x+Math.sin(w.yaw)*d,w.z+Math.cos(w.yaw)*d];if(w.md=='in'||w.md=='exit'){if(w.s>.5)L.push([...f(-.85),.55],[...f(.6),.3]);else L.push([...f(w.pl?.35:.1),w.pl&&w.st?.7:.2])}else if(w.md=='dip'&&w.k>.6||w.md=='up'&&w.k>.5)L.push([w.x,w.z,1])}if(L.length||U.spr)seaSpray(U,L,t,P.y)}
+ pwCam(t)}
+function pwCam(t){const w=pwAt('me'),on=w&&w.md!='back'&&pwOn(),dt=clamp(t-(ui.pct||t),0,.1);ui.pct=t;const sg=()=>[orb.th,orb.ph,orb.d,orb.tx,orb.ty,orb.tz].map(x=>x.toFixed(4)).join();let c=ui.pcam;
+ if(on&&!(c&&c.on)){const o=c&&c.bk||[orb.th,orb.ph,orb.d,orb.tx,orb.ty,orb.tz];const k=Math.round((orb.th-1.15)/(2*Math.PI))*2*Math.PI;c=ui.pcam={on:1,bk:o,th:1.15+k,ph:.78,d:pwPool().big?8:6.5,ty:.2,u:sg()}}
+ else if(!on&&c&&c.on){if(c.off||S.loc!='home')c=ui.pcam=null;else{const b=c.bk;c=ui.pcam={on:0,bk:b,th:b[0],ph:b[1],d:b[2],tx:b[3],ty:b[4],tz:b[5],u:sg()}}}
+ if(!c||c.off)return;if(c.u!=sg()||ui.roof){if(c.on)c.off=1;else ui.pcam=null;return}const P=pwPool(),e=1-Math.exp(-dt*1.8),f=c.on&&w.md=='out'?.85:.55,tx=c.on?mix(P.x,w.x,f):c.tx,tz=c.on?mix(P.z,w.z,f):c.tz;for(const q of['th','ph','d','ty'])orb[q]+=(c[q]-orb[q])*e;orb.tx+=(tx-orb.tx)*e;orb.tz+=(tz-orb.tz)*e;c.u=sg();if(!c.on&&Math.abs(orb.d-c.d)+Math.abs(orb.tx-c.tx)<.06)ui.pcam=null}
+// the family member on the way to the front door: 1 = is outside with the others, 2 = walking there, 0 = not coming
+function pwGuest(n,p){const c=pwOn(),id=n.id,d=door();if(pwAt(id)){p.path=[];p.ka=p.go=p.fa=p.fg=null;p.fs=0;p.x=d.x;p.y=d.y;return 1}
+ if(!c||!c.a.who.includes(id)||!pwAt('me')){p.pw=0;return 0}
+ const go=()=>{const pw=ui.pw,Q=pwPool().path[0];if(Object.values(pw.w).some(w=>w.md=='out'&&Math.hypot(w.x-Q[0],w.z-Q[1])<.95)){p.path=[];return 1}pw.w[id]=pwNew(pwPool(),Object.keys(pw.w).length);p.path=[];p.pw=0;p.x=d.x;p.y=d.y;return 1};
+ if(!p.pw){famStop(id);p.ka=p.go=p.fa=p.fg=null;p.fs=0;p.pw=performance.now();p.path=findPath({x:Math.round(p.x),y:Math.round(p.y)},new Set([d.x+','+d.y]))||[]}
+ if(!p.path.length||performance.now()-p.pw>25000)return go();return 2}
+// ---------- tapping on the pool ----------
+function pwHit(p,h){if(S.loc!='home'||build||!R)return false;const P=pwPool();rc.setFromCamera(new THREE.Vector2(p.x/W*2-1,-(p.y/H*2-1)),cam);const r=rc.ray,v=V3();if(!r.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-P.y),v))return false;const m=P.big?.75:.35;if(Math.abs(v.x-P.x)>P.w/2+m||Math.abs(v.z-P.z)>P.d/2+m)return false;const D=v.distanceTo(r.origin);
+ if(h&&h.pt.distanceTo(r.origin)<D-.05)return false;const s=sz(),n=nLv();if(vLv()>0){const t=floorTile(p);if(inH(t.x,t.y))return false}
+ if(outV()){const q=V3(),hh=baseY(n)+FHT;for(let i=1;i<60;i++){q.lerpVectors(r.origin,v,i/60);if(Math.abs(q.x)<s.c/2&&Math.abs(q.z)<s.r/2&&q.y<hh)return false}}return true}
+function pwMenu(){const L=famAll().filter(pwCan),sp=L.filter(i=>famStage(i)=='spouse'),it=(aid,who)=>({l:(aid=='pswim'?'🏊 ':'💦 ')+pwAct(aid,who).l,sub:PWA[aid].dur+' นาที',f:()=>enqueue({kind:'pool',aid,who})}),o=[it('pswim',[]),it('pplay',[])];
+ for(const i of sp)o.push(it('pswim',[i]),it('pplay',[i]));const ks=L.filter(i=>!sp.includes(i)),mx=pwPool().big?6:4;if(ks.length&&ks.length<4)for(const i of ks)o.push(it('pplay',[i]));if(L.length>1)o.push({...it('pplay',L.slice(0,mx)),l:'💦 เล่นน้ำด้วยกันทั้งครอบครัว'});showPop('สระว่ายน้ำ',o)}
+// said once, when the pool is in sight
+function pwHint(){if(S.phint||S.loc!='home'||build||ui.modal||mode!='play'||S.t%5)return;S.phint=1;toast('แตะที่สระในสวนเพื่อลงว่ายน้ำได้แล้ว 🏊','good')}
 // ================= bathing: everybody in the house can wash =================
 // Grown-ups are undressed under a coarse mosaic that is part of the 3D scene; it cannot be turned off.
 // Everybody else (children, teens, and anyone whose age is not known) keeps swimwear on and washes behind a closed, opaque curtain.
@@ -12249,7 +12324,7 @@ function snAt(m){if(!m||!cam)return{pan:0,g:.8};_sv.copy(m.position).project(cam
 const SNF={wood:.34,carpet:.42,stone:.3,grass:.34,sand:.26};
 function snStep(m,v){const f=snFloor(m),q=snAt(m);const hm=S.loc=='home'&&!ui.roof&&f=='stone'&&m!==PP.me&&!/tile|terra|marble|granite|ceramic/.test(S.house.floor);snPlay(f=='sand'?'grass':f,{v:SNF[f]*q.g*v*(hm?.35:1),pan:q.pan,rate:f=='sand'?.72:1,lp:f=='sand'?2600:f=='wood'?5200:0})}
 function snFeet(now){if(!SC||mode!='play'||ui.map||S.loc=='travel'||S.loc=='work')return;let n=0;for(const id in PP){const m=PP[id];let q=SN.feet[id];if(m.parent!==SC||m.visible===false){delete SN.feet[id];continue}const x=m.position.x,z=m.position.z;if(!q){SN.feet[id]={x,z,d:.3,t:now,l:0};continue}const dt=(now-q.t)/1000,d=Math.hypot(x-q.x,z-q.z);if(dt<.03)continue;q.x=x;q.z=z;q.t=now;if(d>1.3||dt>.4)continue;if(d/dt<.35){q.d=.3;continue}q.d+=d;const run=d/dt>2.2;
-   if(q.d>(run?.95:.62)&&now-q.l>170){q.d=0;q.l=now;if(id!='me'&&++n>2)continue;const k=String(id).startsWith('kid_')?.5:1;if(id=='me'&&S.cur&&S.cur.a&&S.cur.a.id=='swim')continue;snStep(m,(id=='me'?1:.42)*k)}}}
+   if(q.d>(run?.95:.62)&&now-q.l>170){q.d=0;q.l=now;if(id!='me'&&++n>2)continue;const k=String(id).startsWith('kid_')?.5:1;if(id=='me'&&S.cur&&S.cur.a&&S.cur.a.id=='swim')continue;if(pwWet(id))continue;snStep(m,(id=='me'?1:.42)*k)}}}
 // ---------- what the player is doing ----------
 function snTv(){const x=SN.x;if(!SN.tvb){const h=x.createBiquadFilter(),l=x.createBiquadFilter();SN.tvb=x.createGain();h.type='highpass';h.frequency.value=320;l.type='lowpass';l.frequency.value=2900;SN.tvb.gain.value=.55;SN.tvb.connect(h);h.connect(l);l.connect(SN.fx)}return SN.tvb}
 const snEat=()=>snEvery('eat',.7,1.6,()=>{snPlay('eat',{v:.3});if(Math.random()<.35)snPlay('dish',{v:.2,at:.4})},.3),snSip=()=>snEvery('sip',2.4,4.5,()=>{snPlay('sip',{v:.35});if(Math.random()<.5)snPlay('clink',{v:.13,at:.7})},.4),snPages=()=>snEvery('page',3.5,8,()=>snPlay('page',{v:.35}),.8),
@@ -12269,7 +12344,7 @@ const SNA={shower:()=>snWant('water:sh',.5,{bus:'fx',tc:.2}),wash(){snWant('wate
  bike(){snWant('pink:tm',.05,{bus:'fx',lp:900});snEvery('bk',.5,.53,()=>snNoise({v:.035,a:.12,d:.3,f0:700,f1:1300,pink:1}),.1);snPuff(1,1.6)},
  row(){snEvery('rw',2.48,2.52,()=>{snNoise({v:.13,a:.35,d:.7,f0:500,f1:1500,pink:1});snNoise({at:1.3,v:.04,a:.4,d:.8,f0:900,f1:400,pink:1})},.05);snPuff(2.2,2.6)},
  box(){snEvery('bx',.62,.72,()=>{const q=snAt(PP.me);snPlay('carpet',{v:.8*q.g,pan:q.pan,rate:.6});snNoise({v:.12,a:.005,d:.14,f0:240,f1:90,pink:1})},.2);snPuff(.9,1.5)},hyoga(){SNA.yoga()},yoga(){snEvery('yb',4,6,()=>snNoise({v:.05,a:1.2,d:1.8,f0:900,f1:500,pink:1}),.4);snEvery('yc',9,14,()=>snPlay('chime',{v:.12,fix:1,rate:.7}),1)},
- swim:()=>snEvery('sw',.7,1.3,()=>snPlay('splash',{v:.4,rate:.8}),.1),tsplash(){snEvery('sw',.6,1.6,()=>snPlay('splash',{v:.45}),.1);snEvery('lg',5,9,()=>snPlay('laugh',{v:.2,bus:'fx'}),2)},castle:()=>snEvery('sand',.6,1.4,()=>snNoise({v:.12,a:.06,d:.3,f0:1500,f1:700,q:.5,pink:1}),.2),
+ swim:()=>snEvery('sw',.7,1.3,()=>snPlay('splash',{v:.4,rate:.8}),.1),tsplash(){snEvery('sw',.6,1.6,()=>snPlay('splash',{v:.45}),.1);snEvery('lg',5,9,()=>snPlay('laugh',{v:.2,bus:'fx'}),2)},pswim(){if(pwWet('me'))SNA.swim()},pplay(){if(pwWet('me'))SNA.tsplash()},castle:()=>snEvery('sand',.6,1.4,()=>snNoise({v:.12,a:.06,d:.3,f0:1500,f1:700,q:.5,pink:1}),.2),
  help:()=>snEvery('hp',1.5,3.5,()=>snPlay(pick(['block','cloth','drop']),{v:.25}),.3),shop:()=>snEvery('sh',4,8,()=>snPlay(pick(['cloth','coin']),{v:.22}),1)};
 Object.assign(SNA,{bbq(){snWant('sizzle',.6,{bus:'fx',lp:9000,tc:.8});snEvery('grl',4,9,()=>snPlay('metal',{v:.12,rate:1.3}),2)},kmake(){snEvery('km',1.2,2.2,()=>snPlay('cloth',{v:.3}),.2)},ktidy(){snEvery('kt',1,2,()=>snPlay('block',{v:.25}),.2)},shower2:SNA.shower,gshower:SNA.shower,feast:SNA.cook,tvcook:SNA.tv,chat:SNA.code,free:SNA.code,...KDSND});
 function snChat(){} // people talk without a sound; 7f.js calls this too
@@ -12747,7 +12822,7 @@ function cpt(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r
 const ptrs=new Map();let drag=null,pinch0=0;
 const pd2=()=>{const a=[...ptrs.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
 function hoverPlay(e){ui.ptype=e.pointerType;if(mode!='play'||!R||ui.modal)return;const now=performance.now();if(now-(ui.hpT||0)<60)return;ui.hpT=now;const p=cpt(e);
- if(S.loc=='home'&&!ui.map)ui.htile=floorTile(p);else ui.htile=null;let cur='default';if(build&&build.tool)cur='crosshair';else{const h=pick3(p);if(h&&['npc','item','place'].includes(h.u.kind))cur='pointer';else if(ui.htile&&ui.htile.x>=0)cur='pointer'}cv.style.cursor=cur}
+ if(S.loc=='home'&&!ui.map)ui.htile=floorTile(p);else ui.htile=null;let cur='default';if(build&&build.tool)cur='crosshair';else{const h=pick3(p);if(h&&['npc','item','place'].includes(h.u.kind))cur='pointer';else if((ui.htile&&ui.htile.x>=0)||pwHit(p,h))cur='pointer'}cv.style.cursor=cur}
 function hoverBuild(e){if(mode=='play'&&build&&S.loc=='home'&&R){ui.hf=floorPt(cpt(e));const t=floorTile(cpt(e));const ty=build.held?build.held.type:build.sel;if(ty){const d=fp(ty,build.held?build.held.r:build.rot);clampT(t,d)}ui.hover=t}}
 cv.addEventListener('pointerdown',e=>{ui.ptype=e.pointerType;try{cv.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size==1)drag={x:e.clientX,y:e.clientY,m:0,th:e.pointerType=='mouse'?5:14};else{if(drag)drag.m=99;pinch0=pd2()}});
 cv.addEventListener('pointermove',e=>{const pp=ptrs.get(e.pointerId);if(pp){pp.x=e.clientX;pp.y=e.clientY}
@@ -12762,13 +12837,14 @@ function onTap(e){if(mode!='play'||ui.modal||!R)return;const p=cpt(e);ui.popAt=[
  if(S.loc=='home'){if(build&&ui.hd)return;const t=floorTile(p);
   if(build&&build.tool){wallTap(floorPt(p));return updateDOM(true)}
   if(build){const ty=build.held?build.held.type:build.sel;if(ty){const d=fp(ty,build.held?build.held.r:build.rot);clampT(t,d)}if(!inH(t.x,t.y))return;if(!ty&&h&&h.u.kind=='item'){const it=S.house.items.find(i=>i.uid==h.u.id);if(it){buildTap({x:it.x,y:it.y});return updateDOM(true)}}buildTap(t);return updateDOM(true)}
+  if(pwHit(p,h))return pwMenu();
   if(h&&h.u.kind=='npc'){if(String(h.u.id).startsWith('kid_'))return popKid(h.u.id);return popNpc(NPCS.find(n=>n.id==h.u.id))}
   if(h&&h.u.kind=='item'){const it=S.house.items.find(i=>i.uid==h.u.id);if(it&&(!CAT[it.type].walk||CAT[it.type].acts.length))return popItem(it)}
   if(!inH(t.x,t.y))return;{const it2=itemAt(t.x,t.y);if(it2&&(CAT[it2.type].acts.length||it2.type=='stair'))return popItem(it2)}enqueue({kind:'goto',x:t.x,y:t.y});return updateDOM(true)}
  if(VEN[S.loc]){if(h&&h.u.kind=='npc'&&String(h.u.id).startsWith('kid_'))return showPop(famName(h.u.id),famMenu(h.u.id));if(h&&h.u.kind=='npc')return popNpc(NPCS.find(n=>n.id==h.u.id));showPop(VEN[S.loc].n,VEN[S.loc].acts.map(a=>({l:a.l,sub:a.cost?a.cost+' ฿':a.dur+' นาที',f:()=>enqueue({kind:'venue',aid:a.id})})))}}
 // ================= guests =================
 function guestStep(dt){const gs=guestsHere(),now=performance.now();for(const id in ui.gp)if(!gs.find(n=>n.id==id))delete ui.gp[id];
- for(const n of gs){let p=ui.gp[n.id];if(p&&lvOf(p.y)>nLv())p=null;if(!p){const d=freeNear(door());p=ui.gp[n.id]={x:d.x,y:d.y,path:[],next:now+1500,dir:'up'}}if(n.baby||(S.cur&&S.cur.kind=='kid'&&S.cur.npc==n.id)){p.path=[];p.ka=p.go=p.fa=p.fg=null;p.fs=0;continue}const fl=famLife(n,p,now);if(fl==1||(!fl&&kidLife(n,p,now)))continue;
+ for(const n of gs){let p=ui.gp[n.id];if(p&&lvOf(p.y)>nLv())p=null;if(!p){const d=freeNear(door());p=ui.gp[n.id]={x:d.x,y:d.y,path:[],next:now+1500,dir:'up'}}if(n.baby||(S.cur&&S.cur.kind=='kid'&&S.cur.npc==n.id)){p.path=[];p.ka=p.go=p.fa=p.fg=null;p.fs=0;continue}const pg=pwGuest(n,p);if(pg==1)continue;const fl=pg||famLife(n,p,now);if(fl==1||(!fl&&kidLife(n,p,now)))continue;
   if(!(!fl&&visStep(n,p,now))&&!fl&&!p.path.length&&now>p.next&&S.speed>0&&!(S.cur&&S.cur.tog&&S.cur.npc==n.id)){const s=sz(),nl=nLv(),l0=lvOf(p.y),go=nl&&!(n.st=='toddler')&&Math.random()<.14,l=go?(l0+1+Math.floor(Math.random()*nl))%(nl+1):l0,tx=go?Math.floor(Math.random()*s.c):clamp(Math.round(p.x+rnd(-3,3)),0,s.c-1),ty=l*UP+(go?Math.floor(Math.random()*s.r):clamp(Math.round(ly(p.y)+rnd(-3,3)),0,s.r-1));const pt=findPath({x:Math.round(p.x),y:Math.round(p.y)},new Set([tx+','+ty]),visBan(n));p.path=pt||[];p.next=now+rnd(2500,6000)}
   let rem=[0,1.35,2.4,3.6][S.speed]*(S.cur&&S.cur.tog&&S.cur.npc==n.id?1.5:1)*dt*(nLv()&&stairAt(Math.round(p.x),Math.round(p.y))?.65:1);while(rem>0&&p.path.length){const t=p.path[0];lvShift(p,t);const dx=t.x-p.x,dy=t.y-p.y,dd=Math.hypot(dx,dy);p.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');if(dd<=rem){p.x=t.x;p.y=t.y;p.path.shift();rem-=dd}else{p.x+=dx/dd*rem;p.y+=dy/dd*rem;rem=0}}}}
 
@@ -12780,7 +12856,7 @@ function walkStep(dt){const c=S.cur;if(!c||c.phase!='walk'||(c.tog&&!mateWalk(c)
   c.phase='do';if(c.a.id=='dress')wardModal({id:'me'})}}
 function frame(ts){if(mode=='play'&&!paceDue(ts,ptrs.size>0)){requestAnimationFrame(frame);return}const dt=Math.min(.1,(ts-(ui.lastT||ts))/1000);ui.lastT=ts;
  if(mode=='play'){const r=rate();ui.acc+=dt*r;let n=0;while(ui.acc>=1&&n<300){tick();ui.acc-=1;n++}if(ui.acc>5)ui.acc=0;
-  if(!build&&!ui.modal&&S.loc=='home')walkStep(dt);if(S.loc=='home'&&!build)guestStep(dt);
+  if(!build&&!ui.modal&&S.loc=='home'){walkStep(dt);pwStep(dt)}if(S.loc=='home'&&!build)guestStep(dt);
   if(!tvFrame(ts))render3D(ts/1000);if(ts-ui.domT>250){ui.domT=ts;updateDOM()}}
  requestAnimationFrame(frame)}
 function drawTitle(){snapTitle($('#tcv'))}
