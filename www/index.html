@@ -8214,7 +8214,7 @@ function beachGLB(sc){if(!(useModels&&R&&Q>0))return;const U=sc.userData;
 const BCH={rr:0,rx:-35,rz:-22,br:0,bz:36,sr:0,gr:.5};
 function updVenue(t){const V=VEN[S.loc];if(!V)return;const U=SC.userData,ps=peopleAt(S.loc),ids=new Set(ps.map(n=>n.id));
  if(U.sea)U.sea.position.y=-.08;updSeaLife(t);if(U.ship){U.ship.position.x=6+Math.sin(t*.03)*9;U.ship.position.y=seaH(U.ship.position.x,-20,t);U.ship.rotation.z=Math.sin(t*.9)*.025}
- if(U.club){const C=U.club,cols=['#ff3fa4','#00e5ff','#b14bff','#3fff8b','#ffe14b'],bt=Math.floor(t*2.2);C.tiles.forEach((m,i)=>m.material.color.set(cols[(i*3+bt+Math.floor(i/6))%5]).convertSRGBToLinear().multiplyScalar(.3+.6*Math.abs(Math.sin(t*2+i))));C.beams.forEach((b,i)=>{b.rotation.z=Math.sin(t*1.3+i)*.7;b.rotation.x=Math.cos(t*1.1+i*.7)*.5});C.pls.forEach((p,i)=>p.intensity=1+Math.abs(Math.sin(t*3+i*2))*1.4);C.neon.forEach((n,i)=>n.visible=Math.sin(t*6+i)>-.6)}
+ if(U.club&&U.club.fn)U.club.fn(t);else if(U.club){const C=U.club,cols=['#ff3fa4','#00e5ff','#b14bff','#3fff8b','#ffe14b'],bt=Math.floor(t*2.2);C.tiles.forEach((m,i)=>m.material.color.set(cols[(i*3+bt+Math.floor(i/6))%5]).convertSRGBToLinear().multiplyScalar(.3+.6*Math.abs(Math.sin(t*2+i))));C.beams.forEach((b,i)=>{b.rotation.z=Math.sin(t*1.3+i)*.7;b.rotation.x=Math.cos(t*1.1+i*.7)*.5});C.pls.forEach((p,i)=>p.intensity=1+Math.abs(Math.sin(t*3+i*2))*1.4);C.neon.forEach((n,i)=>n.visible=Math.sin(t*6+i)>-.6)}
  if(U.barL)U.barL.forEach((p,i)=>p.intensity=1+Math.sin(t*2+i)*.08);
  SC.children.filter(x=>x.userData.kind=='npc'&&!ids.has(x.userData.id)).forEach(x=>SC.remove(x));U.np=[];
  const c0=S.cur,me0=P('me',myLook()),loc=S.loc,vs=VSP[loc],home=slotXZ(V.me),wdt=U.wt==null?0:clamp(t-U.wt,0,.1);U.wt=t;if(me0.parent!==SC)SC.add(me0);
@@ -9880,6 +9880,77 @@ Object.assign(ACTS,{
   else if(i==1){P[3]+=.35*k;P[6]+=1.0*k;P[9]+=.7*k;P[2]-=.06*k;for(const s of['L','R'])mixHand(P,c,s,k,-.02,-.2,.24,.5,-.4,-1)}
   else{const a=g>0?'L':'R',b=g>0?'R':'L';mixHand(P,c,a,k,-.2,-.03,.13,.6,-1,.2);mixHand(P,c,b,k,-.03,-.03,.15,.7,-1,.1);P[7]+=g*-.25*k}
   plant(c.K,P)}});
+// ================= night club: made from Taem's "Night Dance Club Lowpoly" model =================
+// The stage is at the back, its long runway is the dance floor (LED tiles), sofas along both sides, the round bar on the right.
+// assets/venue/nclub.png holds the cut model (src/tools/club/build_club.mjs); nodes: core, back, left, right, bar, canopy, screen, ball.
+VGLB.nclub=1;
+const CLY=.68; // height of the stage
+// height of the floor in a place: the stage and the steps at its front end
+function vFl(loc,x,z){if(loc!='club')return 0;const w=z<-4.25?3.8:2.2;if(Math.abs(x)<w&&z<3.95)return CLY;if(Math.abs(x)<1.05&&z<5.05)return CLY*Math.ceil((5.05-z)/1.1*3)/4;return 0}
+Object.assign(VSP.club,{G:null,S:null,b:[-8.3,-6.4,8.3,8],
+ ob:[[-2.4,-4.4,-2,3],[2,-4.4,2.4,3],[-2.4,2.9,-1.1,4.1],[1.1,2.9,2.4,4.1],[-3.9,-4.5,-2,-4.1],[2,-4.5,3.9,-4.1],[-3.95,-7,-3.7,-4.1],[3.7,-7,3.95,-4.1],[-1,-6.75,1,-5.9],
+  ...[-4.91,-1.6,1.84,5.25].flatMap(z=>[[-9.3,z-1.3,-8.05,z+1.3],[-7.53,z,.5]]),...[-4.91,5.25].flatMap(z=>[[8.05,z-1.3,9.3,z+1.3],[7.49,z,.5]]),
+  ...[2.6,.23,-1.94].flatMap(z=>[[-4.2,z-.42,-3.5,z+.42],[3.5,z-.42,4.2,z+.42]]),...[-1.98,1.92].flatMap(x=>[[x,6.27,.5],[x+.75,6.1,x+1.4,6.95],[x-1.4,6.1,x-.75,6.95],[x-.4,7.1,x+.45,7.8]]),
+  [6,-2.9,9.3,2.9],[5.25,-1.7,6.2,1.7],[6.98,-3.64,.22],[5.75,-2.43,.22],[5.61,2.3,.22],[6.67,3.31,.22]],
+ s:[...[[-1.2,-2.9,.5],[-.9,-1.3,.4],[1.15,-1.5,-.5],[1.25,-3.1,-.4],[-1.3,.2,1.1],[-.95,2,2.4],[1.3,.3,-1.2],[1.1,2.2,-2.3],[.1,-2.4,.1],[0,-.6,2.9]].map(([x,z,r])=>[x,z,r,'dance',{w:2}]),
+  ...[[-1.6,10],[1.84,12],[5.25,14]].flatMap(([z,i])=>[[-8.55,z-.5,PI1/2,'talk,drink',{h:.35,g:'v'+i,ap:[-7.65,z-1.1]}],[-8.55,z+.5,PI1/2,'drink,talk,',{h:.35,g:'v'+i,n:i==14?1:0,ap:[-7.65,z+1.1]}]]),
+  [5.75,-2.43,1.11,'talk,drink',{h:.73,ap:[5.1,-2.7]}],[6.98,-3.64,.74,'drink,phone',{h:.73,ap:[6.4,-4]}],[5.61,2.3,2,'drink,talk',{h:.73,g:'d',n:1,ap:[4.95,2.5]}],[6.67,3.31,2.51,'talk,drink',{h:.73,g:'d',ap:[6,3.7]}],
+  [0,-7.05,0,'dj',{ap:[-1.35,-6.3],w:3}],[-3,3.9,2.3,'clap,sway,drink'],[3.1,3.8,-2.3,'sway,clap,drink'],
+  ...[-1.98,1.92].flatMap((x,k)=>[[x-1.02,6.5,PI1/2,'talk,drink',{h:.32,g:'t'+k,ap:[x-1,5.6]}],[x+1.02,6.5,-PI1/2,'drink,talk,phone',{h:.32,g:'t'+k,ap:[x+1,5.6]}]]),
+  ...[2.6,.23,-1.94].flatMap((z,k)=>[[-3.78,z,PI1/2,'clap,,drink',{h:.32,w:.6,ap:[-3,z+.2]}],[3.82,z,-PI1/2,'drink,clap,',{h:.32,w:.6,ap:[3,z+.2]}]]),
+  [8.55,-4.4,-PI1/2,'talk,drink',{h:.35,g:'r1',ap:[7.65,-3.8]}],[8.55,-5.4,-PI1/2,'drink,phone,',{h:.35,g:'r1',ap:[7.65,-6]}],[8.55,4.75,-PI1/2,'talk,drink',{h:.35,g:'r2',ap:[7.6,4.2]}],[8.55,5.75,-PI1/2,'drink,talk,',{h:.35,g:'r2',ap:[7.65,6.35]}],
+  [-7.86,-6.3,PI1,'browse,phone'],[-6.42,-6.3,PI1,'browse'],[6.42,-6.3,PI1,'browse'],[7.86,-6.3,PI1,'browse,phone']],
+ me:{shot:18,vip:15,dj:20}});
+VEN.club.me=[480,500];
+const CLC=['#ff3fa4','#00e5ff','#b14bff','#3fff8b','#ffe14b'].map(LC),clM=new THREE.Matrix4(),clC=new THREE.Color();
+// simple shapes with the same plan, shown until the model has arrived or when models are off
+function clubPlain(B){const W='#8f7fae',R='#8d1f2c',box=(c,w,h,d,x,y,z)=>B.rb('plain',c,w,h,d,.04,x,y,z);
+ box(W,4.4,CLY,8.4,0,0,-.2);box(W,7.7,CLY,3.7,0,0,-6.1);box('#7a1c28',7,4,.15,0,CLY,-7.9);box('#17141f',1.7,.9,.7,0,CLY,-6.3);
+ for(const s of[-1,1]){box(W,.15,1.45,15.5,s*9.25,0,.2);box('#17308f',.16,.75,15.5,s*9.25,1.45,.2)}box(W,18.5,3,.15,0,0,-8.05);
+ for(const[x,z]of[[-8.7,-4.91],[-8.7,-1.6],[-8.7,1.84],[-8.7,5.25],[8.7,-4.91],[8.7,5.25]]){const s=Math.sign(x);box(R,1,.33,2.5,x,0,z);box(R,.3,1.1,2.5,x+s*.38,0,z);B.table(x-s*1.17,z)}
+ for(const z of[2.6,.23,-1.94])for(const s of[-1,1]){box(R,.66,.3,.9,s*3.85,0,z);box(R,.2,.9,.9,s*4.12,0,z)}for(const x of[-1.98,1.92]){B.table(x,6.27);for(const s of[-1,1]){box(R,.66,.3,.9,x+s*1.08,0,6.5);box(R,.2,.9,.9,x+s*1.34,0,6.5)}box(R,.9,.3,.66,x,0,7.4)}
+ box(W,3,1.1,5.8,7.6,0,0);box(W,.8,1.1,3.4,5.8,0,0);for(const[x,z]of[[6.98,-3.64],[5.75,-2.43],[5.61,2.3],[6.67,3.31]]){B.cyl('metal','#888',.04,.04,.7,x,0,z);B.cyl('plain',R,.2,.2,.06,x,.67,z)}}
+VROOM.club=sc=>{const U=sc.userData,L=U.L,B=BX(BK()),M=needV('nclub'),C=U.club={tiles:[],beams:[],neon:[],pls:[]};L.room=1;L.dark=.62;kSky(sc);sc.fog=new THREE.Fog(LC('#0c0716'),60,150);lawn(sc,120,-.16);
+ const fl=sheet(27,17.5,'marble',{c:'#3b3447',r:.2});fl.material=fl.material.clone();fl.position.set(0,0,.6);sc.add(fl);const f2=sheet(60,11,'marble',{c:'#3b3447',r:.2});f2.position.set(0,-.004,14.7);sc.add(f2);
+ if(Q>0)sc.add(ghost([[27.5,.1,18,0,9.1,.5],[27.5,9,.1,0,0,-8.4],[.1,9,18,-13.7,0,.5],[.1,9,18,13.7,0,.5],[27.5,9,.1,0,0,9.4]]));kShadow(sc,13,0,0);
+ // steps up to the stage
+ for(let i=0;i<3;i++){B.rb('gloss','#cfc6dd',2.1,CLY*(3-i)/4,.367,.015,0,0,4.13+i*.367);B.box('glow',i%2?'#00e5ff':'#ff3fa4',2,.025,.012,0,CLY*(3-i)/4-.06,4.32+i*.367)}
+ // dark wall behind everything, seen from the inside only
+ {const w=new THREE.Mesh(new THREE.PlaneGeometry(27.4,9),new THREE.MeshStandardMaterial({color:LC('#33264f'),roughness:.9}));w.position.set(0,4.4,-8.25);w.receiveShadow=true;sc.add(w)}
+ // LED floor on the runway
+ const tl=new THREE.InstancedMesh(rbGeo(.95,.03,.95,.012),new THREE.MeshBasicMaterial({color:'#ffffff'}),28);for(let i=0;i<28;i++){tl.setMatrixAt(i,clM.makeTranslation((i%4-1.5),CLY+.012,-3.65+(i>>2)*.98));tl.setColorAt(i,CLC[i%5])}tl.raycast=()=>{};tl.receiveShadow=false;sc.add(tl);
+ if(M){const m=M.clone(true),N={};if(!M.userData.fx){M.userData.fx=1;M.traverse(o=>{const q=o.material;if(!q)return;const n=q.name;
+    if(n=='Array'){q.color.copy(LC('#8a79ad'));q.roughness=.75}
+    else if(n=='neon'){q.emissive=new THREE.Color(1,1,1);q.emissiveMap=q.map;q.emissiveIntensity=.85;q.color.setScalar(.25)}
+    else if(n=='Glass'){q.color.copy(LC('#1d3fae'));q.roughness=.25}
+    else if(n=='Disco'){q.color.copy(LC('#dfe3f2'));q.metalness=.75;q.roughness=.25;q.flatShading=true}
+    else if(n=='Interior'||n=='DJSet'){q.emissive=new THREE.Color(1,1,1);q.emissiveMap=q.map;q.emissiveIntensity=n=='DJSet'?.1:.16}
+    q.needsUpdate=true})}
+  m.traverse(o=>{if(/^(core|back|left|right|bar|canopy|screen|ball)$/.test(o.name)&&!N[o.name])N[o.name]=o});sc.add(m);
+  for(const k of['bar','canopy'])if(N[k]){N[k].rotation.y=PI1/2;N[k].position.set(-9.75,-5.155,-.2)}
+  if(N.ball){N.ball.scale.setScalar(.62);N.ball.position.set(-.01,8.97*.38+.95,1.58*.38);N.ball.castShadow=false}
+  for(const k of['back','left','right'])if(N[k])N[k].traverse(o=>{o.castShadow=false});
+  if(N.screen)N.screen.visible=false;C.N=N}
+ else clubPlain(B);
+ // big screen over the stage
+ const sw=DEV.mob?192:320,sv=document.createElement('canvas');sv.width=sw;sv.height=sw*.66|0;const st=new THREE.CanvasTexture(sv);st.encoding=THREE.sRGBEncoding;st.generateMipmaps=false;st.minFilter=THREE.LinearFilter;const sm=new THREE.Mesh(new THREE.PlaneGeometry(3.76,2.49),new THREE.MeshBasicMaterial({map:st}));sm.position.set(.015,5.21,-5.43);sm.raycast=()=>{};sc.add(sm);C.sv=sv;C.st=st;
+ B.flush(sc);
+ const bg=new THREE.CylinderGeometry(.03,.5,6.5,18,6,true);{const y=bg.attributes.position,c=[];for(let i=0;i<y.count;i++){const k=Math.pow(clamp(y.getY(i)/6.5+.5,0,1),1.3);c.push(k,k,k)}bg.setAttribute('color',new THREE.Float32BufferAttribute(c,3))}
+ for(let i=0;i<6;i++){const b=new THREE.Mesh(bg,new THREE.MeshBasicMaterial({color:CLC[i%5].clone(),vertexColors:true,transparent:true,opacity:.2,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false})),pv=grp();b.position.y=-3.25;pv.add(b);pv.position.set(i%2?6.6:-6.6,4.3,[-4.6,-.6,3][i>>1]);b.raycast=()=>{};b.castShadow=false;pv.userData.s=i%2?-1:1;sc.add(pv);C.beams.push(pv)}
+ for(const[x,z,c,r]of[[-2.6,.8,'#ff3fa4',10],[2.6,-.8,'#00b8ff',10],[0,-5.6,'#b14bff',9]]){const p=new THREE.PointLight(LC(c),1.6,r,1.3);p.position.set(x,3.4,z);sc.add(p);C.pls.push(p)}
+ vLight(sc,'#ffb0a0',1.1,8,-7.2,2.7,2);vLight(sc,'#7fd0ff',1.2,7,5.2,2.9,0);
+ C.fn=t=>{const bt=Math.floor(t*2.2);for(let i=0;i<28;i++)tl.setColorAt(i,clC.copy(CLC[(i*3+bt+(i>>2)*2)%5]).multiplyScalar(.16+.5*Math.abs(Math.sin(t*2+i*1.7))));tl.instanceColor.needsUpdate=true;
+  C.beams.forEach((b,i)=>{b.rotation.z=b.userData.s*(.75+Math.sin(t*1.1+i)*.4);b.rotation.x=Math.cos(t*.9+i*.7)*.45});C.pls.forEach((p,i)=>p.intensity=1.2+Math.abs(Math.sin(t*3+i*2))*1.3);
+  if(C.N){const c=cam.position,n=C.N;if(n.left)n.left.visible=c.x>-6.6;if(n.right)n.right.visible=c.x<6.6;if(n.canopy)n.canopy.visible=c.x<5;if(n.back)n.back.visible=c.z>-7.4;if(n.ball)n.ball.rotation.y=t*.4}
+  const f=Math.floor(t*10);if(f!=C.f){C.f=f;const x=sv.getContext('2d'),W=sv.width,H=sv.height,h=t*36%360;x.fillStyle='#07040f';x.fillRect(0,0,W,H);for(let i=0;i<16;i++){const a=(.18+.5*Math.abs(Math.sin(t*3.1+i*1.3)*Math.cos(t*1.7+i*.6)))*H;x.fillStyle=`hsl(${h+i*9},95%,58%)`;x.fillRect((i+.18)*W/16,H-a,W/16*.64,a)}x.textAlign='center';x.textBaseline='middle';x.font=`700 ${W*.125|0}px sans-serif`;x.fillStyle='rgba(7,4,15,.55)';x.fillRect(0,H*.16,W,H*.3);x.fillStyle=`hsl(${h+180},100%,82%)`;x.fillText('NEON CLUB',W/2,H*.32);st.needsUpdate=true}};
+ C.fn(0)};
+// people stand on the stage: everything in updVenue is worked out on a flat floor and lifted here
+{const up0=updVenue;updVenue=t=>{ // the room is large: the player and whoever joins them walk faster
+  if(S.loc=='club'&&ui.vg&&ui.vg.loc=='club')for(const k in ui.vg.ag){const a=ui.vg.ag[k];if(k=='me'||a.cm)a.fast=1.9}
+  // somebody at the place the player has taken moves on
+  if(S.loc=='club'&&ui.vg&&ui.vg.loc=='club'){const A=ui.vg.ag,me=A.me;if(me&&me.sp&&me.sp.i>=0)for(const k in A){const a=A[k];if(k!='me'&&!a.cm&&!a.cp&&a.sp===me.sp&&a.md=='at'){a.until=0;vLeave('club',A,a,vChoose('club',A,a),t)}}}
+  up0(t);if(S.loc!='club')return;const U=SC&&SC.userData;if(!U||!U.club)return;for(const m of SC.children)if(m.userData.rig||m.userData.K){const p=m.position;p.y+=vFl('club',p.x,p.z)}};
+ const sc0=setCam;setCam=b=>{sc0(b);if(b=='v'&&S.loc=='club')Object.assign(orb,{th:0,ph:.5,d:13.2,tx:0,ty:1.65,tz:-.4})}}
 
 // ================= outfits: recolour the clothes of a scanned character, wardrobe furniture, wardrobe window =================
 // assets/chars/wear.png says, for every vertex of every model, which piece of clothing it belongs to (made by tools/wear):
@@ -11720,7 +11791,7 @@ function xPoolAt(s){const w=9.976*PXS,d=17.134*PXS,x=s.c/2+.55+w/2,z=-s.r/2-2.75
 function xPool(sc,P){const m=xGet('xp').clone(true),g=grp();g.add(m);g.scale.setScalar(PXS);g.rotation.y=PI_/2;g.position.set(P.x,-3.056*PXS+.012,P.z);m.traverse(o=>{if(o.isMesh){o.raycast=()=>{};if(o.material.name=='water'){o.castShadow=false;o.renderOrder=1}else o.castShadow=o.material.name=='metal'}});sc.add(g)}
 function xPoolBtn(){const h=S.house,has=h.poolo;return`<button class="sea" data-a="xpool" style="width:100%;margin:0 0 10px" ${!has&&S.money<XPP?'disabled':''}>🏊 ${!has?'สระว่ายน้ำใหญ่ในสวน · '+fm(XPP)+' ฿ · ตกแต่ง +12':h.pool?'เปลี่ยนกลับเป็นสระเล็ก':'เปลี่ยนเป็นสระว่ายน้ำใหญ่'}</button>`}
 const X_ACT={xpool:()=>{const h=S.house;if(!h.poolo){if(S.money<XPP)return;S.money-=XPP;h.poolo=1;h.pool=1;toast('ได้สระว่ายน้ำใหญ่ในสวนแล้ว','good');log('สร้างสระว่ายน้ำใหญ่ในสวน')}else h.pool=h.pool?0:1;SK='';updateDOM(true)}};
-const XCRED='เฟอร์นิเจอร์ชุดใหม่จาก Sketchfab (ย่อขนาดและปรับแก้): KRONZI, Vladyslav Holhanov, SofiaWolfie, DALGO, bledr, Эльба Мебель, GreenG, CR!STALLL, Jakoza, Aghasonic, Warrior3D, Korusss, Model Wala, Puneet Sharma, projectkaizen, saeed khalili, Vilson Pistori, Renend Studio (CC BY 4.0) · cgwings, DailyArt, MADE.COM (CC BY-NC 4.0) · สระว่ายน้ำโดย 1-3D.com (CC BY-SA 4.0)';
+const XCRED='เฟอร์นิเจอร์ชุดใหม่จาก Sketchfab (ย่อขนาดและปรับแก้): KRONZI, Vladyslav Holhanov, SofiaWolfie, DALGO, bledr, Эльба Мебель, GreenG, CR!STALLL, Jakoza, Aghasonic, Warrior3D, Korusss, Model Wala, Puneet Sharma, projectkaizen, saeed khalili, Vilson Pistori, Renend Studio (CC BY 4.0) · ไนต์คลับจาก Night Dance Club Lowpoly โดย 00amza (CC BY 4.0, ตัดและปรับแก้) · cgwings, DailyArt, MADE.COM (CC BY-NC 4.0) · สระว่ายน้ำโดย 1-3D.com (CC BY-SA 4.0)';
 // ================= bathing: everybody in the house can wash =================
 // Grown-ups are undressed under a coarse mosaic that is part of the 3D scene; it cannot be turned off.
 // Everybody else (children, teens, and anyone whose age is not known) keeps swimwear on and washes behind a closed, opaque curtain.
