@@ -18,12 +18,14 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.teammhz.therealsim
         PRODUCT_NAME: TheRealSim
-        MARKETING_VERSION: "1.2"
-        CURRENT_PROJECT_VERSION: "3"
+        MARKETING_VERSION: "1.3"
+        CURRENT_PROJECT_VERSION: "4"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: "The real sim"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIStatusBarHidden: YES
+        INFOPLIST_KEY_NSCameraUsageDescription: "ใช้กล้องเพื่อถ่ายรูปใบหน้าสำหรับสร้างตัวละครในเกม"
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "ใช้รูปภาพเพื่อสร้างใบหน้าตัวละครในเกม"
         INFOPLIST_KEY_UIRequiresFullScreen: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
