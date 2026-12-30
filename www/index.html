@@ -7622,6 +7622,52 @@ function nameTag(x,y,t,on){const z=Z();g.font='500 '+13*z+'px Mitr,sans-serif';c
 function skyCol(h){if(h>=5&&h<7)return'#f6c9a0';if(h>=7&&h<17)return'#9fdcf0';if(h>=17&&h<19)return'#f7a86a';if(h>=19&&h<20)return'#6d5a9c';return'#1d2a55'}
 function nightA(h){if(h>=20||h<5)return .45;if(h>=18)return(h-18)/2*.45;if(h<7)return(7-h)/2*.45;return 0}
 
+// ================= memory on phones, and coming back after the page was reloaded =================
+// iOS ends a page that holds too much memory and loads it again, which looks like being thrown back to the title.
+// Rules: a picture lives on the graphics chip only (slim), one graphics context for everything (snapR in 5.js), and what the place no longer
+// needs is given back a moment after the place changed (memTidy). Measure with tools/mem/mem.js. Computers keep everything, as before.
+let SLIM0=null;const slim0=()=>SLIM0||(SLIM0=(()=>{const c=document.createElement('canvas');c.width=c.height=1;return c})());
+// once a texture is on the chip its picture in main memory is let go; if the texture is thrown out and needed again, load() brings the picture back
+function slim(t,load,own){if(!DEV.mob)return t;t.onUpdate=()=>{if(t.image===slim0()){if(t.userData.bk)return;t.userData.bk=1;load().then(c=>{t.image=c;t.needsUpdate=true}).catch(()=>{}).then(()=>{t.userData.bk=0});return}const c=t.image;t.image=slim0();if(own&&c&&c.getContext)c.width=c.height=0};return t}
+const texOf=(m,f)=>{for(const k in m)if(m[k]&&m[k].isTexture)f(m[k]);if(m.uniforms)for(const k in m.uniforms){const v=m.uniforms[k].value;if(v&&v.isTexture)f(v)}};
+function freeSkel(g){if(g)g.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton&&o.skeleton.boneTexture)o.skeleton.dispose()})}
+// a figure that is not used any more: its bones, the copies of its cloth materials, and its place among the made-up people
+function freePerson(p){if(!p)return;freeSkel(p);const u=p.userData;if(u.wm)for(const[,a,b]of u.wm)for(const m of[].concat(b))if(![].concat(a).includes(m))m.dispose();cuFree(p)}
+function freeModel(root){const T=new Set();root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)for(const m of[].concat(o.material)){texOf(m,t=>T.add(t));m.dispose()}});T.forEach(t=>t.dispose());freeSkel(root)}
+let MEMT=0,MEMW=0,MEMK='',MEMP=new Set();
+function memPlace(k){if(k!=MEMK){MEMK=k;MEMW=0;memSoon()}}
+function memSoon(){if(!DEV.mob)return;clearTimeout(MEMT);MEMT=setTimeout(memTidy,3500)}
+function memTidy(){if(!SC||!S||mode!='play')return;if(ui.modal||build||Object.keys(VGL).some(k=>!GLB[k])&&MEMW++<4)return memSoon();
+ const inSC=p=>{for(let o=p;o;o=o.parent)if(o===SC)return true;return false};
+ for(const id in PP){const p=PP[id];if(id=='me'||inSC(p))continue;delete PP[id];if(p.parent)p.parent.remove(p);freePerson(p)}
+ // scans of people who are not here
+ const mk=new Set([S.look.model]);for(const id in PP)mk.add(PP[id].userData.mk);for(const k in TV.cast)if(TV.cast[k].p)mk.add(TV.cast[k].p.userData.mk);
+ for(const k in MD)if(k!='cu'&&!mk.has(k)){freeModel(MD[k].root);delete MD[k];delete MDL[k]}
+ // models of places: what the home uses stays, the rest goes unless it was used here or in the place before
+ const G2=new Set(),T2=new Set();SC.traverse(o=>{if(o.geometry)G2.add(o.geometry);if(o.material)for(const m of[].concat(o.material))texOf(m,t=>T2.add(t))});
+ const used=new Set();for(const k in GLB)if(k!='mats'&&GLB[k].traverse){let u=false;GLB[k].traverse(o=>{if(u||!o.isMesh)return;if(G2.has(o.geometry))u=true;else for(const m of[].concat(o.material))texOf(m,t=>{if(T2.has(t))u=true})});if(u){used.add(k);if(S.loc=='home'&&!ui.map)GLB[k].userData.hm=1}}
+ for(const k in GLB){if(k=='mats'||used.has(k)||MEMP.has(k))continue;const x=k.startsWith('x_');if(x?xUses(k.slice(2)):!VGL[k]||GLB[k].userData.hm)continue;freeModel(GLB[k]);delete GLB[k];if(x)XL[k.slice(2)]=0;else delete VGL[k]}
+ MEMP=used;
+ // the list of materials that follow the light kept every material ever made
+ if(GLB.mats){const M2=new Set(),a=r=>r.traverse(o=>{if(o.material)for(const m of[].concat(o.material))M2.add(m)});a(SC);for(const k in GLB)if(k!='mats')a(GLB[k]);for(const k in MD)a(MD[k].root);for(const k in PP)a(PP[k]);GLB.mats=GLB.mats.filter(m=>M2.has(m))}
+ cuTidy()}
+
+// ---------- back into the game ----------
+// While somebody plays, a mark with the time is kept. If the page starts and the mark is fresh, the page was reloaded under the player: go on playing.
+const LIVE='trs-live';let LITE=0;
+function liveGet(){try{return JSON.parse(localStorage.getItem(LIVE))||null}catch(e){return null}}
+function liveSet(c){try{if(mode=='play'&&S)localStorage.setItem(LIVE,JSON.stringify({t:Date.now(),c,h:document.hidden&&!liveLost?1:0}));else localStorage.removeItem(LIVE)}catch(e){}}
+let liveC=0,liveAt=0,liveLost=0;
+function liveTick(){if(mode=='play'&&liveC&&Date.now()-liveAt>240000)liveC=0;liveSet(liveC)}
+// true when it went straight back into the game. Reloaded again and again within minutes: lighter pictures first, then stop at the title.
+function liveBack(){const l=liveGet();if(!l||!(Date.now()-l.t<18e5)||!loadSave())return false;liveC=l.h?l.c||0:(l.c||0)+1;liveAt=Date.now();if(liveC>4){try{localStorage.removeItem(LIVE)}catch(e){}liveC=0;return false}
+ if(liveC>1&&Q>0&&R){LITE=1;Q=0;for(const k in MC)MC[k].dispose();MC={};applyQ()}
+ try{ACT.cont()}catch(e){console.warn('resume',e);mode='title';return false}liveSet(liveC);
+ $('#toasts').innerHTML='';toast(LITE?'กลับมาเล่นต่อจากเดิมแล้ว ลดความละเอียดภาพให้ชั่วคราวเพื่อไม่ให้เกมสะดุดอีก':'กลับมาเล่นต่อจากเดิมแล้ว','good');return true}
+// the save in this device, often and quietly; the cloud keeps its own pace
+function saveQuiet(){if(mode!='play'||!S||(build&&build.held))return;const l=cl.last;if(saveKey()==l)return;try{saveLocal()}catch(e){}cl.last=l}
+setInterval(()=>{if(!document.hidden)liveTick()},5000);setInterval(()=>{if(DEV.mob&&!document.hidden)saveQuiet()},20000);
+document.addEventListener('visibilitychange',liveTick);
 // ================= realism: photo textures, sun and sky, soft shadows, HDR post effects =================
 // Runs before 5.js, so nothing at the top level here may use helpers from the engine.
 // ---------- photo textures (assets/tex, CC0) ----------
@@ -7632,11 +7678,11 @@ async function bdImg(url,k,cap){const a=(await bundle(url))(k);if(!a)throw 0;con
  const q=Math.min(1,cap/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*q));c.height=Math.max(1,Math.round(im.height*q));c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(im.close)im.close();return c}
 const VKIT='assets/venue/kit.png';
 // lets the model loader take its pictures out of the bundle
-const kitTex=ps=>({name:'KIT_TEX',loadTexture:i=>{const T=ps.json.textures[i],e=T.extensions&&T.extensions.EXT_texture_webp,m=ps.json.images[e?e.source:T.source];return bdImg(VKIT,m.uri.replace(/\.\w+$/,''),TCAP).then(c=>{const t=new THREE.Texture(c);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.needsUpdate=true;ps.associations.set(t,{type:'textures',index:i});return t})}});
+const kitTex=ps=>({name:'KIT_TEX',loadTexture:i=>{const T=ps.json.textures[i],e=T.extensions&&T.extensions.EXT_texture_webp,m=ps.json.images[e?e.source:T.source];const get=()=>bdImg(VKIT,m.uri.replace(/\.\w+$/,''),TCAP);return get().then(c=>{const t=slim(new THREE.Texture(c),get);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.needsUpdate=true;ps.associations.set(t,{type:'textures',index:i});return t})}});
 const PHT={},PHI={n:0,ok:0};
 function photo(k,part='c'){const id=k+'_'+part;if(PHT[id])return PHT[id];const c=document.createElement('canvas');c.width=c.height=4;const x=c.getContext('2d');x.fillStyle=part=='n'?'#8080ff':part=='r'?'#d0d0d0':'#c8c4bc';x.fillRect(0,0,4,4);
  const t=new THREE.Texture(c);if(part=='c')t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=DEV.mob?4:8;t.needsUpdate=true;PHT[id]=t;PHI.n++;
- bdImg('assets/tex.png',k.startsWith('leaf')?k:id,DEV.mob&&part!='c'?256:512).then(c=>{t.image=c;t.needsUpdate=true;PHI.ok++}).catch(()=>{PHI.ok++});return t}
+ bdImg('assets/tex.png',k.startsWith('leaf')?k:id,DEV.mob&&part!='c'?256:512).then(c=>{t.image=c;slim(t,()=>bdImg('assets/tex.png',k.startsWith('leaf')?k:id,part!='c'?256:512),1);t.needsUpdate=true;PHI.ok++}).catch(()=>{PHI.ok++});return t}
 const TXR=()=>PHI.ok>=PHI.n;
 // kit texture name -> [photo, metres per tile, has normal map, normal strength]
 const KPH={stucco:['plaster',2.6,1,.5],sand:['sand',2.2,1,.7],brick:['brick',1.15,1,1],stone:['marble',2.2,1,.8],rock:['rock',1.6,1,.9],conc:['cfloor',2.4,0],tile:['roof',1.9,1,.9],wood:['planks',1.05,1,.8],ven:['veneer',.9,0],pave:['pave',2.4,1,.8],asph:['asph',1.7,1,.6],fabric:['linen',.55,1,1],velvet:['velvet',.7,1,1],leather:['leather',.6,1,1],carpet:['carpet',.8,1,1],oak:['oak',1.6,0],herr:['herr',1.7,1,.6],walnut:['walnut',1.7,1,.9],ctile:['tile',1.5,1,.7],marble:['marble',2.2,1,.5],cfloor:['cfloor',3,0],brickw:['brickw',1.7,1,1],dirt:['dirt',1.2,1,1],bark:['bark',.8,1,1]};
@@ -7783,7 +7829,7 @@ function setEco(v){ECO=v;DRS=1;try{localStorage.setItem('trs-eco',v?'1':'0')}cat
 const PXMAX=()=>(DEV.mob?[.7e6,.8e6,1.1e6]:[1.1e6,1.7e6,2.4e6])[Q]*(ECO?1:1.7);
 function pxr(){const cap=QA?(DEV.mob?[1,1.5,1.75]:[1,1.5,2])[Q]:[1,1.5,2][Q],a=(GL.clientWidth||innerWidth)*(GL.clientHeight||innerHeight)||1;return Math.max(.5,Math.min(cap,window.devicePixelRatio||1,Math.sqrt(PXMAX()/a))*DRS)}
 function applyQ(){if(!R)return;R.setPixelRatio(pxr());R.shadowMap.enabled=Q>0;R.shadowMap.type=Q==2?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;lastSz='';setupFX()}
-if(HAS3){try{R=new THREE.WebGLRenderer({canvas:GL,antialias:Q==0});tune(R);R.shadowMap.enabled=true}catch(e){R=null}}if(R){GL.addEventListener('webglcontextlost',e=>{e.preventDefault();try{if(mode=='play')save(true)}catch(x){}});GL.addEventListener('webglcontextrestored',()=>{try{if(mode=='play')save(true)}catch(x){}location.reload()})}
+if(HAS3){try{R=new THREE.WebGLRenderer({canvas:GL,antialias:Q==0});tune(R);R.shadowMap.enabled=true}catch(e){R=null}}if(R){GL.addEventListener('webglcontextlost',e=>{e.preventDefault();try{if(mode=='play')save(true);if(!document.hidden)liveLost=1;liveTick()}catch(x){}const back=()=>{if(document.hidden)return setTimeout(back,1000);if(R.getContext().isContextLost())location.reload()};setTimeout(back,5000)});GL.addEventListener('webglcontextrestored',()=>{try{if(mode=='play')save(true)}catch(x){}location.reload()})}
 const cam=HAS3?new THREE.PerspectiveCamera(38,1.5,.1,300):null;
 const orb={th:0,ph:.95,d:12,tx:0,ty:.3,tz:0};
 let MC={},PP={};const GC={};let SC=null,SK='';
@@ -7865,7 +7911,7 @@ const PJ={shirt:'#a9c4ef',pants:'#7d9bd1'};
 function myLook(){const c=S.cur,lk=S.look;if(!c||c.phase!='do'||!c.a)return lk;const mk=modelFor('me',lk);if(mk&&MD[mk])return lk;
  if(c.a.sleep)return Object.assign({},lk,PJ);if(isShower())return Object.assign({},lk,{shirt:lk.skin,pants:lk.skin});return lk}
 function isShower(){const c=S.cur;return !!(c&&c.phase=='do'&&c.a&&c.a.ev=='shower')}
-function P(id,lk){lk=folkOf(id,lk);const mk=modelFor(id,lk);if(!(mk&&MD[mk])&&S&&S.wear)lk=wearLook(id,lk);const k=JSON.stringify(lk)+Q+(mk&&MD[mk]?mk:'')+(mk=='cu'&&MD.cu?JSON.stringify(cuNow(id,lk)):'');let p=PP[id];if(!p||p.userData.lk!==k){if(p&&p.parent)p.parent.remove(p);cuFree(p);p=makeAny(lk,id);if(!HITM)HITM=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});const hp=new THREE.Mesh(G('hitp',()=>new THREE.CylinderGeometry(.34,.34,1.75,10)),HITM);hp.position.y=.88;hp.castShadow=hp.receiveShadow=false;hp.userData.hit=1;p.add(hp);p.userData.lk=k;p.userData.kind=id=='me'?'me':'npc';p.userData.id=id;PP[id]=p}if(p.userData.wu||(S&&S.wear&&S.wear[id])||(S&&S.loc=='beach'&&swimOn(id))||lvWears(id))dress(p,wearNow(id));if(lvWears(id))lvSolid(p);return p}
+function P(id,lk){lk=folkOf(id,lk);const mk=modelFor(id,lk);if(!(mk&&MD[mk])&&S&&S.wear)lk=wearLook(id,lk);const k=JSON.stringify(lk)+Q+(mk&&MD[mk]?mk:'')+(mk=='cu'&&MD.cu?JSON.stringify(cuNow(id,lk)):'');let p=PP[id];if(!p||p.userData.lk!==k){if(p&&p.parent)p.parent.remove(p);freePerson(p);p=makeAny(lk,id);if(!HITM)HITM=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});const hp=new THREE.Mesh(G('hitp',()=>new THREE.CylinderGeometry(.34,.34,1.75,10)),HITM);hp.position.y=.88;hp.castShadow=hp.receiveShadow=false;hp.userData.hit=1;p.add(hp);p.userData.lk=k;p.userData.kind=id=='me'?'me':'npc';p.userData.id=id;PP[id]=p}if(p.userData.wu||(S&&S.wear&&S.wear[id])||(S&&S.loc=='beach'&&swimOn(id))||lvWears(id))dress(p,wearNow(id));if(lvWears(id))lvSolid(p);return p}
 function pose(g,{walk=false,dir='down',sit=false,lie=false,t=0,happy=true,talk=false}={}){const u=g.userData;if(u.rig)return poseRig(g,arguments[1]||{});const s=u.seed||0;if(!u.K)u.K=initKin(g,u.b,{head:u.hd,upL:u.R,upR:u.L,lgL:u.RK,lgR:u.LK,arL:u.AR,arR:u.AL,faL:u.ER,faR:u.EL},1.85,{ex:{hdL:new THREE.Vector3(.13,.475,0),hdR:new THREE.Vector3(-.13,.475,0)}});poseRig(g,arguments[1]||{});
  const bl=lie||((t+s)%4.3)<.13;for(const e of u.eyes)e.scale.y=bl?.15:1;
  u.mouth.rotation.z=happy?Math.PI:0;u.mouth.position.y=happy?-.15:-.175;u.mouth.scale.x=talk?1+Math.abs(Math.sin(t*9))*.25:1;
@@ -7925,8 +7971,13 @@ const MD={},MDL={};
 function modelFor(id,lk){if(!useModels||!HAS3||!R)return null;let k=lk&&lk.model;if(k=='cu'&&!lk.cu)k='';if(!k&&id=='me'&&S&&S.look===lk){S.look.model=k=ADULTM()[Math.floor(Math.random()*ADULTM().length)]}if(!k&&id&&id!='me')k=npcModel(id);return k&&MODELS[k]?k:null}
 const TCAP=DEV.mob||DEV.tier<2?512:1024;function capTex(root){const seen=new Set(),small=new Map();root.traverse(o=>{if(!o.isMesh)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(mt=>{if(!mt)return;if(DEV.mob)for(const k of['normalMap','roughnessMap','metalnessMap','aoMap'])if(mt[k]){if(mt[k]!==mt.map)mt[k].dispose();if(k=='metalnessMap')mt.metalness=Math.min(mt.metalness,.08);if(k=='roughnessMap')mt.roughness=Math.min(mt.roughness,.78);mt[k]=null;mt.needsUpdate=true}
  for(const k of['map','emissiveMap','normalMap','roughnessMap','metalnessMap','aoMap']){const t=mt[k];if(!t||seen.has(t))continue;seen.add(t);const im=t.image;if(small.has(im)){t.image=small.get(im);t.needsUpdate=true;continue}if(!im||!im.width||Math.max(im.width,im.height)<=TCAP)continue;const sc=TCAP/Math.max(im.width,im.height),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));c.getContext('2d').drawImage(im,0,0,c.width,c.height);small.set(im,c);t.image=c;t.needsUpdate=true}})});small.forEach((c,im)=>{if(im.close)im.close()})}
-async function glPack(url){const r=await fetch(url.replace(/\.json$/,'.png'));if(!r.ok)throw 0;const b=new Uint8Array(await r.arrayBuffer()),dv=new DataView(b.buffer);let p=8,W=0;const parts=[];while(p<b.length){const L=dv.getUint32(p),T=String.fromCharCode(b[p+4],b[p+5],b[p+6],b[p+7]);if(T=='IHDR')W=dv.getUint32(p+8);if(T=='IDAT')parts.push(b.subarray(p+8,p+8+L));p+=12+L}
- const raw=new Uint8Array(await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()),H=raw.length/(W+1),out=new Uint8Array(W*H);for(let y=0;y<H;y++)out.set(raw.subarray(y*(W+1)+1,(y+1)*(W+1)),y*W);const n=new DataView(out.buffer).getUint32(0,true);return out.buffer.slice(4,4+n)}
+async function glPack(url){const r=await fetch(url.replace(/\.json$/,'.png'));if(!r.ok)throw 0;let b=new Uint8Array(await r.arrayBuffer());const dv=new DataView(b.buffer);let p=8,W=0;const parts=[];while(p<b.length){const L=dv.getUint32(p),T=String.fromCharCode(b[p+4],b[p+5],b[p+6],b[p+7]);if(T=='IHDR')W=dv.getUint32(p+8);if(T=='IDAT')for(let q=0;q<L;q+=262144)parts.push(b.subarray(p+8+q,p+8+Math.min(L,q+262144)));p+=12+L}
+ // unpacked piece by piece straight into its final place: the biggest file is 32 MB and used to stand in memory four times
+ const ds=new DecompressionStream('deflate'),w=ds.writable.getWriter(),rd=ds.readable.getReader(),hd=new Uint8Array(4);let out=null,n=0,col=0,d=0;
+ const feed=(async()=>{for(const q of parts)await w.write(q);await w.close()})();feed.catch(()=>{});
+ for(;;){const{done,value:v}=await rd.read();if(done)break;let i=0;while(i<v.length){if(col==0){i++;col=1;continue}let k=Math.min(v.length-i,W+1-col);const adv=k;if(d<4){k=Math.min(k,4-d);hd.set(v.subarray(i,i+k),d);d+=k;i+=k;col=(col+k)%(W+1);if(d==4){n=new DataView(hd.buffer).getUint32(0,true);out=new Uint8Array(n)}continue}
+   const at=d-4;if(at<n)out.set(v.subarray(i,i+Math.min(k,n-at)),at);d+=adv;i+=adv;col=(col+adv)%(W+1)}}
+ await feed;if(!out||d-4<n)throw 1;return out.buffer}
 const glDir=u=>u.replace(/[^/]+$/,'');
 function loadModel(k){if(MDL[k])return;MDL[k]=1;if(k=='cu')return cuReady();if(!THREE.GLTFLoader)return;Promise.all([glPack('assets/chars/'+k+'.json'),RIGGED.has(k)?glPack('assets/chars/'+k+'_rig.json').then(readRig).catch(()=>null):null]).then(([b,rg])=>new THREE.GLTFLoader().parse(b,glDir('assets/chars/'+k+'.json'),gl=>{capTex(gl.scene);try{MD[k]=prepModel(gl.scene,MODELS[k].h,rg,k);if(k=='stand')fixSides(MD[k].root)}catch(e){console.warn('model',k,e)}for(const id in PP)if(PP[id].userData.mk==k)PP[id].userData.lk='';for(const x in PC)delete PC[x];try{if($('#create').style.display=='block')drawCreate();else if(mode=='play')updateDOM(true)}catch(e){}},()=>{})).catch(()=>{})}
 const V3=()=>new THREE.Vector3();
@@ -8229,9 +8280,9 @@ function hipTo(m,x,y,z){const u=m.userData;if(u.ctr===undefined){u.ctr=null;m.tr
 function freeScene(old,nw){if(!old||old===nw)return;const keepT=new Set(),keepG=new Set(),keepM=new Set(),tx=(mt,set)=>{for(const k in mt){const t=mt[k];if(t&&t.isTexture)set.add(t)}};
  const mark=o=>{if(!o||!o.traverse)return;o.traverse(m=>{if(m.geometry)keepG.add(m.geometry);const ms=m.material?(Array.isArray(m.material)?m.material:[m.material]):[];ms.forEach(mt=>{keepM.add(mt);tx(mt,keepT)})})};
  mark(nw);for(const k in GLB)mark(GLB[k]);for(const k in MD)mark(MD[k]);for(const k in PP)mark(PP[k]);for(const k in GC)keepG.add(GC[k]);for(const k in PHT)keepT.add(PHT[k]);for(const k in ENVS)keepT.add(ENVS[k]);if(ENVI)keepT.add(ENVI);for(const k in MC){keepM.add(MC[k]);tx(MC[k],keepT)}if(ENV)keepT.add(ENV);if(nw.background&&nw.background.isTexture)keepT.add(nw.background);
- const dT=new Set(),dG=new Set(),dM=new Set();old.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(m.geometry&&!keepG.has(m.geometry))dG.add(m.geometry);const ms=m.material?(Array.isArray(m.material)?m.material:[m.material]):[];ms.forEach(mt=>{if(!keepM.has(mt))dM.add(mt);for(const k in mt){const t=mt[k];if(t&&t.isTexture&&!keepT.has(t)&&!t.isRenderTargetTexture)dT.add(t)}})});
+ const dT=new Set(),dG=new Set(),dM=new Set();for(const k in CU.t)keepT.add(CU.t[k]);old.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(m.isLight&&m.shadow&&m.shadow.map){m.shadow.map.dispose();m.shadow.map=null;if(m.shadow.mapPass){m.shadow.mapPass.dispose();m.shadow.mapPass=null}}if(m.geometry&&!keepG.has(m.geometry))dG.add(m.geometry);const ms=m.material?(Array.isArray(m.material)?m.material:[m.material]):[];ms.forEach(mt=>{if(!keepM.has(mt))dM.add(mt);for(const k in mt){const t=mt[k];if(t&&t.isTexture&&!keepT.has(t)&&!t.isRenderTargetTexture)dT.add(t)}})});
  dT.forEach(t=>t.dispose());dG.forEach(g=>g.dispose());dM.forEach(m=>m.dispose())}
-function ensureScene(){const k=viewKey();if(k==SK)return;const ob=SK.split('|')[0],nb=k.split('|')[0];SK=k;if(nb!='home'){ui.roof=false;ui.mlv=null}const oSC=SC;SC=nb=='home'?buildHome():nb=='map'?buildMap():nb=='work'?buildWork():buildVenue(S.loc);try{freeScene(oSC,SC)}catch(e){}if(ob!==nb||(nb=='home'&&orb.hs!==S.house.size))setCam(nb);if(SC.userData.cam&&orb.wc!==SC)Object.assign(orb,SC.userData.cam,{wc:SC});if(nb=='home')orb.hs=S.house.size;const me=PP.me;if(me)me.scale.setScalar(1)}
+function ensureScene(){const k=viewKey();if(k==SK)return;const ob=SK.split('|')[0],nb=k.split('|')[0];SK=k;if(nb!='home'){ui.roof=false;ui.mlv=null}const oSC=SC;SC=nb=='home'?buildHome():nb=='map'?buildMap():nb=='work'?buildWork():buildVenue(S.loc);try{freeScene(oSC,SC)}catch(e){}memPlace(nb=='home'?nb:k);if(ob!==nb||(nb=='home'&&orb.hs!==S.house.size))setCam(nb);if(SC.userData.cam&&orb.wc!==SC)Object.assign(orb,SC.userData.cam,{wc:SC});if(nb=='home')orb.hs=S.house.size;const me=PP.me;if(me)me.scale.setScalar(1)}
 function updateCam(){orb.ph=clamp(orb.ph,.25,1.45);orb.d=clamp(orb.d,4,45);const cp=Math.cos(orb.ph),I=insNow(),dd=orb.d*Math.max(1,Math.pow(1.5/(I?I.vw/I.vh:cam.aspect||1.5),.75))*(I?I.h/I.vh:1);if(I){const ox=Math.round(I.r/2),oy=Math.round((I.b-I.t)/2),k=[I.w,I.h,ox,oy].join();if(k!=orb.vo){orb.vo=k;cam.setViewOffset(I.w,I.h,ox,oy,I.w,I.h)}}cam.position.set(orb.tx+dd*cp*Math.sin(orb.th),orb.ty+dd*Math.sin(orb.ph),orb.tz+dd*cp*Math.cos(orb.th));cam.lookAt(orb.tx,orb.ty,orb.tz);
  // a narrow screen moves the camera back; the haze moves back with it
  const fg=SC&&SC.fog;if(fg&&fg.far){if(fg.n0===undefined){fg.n0=fg.near;fg.f0=fg.far}const e=Math.max(0,dd-orb.d);fg.near=fg.n0+e;fg.far=fg.f0+e}
@@ -8266,23 +8317,33 @@ function render3D(t){unlift();autoRes();if(!R){g=cx;g.fillStyle='#1b3a3c';g.fill
  resize3();ensureScene();updLights();const base=SK.split('|')[0];if(base=='home')updHome(t);else if(base=='v')updVenue(t);else if(base=='map')updMap(t);else updWork(t);{const b=$('#roofb');if(b){b.hidden=base!='home'||!!build;b.setAttribute('aria-pressed',ui.roof?'true':'false')}}lvButton();updateCam();draw3D();overlay(base)}
 
 // ---------- snapshots (catalog, portraits, title) ----------
-function setQ(q,keepAuto){if(q=='a'){QA=true;q=DEV.tier==2?2:1}else if(!keepAuto)QA=false;Q=q;DRS=1;try{localStorage.setItem('trs-q',QA?'a':q)}catch(e){}for(const k in MC)MC[k].dispose();MC={};for(const k in PP){const p=PP[k];if(p.parent)p.parent.remove(p)}PP={};for(const k in TH)delete TH[k];for(const k in PC)delete PC[k];SK='';applyQ()}
+function setQ(q,keepAuto){if(q=='a'){QA=true;q=DEV.tier==2?2:1}else if(!keepAuto)QA=false;Q=q;DRS=1;try{localStorage.setItem('trs-q',QA?'a':q)}catch(e){}for(const k in MC)MC[k].dispose();MC={};for(const k in PP){const p=PP[k];if(p.parent)p.parent.remove(p);freePerson(p)}PP={};for(const k in TH)delete TH[k];for(const k in PC)delete PC[k];SK='';applyQ()}
 function heart(x,y,s,c){g.fillStyle=c;g.beginPath();g.moveTo(x,y+s*.3);g.bezierCurveTo(x,y,x-s*.5,y,x-s*.5,y+s*.3);g.bezierCurveTo(x-s*.5,y+s*.6,x,y+s*.8,x,y+s);g.bezierCurveTo(x,y+s*.8,x+s*.5,y+s*.6,x+s*.5,y+s*.3);g.bezierCurveTo(x+s*.5,y,x,y,x,y+s*.3);g.fill()}
 function intimateFX(){const c=S.cur,k=c.el/c.a.dur,a=Math.min(1,k/.12,(1-k)/.1)*.9,z=Z(),t=performance.now()/1000;g.fillStyle='rgba(26,10,30,'+a.toFixed(3)+')';g.fillRect(0,0,W,H);
  const vg=g.createRadialGradient(W/2,H/2,H*.1,W/2,H/2,H*.75);vg.addColorStop(0,'rgba(255,120,150,'+(a*.18).toFixed(3)+')');vg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=vg;g.fillRect(0,0,W,H);
  for(let i=0;i<14;i++){const p=(t*.12+i/14)%1,x=W*(.15+.7*((i*37)%14)/14)+Math.sin(t+i)*20,y=H*(1.05-p*1.1);g.globalAlpha=a*Math.sin(p*Math.PI);heart(x,y,(14+(i%4)*7)*z,i%3?'#ff7a9c':'#ffc2d1')}g.globalAlpha=1;
  if(a>.5){g.globalAlpha=(a-.5)*2;txt('ค่ำคืนนี้เป็นของเราสองคน',W/2,H/2-6*z,26*z,'#ffe3ea');txt('ไฟดับลง เหลือเพียงเสียงหัวเราะเบาๆ และผ้าห่มอุ่นๆ',W/2,H/2+26*z,15*z,'rgba(255,227,234,.8)');g.globalAlpha=1}}
-let SR=null;function snapR(w,h){if(!HAS3)return null;if(!SR){try{SR=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){return null}tune(SR);SR.shadowMap.enabled=true}SR.setPixelRatio(1);SR.setSize(w,h,false);return SR}
+// Small pictures (shop, faces, wardrobe, title) are drawn by the game's own renderer into a side buffer and copied to a plain canvas.
+// A second renderer would hold a second copy of every texture and model it shows. SR looks like a renderer to its users.
+let SR=null;function snapR(w,h){if(!HAS3||!R)return null;if(!SR){const cv=document.createElement('canvas'),cx2=cv.getContext('2d',{willReadFrequently:true}),cc=new THREE.Color(0),c0=new THREE.Color();let ca=0,T=null,ft=0;
+  const free=()=>{if(T){T.dispose();T=null}};
+  SR={domElement:cv,setClearColor(c,a=1){cc.set(c);ca=a},free,render(sc,cm){const w=cv.width,h=cv.height;if(!T||T.width!=w||T.height!=h){free();const o={format:THREE.RGBAFormat,type:THREE.UnsignedByteType,encoding:THREE.sRGBEncoding,stencilBuffer:false};T=R.capabilities.isWebGL2?new THREE.WebGLMultisampleRenderTarget(w,h,o):new THREE.WebGLRenderTarget(w,h,o)}
+    const t0=R.getRenderTarget(),tm=R.toneMapping,ex=R.toneMappingExposure,au=R.shadowMap.autoUpdate,nu=R.shadowMap.needsUpdate,ac=R.autoClear,wh=WHD.value,a0=R.getClearAlpha();R.getClearColor(c0);const px=new Uint8Array(w*h*4);
+    try{R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.8;R.shadowMap.autoUpdate=true;R.autoClear=true;WHD.value=0;R.setClearColor(cc,ca);R.setRenderTarget(T);R.render(sc,cm);R.readRenderTargetPixels(T,0,0,w,h,px)}
+    finally{R.setRenderTarget(t0);R.toneMapping=tm;R.toneMappingExposure=ex;R.shadowMap.autoUpdate=au;R.shadowMap.needsUpdate=nu;R.autoClear=ac;WHD.value=wh;R.setClearColor(c0,a0)}
+    const im=cx2.createImageData(w,h),q=im.data;for(let y=0;y<h;y++){let i=(h-1-y)*w*4,o=y*w*4;for(let x=0;x<w;x++,i+=4,o+=4){const a=px[i+3];if(a==255||!a){q[o]=px[i];q[o+1]=px[i+1];q[o+2]=px[i+2]}else{q[o]=px[i]*255/a;q[o+1]=px[i+1]*255/a;q[o+2]=px[i+2]*255/a}q[o+3]=a}}cx2.putImageData(im,0,0);
+    clearTimeout(ft);ft=setTimeout(free,4000)}}}
+ if(SR.domElement.width!=w||SR.domElement.height!=h){SR.domElement.width=w;SR.domElement.height=h}return SR}
 function rig(sc){sc.add(new THREE.HemisphereLight(LC('#fff6ea'),LC('#a89878'),1.25));const d=new THREE.DirectionalLight(LC('#fff2dc'),1.8);d.position.set(3,6,5);sc.add(d);const f=new THREE.DirectionalLight(LC('#cfe0ff'),.5);f.position.set(-4,2,3);sc.add(f)}
 const TH={};
 function thumb(type){if(TH[type])return TH[type];if(CAT[type].nw&&!window.__thumbs)return xThumb(type);const r=snapR(180,130);if(!r)return'';const sc=new THREE.Scene();rig(sc);const d=CAT[type],m=makeItem(type);m.userData.w=d.w;m.position.set(-d.w/2,0,-d.h/2);sc.add(m);const hi=type=='kward',s=Math.max(d.w,d.h,hi?1.9:1.5),c=new THREE.PerspectiveCamera(30,180/130,.1,50);c.position.set(s*1.1,s*1.45,s*2.4);c.lookAt(0,hi?.85:.55,0);r.setClearColor(0,0);r.render(sc,c);return TH[type]=r.domElement.toDataURL()}
-const PC={};
-function portrait(lk,id){lk=folkOf(id,lk);const mk=modelFor(id,lk);if(mk=='cu'&&id!='me'&&lk.cu.n)return folkFace(lk,id);const wf=id&&S?wearNow(id):null,k=JSON.stringify(lk)+(id||'')+(mk&&MD[mk]?'m':'')+(mk=='cu'&&MD.cu?JSON.stringify(cuNow(id,lk)):wf&&WMAP?JSON.stringify(wf):'');if(PC[k])return PC[k];const r=snapR(104,104);if(!r)return'';const sc=new THREE.Scene();rig(sc);sc.background=LC('#9fd3d0');const p=makeAny(wf&&!(mk&&MD[mk])?wearLook(id,lk):lk,id);if(wf&&p.userData.mk)dress(p,wf);pose(p,{t:1});sc.add(p);const hh=p.userData.H||1.85,c=new THREE.PerspectiveCamera(30,1,.1,20);c.position.set(.2,hh-.1,1.3);c.lookAt(0,hh-.17,0);r.render(sc,c);return PC[k]=r.domElement.toDataURL()}
-function snapPerson(cnv,lk){const r=snapR(400,400);if(!r)return;const sc=new THREE.Scene();rig(sc);const p=makeAny(lk,'me');pose(p,{t:1});p.rotation.y=.35;sc.add(p);const sh=new THREE.Mesh(new THREE.CircleGeometry(.5,32),new THREE.MeshBasicMaterial({color:'#127a7a',transparent:true,opacity:.18}));sh.rotation.x=-Math.PI/2;sc.add(sh);const c=new THREE.PerspectiveCamera(30,1,.1,20);c.position.set(0,1.35,4.3);c.lookAt(0,.92,0);r.setClearColor(0,0);r.render(sc,c);const x=cnv.getContext('2d');x.clearRect(0,0,400,400);x.drawImage(r.domElement,0,0)}
-function snapTitle(cnv){const r=snapR(960,640);if(!r)return;const sv=S;S={t:17.6*60,rel:{},loc:'beach',house:{size:0}};const sc=buildVenue('beach');S=sv;const L=sc.userData.L;sc.background=LC('#f7a86a');setC(L.d.color,'#ffc890');
+const PC={},PCK={};
+function portrait(lk,id){lk=folkOf(id,lk);const mk=modelFor(id,lk);if(mk=='cu'&&id!='me'&&lk.cu.n)return folkFace(lk,id);const wf=id&&S?wearNow(id):null,k=JSON.stringify(lk)+(id||'')+(mk&&MD[mk]?'m':'')+(mk=='cu'&&MD.cu?JSON.stringify(cuNow(id,lk)):wf&&WMAP?JSON.stringify(wf):'');if(PC[k])return PC[k];const kk=mk&&mk!='cu'?mk+JSON.stringify([lk,id,wf]):'';if(kk&&!MD[mk]&&PCK[kk])return PCK[kk];const r=snapR(104,104);if(!r)return'';const sc=new THREE.Scene();rig(sc);sc.background=LC('#9fd3d0');const p=makeAny(wf&&!(mk&&MD[mk])?wearLook(id,lk):lk,id);if(wf&&p.userData.mk)dress(p,wf);pose(p,{t:1});sc.add(p);const hh=p.userData.H||1.85,c=new THREE.PerspectiveCamera(30,1,.1,20);c.position.set(.2,hh-.1,1.3);c.lookAt(0,hh-.17,0);r.render(sc,c);freePerson(p);const pic=r.domElement.toDataURL();if(kk&&MD[mk])PCK[kk]=pic;return PC[k]=pic}
+function snapPerson(cnv,lk){const r=snapR(400,400);if(!r)return;const sc=new THREE.Scene();rig(sc);const p=makeAny(lk,'me');pose(p,{t:1});p.rotation.y=.35;sc.add(p);const sh=new THREE.Mesh(new THREE.CircleGeometry(.5,32),new THREE.MeshBasicMaterial({color:'#127a7a',transparent:true,opacity:.18}));sh.rotation.x=-Math.PI/2;sc.add(sh);const c=new THREE.PerspectiveCamera(30,1,.1,20);c.position.set(0,1.35,4.3);c.lookAt(0,.92,0);r.setClearColor(0,0);r.render(sc,c);freePerson(p);const x=cnv.getContext('2d');x.clearRect(0,0,400,400);x.drawImage(r.domElement,0,0)}
+function snapTitle(cnv){const r=snapR(960,640);if(!r)return;const sv=S;S={t:17.6*60,rel:{},loc:'beach',house:{size:0}};const sc=buildVenue('beach');S=sv;const L=sc.userData.L;sc.background=LC('#f7a86a');sc.environment=null;setC(L.d.color,'#ffc890');
  [['pim',-3.2,1.2],['jay',-1,1.8],['mali',1.2,1.1],['wayo',3.3,2],['chai',-5,2.4],['darin',5,2.6]].forEach(([id,x,z],i)=>{const n=NPCS.find(q=>q.id==id),p=makeAny(n.look,id);pose(p,{t:1+i,talk:i%2==0});p.position.set(x,0,z);p.rotation.y=(x>0?-.4:.4);sc.add(p)});
  const me=makePerson({skin:SKINS[1],hair:HAIRS[1],hs:0,shirt:SHIRTS[0],pants:'#33415c'});pose(me,{t:2});me.position.set(0,0,3.6);me.rotation.y=Math.PI;sc.add(me);
- const c=new THREE.PerspectiveCamera(38,1.5,.1,200);c.position.set(0,3.4,10.5);c.lookAt(0,1,0);r.render(sc,c);const x=cnv.getContext('2d');x.drawImage(r.domElement,0,0)}
+ const c=new THREE.PerspectiveCamera(38,1.5,.1,200);c.position.set(0,3.4,10.5);c.lookAt(0,1,0);r.render(sc,c);const x=cnv.getContext('2d');x.drawImage(r.domElement,0,0);sc.children.forEach(p=>{if(p.userData&&p.userData.mk)freePerson(p)});if(!SC)try{freeScene(sc,new THREE.Scene())}catch(e){}}
 
 if(R){applyQ();loadAssets();loadFurn()}
 
@@ -9981,8 +10042,11 @@ const cuPiece=id=>CU.x[id]||(CU.x[id]=cuBin(CU.z[id.replace(/^x_/,'')]?CU.z[id.r
 // items with a file of their own: true when it is here, otherwise it is sent for and everybody is drawn again once it has come
 function cuHere(id){const it=CU.d.it[id];if(!it)return false;if(!it.lz||CU.z[id])return true;if(!it.rq||it.rq<Date.now()){it.rq=Date.now()+2e4;bundle('assets/chars/'+it.b+'.json').then(f=>{CU.z[id]=f;cuPiece(id).dn=1;return cuTex(it.b,(it.k=='h'?'':'f_')+id).userData.p}).then(()=>{CU.c=CU.c.filter(c=>!c.tmp);cuAnew()}).catch(e=>{console.warn('piece',id,e);delete CU.z[id]})}return false}
 // a picture out of one of the bundles; users of it are told when it is there
-function cuTex(b,k,col=1){const id=b+k;if(CU.t[id])return CU.t[id];const t=CU.t[id]=new THREE.Texture();t.encoding=col?THREE.sRGBEncoding:THREE.LinearEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;t.userData={ok:false};
- t.userData.p=bundle('assets/chars/'+b+'.json').then(f=>{const ab=f(k);if(!ab)throw k;const u=URL.createObjectURL(new Blob([ab],{type:'image/webp'})),im=new Image();return new Promise((y,n)=>{im.onload=()=>{URL.revokeObjectURL(u);t.image=im;t.needsUpdate=true;t.userData.ok=true;y();cuNews()};im.onerror=n;im.src=u})}).catch(e=>{console.warn('picture',k,e);delete CU.t[id]});return t}
+let cuRec=null;function cuTex(b,k,col=1){const id=b+k;if(cuRec)cuRec.add(id);if(CU.t[id])return CU.t[id];const t=CU.t[id]=new THREE.Texture();t.encoding=col?THREE.sRGBEncoding:THREE.LinearEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;t.userData={ok:false};
+ const load=()=>bundle('assets/chars/'+b+'.json').then(f=>{const ab=f(k);if(!ab)throw k;const u=URL.createObjectURL(new Blob([ab],{type:'image/webp'})),im=new Image();return new Promise((y,n)=>{im.onload=()=>{URL.revokeObjectURL(u);y(cuSmall(im,k))};im.onerror=n;im.src=u})});slim(t,load,1);
+ t.userData.p=load().then(im=>{t.image=im;t.needsUpdate=true;t.userData.ok=true;cuNews()}).catch(e=>{console.warn('picture',k,e);delete CU.t[id]});return t}
+// phones: heads keep the most detail, bodies are mostly under cloth
+function cuSmall(im,k){if(!DEV.mob)return im;const cap=/^s_.*_h$|^hd_/.test(k)?1024:/^s_/.test(k)?640:/^n_/.test(k)?256:512,q=Math.min(1,cap/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*q));c.height=Math.max(1,Math.round(im.height*q));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c}
 let cuNt=0;function cuNews(){if(cuNt)return;cuNt=setTimeout(()=>{cuNt=0;for(const k in PC)delete PC[k];try{cuRedraw()}catch(e){}},40)}
 
 // ---------- the recipe of a character ----------
@@ -10143,7 +10207,7 @@ const cuGone=id=>/^w_/.test(id)&&!cuHere(id);
 const cuPlain=ft=>{const o={...ft};if(o.d&&cuGone(o.d[0])){if(o.d[0]=='w_suit'){delete o.d;Object.assign(o,cuCopy(CU_DEF.f.swim))}else o.d=['toigo_halter_dress_midi',...o.d.slice(1)]}for(const k of'tb')if(o[k]&&cuGone(o[k][0]))o[k]=[CU_SUB[o[k][0]],...o[k].slice(1)];return o};
 const cuKey=(cu,ft)=>JSON.stringify([cu.g,cu.v,cu.r,cu.fs,cu.sk,cu.e,cu.ec,cu.b,cu.h,cu.mk,cu.kid,cu.hd,cu.bd,cu.fk,cu.rf,cu.n,ft])+(cuLight()?1:0);
 function cuBuild(cu,ft){const key=cuKey(cu,ft),hit=CU.c.find(x=>x.key==key);if(hit)return hit;
- let tmp=0;{const f=cuPlain(ft);for(const k of'dtb')if((f[k]||0)!=(ft[k]||0))tmp=1;ft=f;const h=(cu.h||[])[0];if(CU_SUB[h]&&!cuHere('h_'+h)){tmp=1;cu={...cu,h:[CU_SUB[h],cu.h[1]]}}}
+ cuRec=new Set();let tmp=0;{const f=cuPlain(ft);for(const k of'dtb')if((f[k]||0)!=(ft[k]||0))tmp=1;ft=f;const h=(cu.h||[])[0];if(CU_SUB[h]&&!cuHere('h_'+h)){tmp=1;cu={...cu,h:[CU_SUB[h],cu.h[1]]}}}
  const d=CU.d,P=cuCoords(cu),hl=ft.s&&d.it[ft.s[0]]&&d.it[ft.s[0]].hl;if(hl)cuHeel(P,hl);const N=cuNormals(P,d.n,[[d.hi,d.hv],[d.bi,d.bv]]),pcs=['d','t','b','s'].map(k=>ft[k]&&d.it[ft[k][0]]?[k,d.it[ft[k][0]],cuPiece(ft[k][0]),ft[k]]:null).filter(Boolean);
  // the floor is under the soles of the shoes, or of the feet
  let lo=1e9;for(let i=0;i<d.bv.length;i++)lo=Math.min(lo,P[d.bv[i]*3+1]);let hi=-1e9;for(let i=0;i<d.hv.length;i++)hi=Math.max(hi,P[d.hv[i]*3+1]);const foot=lo;
@@ -10177,7 +10241,11 @@ function cuBuild(cu,ft){const key=cuKey(cu,ft),hit=CU.c.find(x=>x.key==key);if(h
  if(iS>=0&&iB>=0){const e=cuEdge(fits[iB],pcs[iB][2],-1,.8);let top=0;for(let i=1;i<fits[iS].length;i+=3)top=Math.max(top,fits[iS][i]);if(e<top&&e<lo+2.2)clip[iS][1]=(e+.12)*.1-y0}
  pcs.forEach(([k,it,p,c],q)=>{const g=cuGeo(fits[q],cuNormals(fits[q],fits[q].length/3,[[p.i,p.v]]),p.v,cuUV(p),p.i,p.si,p.sw,y0);g.setAttribute('inn',new THREE.BufferAttribute(p.in||new Uint8Array(p.v.length),1,true));add(g,cuCloth(it,c.slice(1).length?c.slice(1):['#f7f5f0'],clip[q]))});
  O.J={};for(const k in d.joints){const v=V3();for(const i of d.joints[k])v.add(_cv.set(P[i*3],P[i*3+1],P[i*3+2]));O.J[k]=v.multiplyScalar(.1/d.joints[k].length);O.J[k].y-=y0}
- CU.c.unshift(O);while(CU.c.length>12){const x=CU.c.findIndex((c,i)=>i>2&&!c.use);if(x<0)break;const[o]=CU.c.splice(x,1);o.geos.forEach(g=>g.dispose());o.mats.forEach(m=>m.dispose())}return O}
+ O.tx=cuRec;cuRec=null;CU.c.unshift(O);cuTrim(DEV.mob?6:12);return O}
+function cuOut(o){o.geos.forEach(g=>g.dispose());o.mats.forEach(m=>m.dispose())}
+function cuTrim(n){while(CU.c.length>n){const x=CU.c.findIndex((c,i)=>i>2&&!c.use);if(x<0)break;cuOut(CU.c.splice(x,1)[0])}}
+// pictures nobody in sight wears (5m0.js calls this after the place changed)
+function cuTidy(){cuTrim(4);const T=new Set();for(const o of CU.c)o.tx.forEach(t=>T.add(t));for(const p of Object.values(PP).concat(cuE.g||[],Object.values(TV.cast).map(q=>q.p)))if(p&&p.userData.cu)p.userData.cu.tx.forEach(t=>T.add(t));for(const id in CU.t)if(!T.has(id)&&CU.t[id].userData.ok){CU.t[id].dispose();delete CU.t[id]}}
 // height of a garment's lower (up=-1) or upper (up=1) edge round the trunk or legs, without the sleeves
 function cuTrunk(p,all){const K=all?'ta':'tr';if(p[K])return p[K];const B=CU.d.bones.map(b=>(all?/^(cl|ar|fa|ha|f\d)/:/^(cl|up|lo|ar|fa|ha|f\d)/).test(b[0])),n=p.r.length/3,o=new Uint8Array(n);for(let i=0;i<n;i++){let a=0;for(let k=0;k<4;k++)if(B[p.si[i*4+k]])a+=p.sw[i*4+k];o[i]=a<70?1:0}return p[K]=o}
 const cuAng=(x,z)=>((Math.atan2(x,z)/Math.PI/2+1)%1)*24|0;
@@ -10214,7 +10282,7 @@ function cuPerson(cu,ft){const O=cuBuild(cu,ft),g=grp(),b=new THREE.Group(),d=CU
 function cuFace(u,f,B){const m=f.mood||0,a=f.angry||0,I=[f.blink||0,Math.max(0,m*.7+.16)*(1-a),Math.max(0,-m)*.85*(1-a),a*.85,(f.talk||0)*.38,Math.max((u.cu&&u.cu.hd?.04:.22)*(1-a),f.brow||0)+(f.talk||0)*.12];for(const s of u.cuF)for(let i=0;i<6;i++)s.morphTargetInfluences[i]=I[i];
  for(const s of'LR')B['ey'+s].quaternion.setFromEuler(_ce.set(-clamp(f.gy||0,-1,1)*.28,clamp(f.gx||0,-1,1)*.42,0))}
 const _ce=HAS3&&new THREE.Euler();
-function cuFree(g){const o=g&&g.userData.cu;if(o&&o.use)o.use--}
+function cuFree(g){const o=g&&g.userData.cu;if(o&&o.use){o.use--;if(!o.use&&!CU.c.includes(o))cuOut(o)}}
 function cuReady(){cuLoad().then(()=>{MD.cu={root:new THREE.Group(),H:1.68,rig:'bones'};for(const id in PP)if(PP[id].userData.lk&&/"model":"cu"/.test(PP[id].userData.lk))PP[id].userData.lk='';for(const x in PC)delete PC[x];cuRedraw();if(mode=='play')updateDOM(true)}).catch(()=>{delete MDL.cu})}
 // what they wear now: the outfit picked in the wardrobe, or the one that suits what they are doing
 function cuNow(id,lk){let s='day';if(S&&mode=='play'&&id=='me'){const w=wearRec(id);if(w&&w.cur)s=w.cur;if(!w||w.auto!==0)s=wearCtx(id)||s}else if(S&&mode=='play'&&id&&lk.cu.n){const w=S.wear&&S.wear[id];if(w&&w.cur)s=w.cur;if(!w||w.auto!==0)s=wearCtx(id)||(S.loc=='gym'?'sport':S.loc=='bar'||S.loc=='club'?'party':'')||s;if(s=='swim'&&lk.cu.kid)s='day'}return cuFitOf(lk.cu,s)}
@@ -10572,7 +10640,7 @@ WARD_ACT.cubiz=d=>{folkBiz(S,d.v,!(S.folkB&&S.folkB[d.v]));closeModal();updateDO
 const FK_P={},FK_Q=[];let fkT=0;const FK_NO='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 function folkFace(lk,id){const cu=lk.cu,q=(id||'')+fkHash(JSON.stringify([cu,cuNow(id,lk)]));if(FK_P[q])return FK_P[q];if(!FK_Q.some(x=>x[0]==q))FK_Q.push([q,lk,id]);if(!fkT)fkT=setTimeout(fkNext,30);return FK_NO+'#'+q}
 function fkNext(){fkT=0;if(!MD.cu){loadModel('cu');fkT=setTimeout(fkNext,400);return}const x=FK_Q[0];if(!x)return;const[q,lk,id]=x;let g;try{g=cuPerson(lk.cu,cuNow(id,lk));if(lk.cu.ac)addAcc(g,lk.cu.ac)}catch(e){FK_Q.shift();fkT=setTimeout(fkNext,30);return}
- const W=Object.values(CU.t).filter(t=>!t.userData.ok).map(t=>t.userData.p);Promise.all(W).then(()=>{const r=snapR(112,112);if(r){const sc=new THREE.Scene();rig(sc);sc.background=LC('#9fd3d0');pose(g,{t:1});if(g.userData.face)g.userData.face({mood:.4});if(g.userData.acc)updAcc(g);sc.add(g);const H=g.userData.H,c=new THREE.PerspectiveCamera(26,1,.1,20);c.position.set(.2*H/1.7,H-.09,1.25*H/1.7+.1);c.lookAt(0,H-.13*H/1.7,0);r.render(sc,c);FK_P[q]=r.domElement.toDataURL('image/jpeg',.86);const ks=Object.keys(FK_P);if(ks.length>90)delete FK_P[ks[0]];document.querySelectorAll('img').forEach(i=>{if(i.src==FK_NO+'#'+q)i.src=FK_P[q]})}}).catch(()=>{}).then(()=>{cuFree(g);FK_Q.shift();if(FK_Q.length&&!fkT)fkT=setTimeout(fkNext,20)})}
+ const W=Object.values(CU.t).filter(t=>!t.userData.ok).map(t=>t.userData.p);Promise.all(W).then(()=>{const r=snapR(112,112);if(r){const sc=new THREE.Scene();rig(sc);sc.background=LC('#9fd3d0');pose(g,{t:1});if(g.userData.face)g.userData.face({mood:.4});if(g.userData.acc)updAcc(g);sc.add(g);const H=g.userData.H,c=new THREE.PerspectiveCamera(26,1,.1,20);c.position.set(.2*H/1.7,H-.09,1.25*H/1.7+.1);c.lookAt(0,H-.13*H/1.7,0);r.render(sc,c);FK_P[q]=r.domElement.toDataURL('image/jpeg',.86);const ks=Object.keys(FK_P);if(ks.length>90)delete FK_P[ks[0]];document.querySelectorAll('img').forEach(i=>{if(i.src==FK_NO+'#'+q)i.src=FK_P[q]})}}).catch(()=>{}).then(()=>{freePerson(g);FK_Q.shift();if(FK_Q.length&&!fkT)fkT=setTimeout(fkNext,20)})}
 // ================= at the sea: swimwear, sunbathing, wading in and swimming =================
 // ---------- swimwear ----------
 // Characters made by the player get real swim clothes (CU_DEF.*.swim). A scan is one fused skin, so its own clothes turn into a rash
@@ -11570,9 +11638,9 @@ function visTalk(npc){const n=NPCS.find(x=>x.id==npc);if(!n||S.loc!='home'||!inB
 // tb = table with chairs {s:[[x,z,turn,node]],h,top,mid,ox,oz,ex,ez}, pd = desk [x,z,seat height,turn], sw = shower [x,z], bt = bath [x,z,hip height]
 const XL={},XCAP=DEV.mob?1024:TCAP;
 // lets the model loader take its pictures out of the model file without blob: addresses
-const xTex=ps=>({name:'X_TEX',loadTexture:i=>{const T=ps.json.textures[i],e=T.extensions&&T.extensions.EXT_texture_webp,m=ps.json.images[e?e.source:T.source],cap=ps.json.images.length>6?TCAP:XCAP;return ps.getDependency('bufferView',m.bufferView).then(async b=>{const bl=new Blob([b],{type:m.mimeType});let im;try{im=await createImageBitmap(bl)}catch(e){im=await new Promise((ok,no)=>{const q=new Image();q.onload=()=>ok(q);q.onerror=no;q.src=URL.createObjectURL(bl)})}
+const xTex=ps=>({name:'X_TEX',loadTexture:i=>{const T=ps.json.textures[i],e=T.extensions&&T.extensions.EXT_texture_webp,m=ps.json.images[e?e.source:T.source],cap=ps.json.images.length>6?TCAP:XCAP;return ps.getDependency('bufferView',m.bufferView).then(async b=>{const bl=new Blob([b],{type:m.mimeType}),get=async()=>{const im=await createImageBitmap(bl),q=Math.min(1,cap/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*q));c.height=Math.max(1,Math.round(im.height*q));c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(im.close)im.close();return c};let im;try{im=await createImageBitmap(bl)}catch(e){im=await new Promise((ok,no)=>{const q=new Image();q.onload=()=>ok(q);q.onerror=no;q.src=URL.createObjectURL(bl)})}
  const q=Math.min(1,cap/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*q));c.height=Math.max(1,Math.round(im.height*q));c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(im.close)im.close();
- const t=new THREE.Texture(c),L=document.createElement('canvas');L.width=L.height=16;{const x=L.getContext('2d');x.drawImage(c,0,0,16,16);const d=x.getImageData(0,0,16,16).data;let a=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>40){a+=Math.pow((d[i]*.3+d[i+1]*.59+d[i+2]*.11)/255,2.2);n++}t.lum=n?a/n:.5}const s=(ps.json.samplers||[])[T.sampler]||{},W={33071:THREE.ClampToEdgeWrapping,33648:THREE.MirroredRepeatWrapping};t.flipY=false;t.wrapS=W[s.wrapS]||THREE.RepeatWrapping;t.wrapT=W[s.wrapT]||THREE.RepeatWrapping;t.anisotropy=4;t.needsUpdate=true;ps.associations.set(t,{type:'textures',index:i});return t})}});
+ const t=new THREE.Texture(c),L=document.createElement('canvas');L.width=L.height=16;{const x=L.getContext('2d');x.drawImage(c,0,0,16,16);const d=x.getImageData(0,0,16,16).data;let a=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>40){a+=Math.pow((d[i]*.3+d[i+1]*.59+d[i+2]*.11)/255,2.2);n++}t.lum=n?a/n:.5}const s=(ps.json.samplers||[])[T.sampler]||{},W={33071:THREE.ClampToEdgeWrapping,33648:THREE.MirroredRepeatWrapping};t.flipY=false;t.wrapS=W[s.wrapS]||THREE.RepeatWrapping;t.wrapT=W[s.wrapT]||THREE.RepeatWrapping;t.anisotropy=4;slim(t,get);t.needsUpdate=true;ps.associations.set(t,{type:'textures',index:i});return t})}});
 // the rooms are lit with more contrast than a model viewer: dark surfaces get lighter, bright ones stay as they are
 function xLift(mt){if(mt.lifted||!mt.color||mt.transparent)return;mt.lifted=1;const q=mt.color,l=(q.r*.3+q.g*.59+q.b*.11)*(mt.map&&mt.map.lum!=null?mt.map.lum:1);q.multiplyScalar(1+XLF*Math.max(0,1-l/.35));if(mt.metalness>.3)mt.metalness*=.5}
 let XLF=2.5;
@@ -12574,7 +12642,7 @@ function drawCreate(){snapPerson($('#ccv'),{skin:cc.skin,hair:cc.hair,hs:cc.hs,s
  $('#ctrait').innerHTML=Object.entries(TRAITS).map(([k,t])=>`<button class="${cc.trait==k?'on':''}" data-a="cs" data-k="trait" data-v="${k}"><b>${t.hard?'🔥 ':''}${t.n}</b><small>${t.d}${t.hard?' · ยาก รางวัล '+fm(t.rw)+' ฿':''}</small></button>`).join('');
  $('#casp').innerHTML=Object.entries(ASPS).map(([k,t])=>`<button class="${cc.asp==k?'on':''}" data-a="cs" data-k="asp" data-v="${k}"><b>${t.hard?'🔥 ':''}${t.n}</b><small>${t.d}${t.hard?' · ยาก รางวัล '+fm(t.rw)+' ฿':''}</small></button>`).join('')}
 function showScreen(id){$('#title').style.display=id=='title'?'grid':'none';$('#create').style.display=id=='create'?'block':'none'}
-function startPlay(){fixGone(S);folkFill(S);mode='play';showScreen(null);ui.last={};ui.gp={};updateDOM(true)}
+function startPlay(){fixGone(S);folkFill(S);mode='play';liveTick();showScreen(null);ui.last={};ui.gp={};updateDOM(true)}
 const ACT={
  speed:d=>{S.speed=+d.v},tab:d=>tabTo(d.v),tabx:()=>{ui.side=false},shop:()=>{ui.shop=!ui.shop},more:()=>{ui.more=!ui.more;if(ui.more&&!build)ui.side=false},fs:fsToggle,menu:menuModal,build:enterBuild,buildoff:exitBuild,map:()=>{hidePop();ui.map=true},mapoff:()=>{ui.map=false},gohome:()=>travel('home'),
  phone:phoneModal,gowork:goWork,leavework:()=>endWork(false),wstyle:d=>{S.work.style=d.v},cancel:()=>{S.cur=null},unq:d=>{S.q.splice(+d.i,1)},vact:d=>enqueue({kind:'venue',aid:d.id}),
@@ -12588,8 +12656,8 @@ const ACT={
  call:d=>{const n=NPCS.find(x=>x.id==d.v),r=rel(n.id);closeModal();const h=hour();if(h>=23||h<7){toast(n.n+' ไม่รับสาย คงหลับไปแล้ว');return}r.f=clamp(r.f+3,-100,100);r.last=S.t;emit('social');enqueue({kind:'self',a:A('call','คุยโทรศัพท์กับ'+n.n,20,{social:1.3,fun:.3})});log('โทรคุยกับ'+n.n)},
  invitep:d=>{const n=NPCS.find(x=>x.id==d.v),r=rel(n.id);closeModal();const h=hour();if(h>=22||h<7){toast(n.n+' บอกว่าดึกแล้ว ไว้วันหลังนะ');return}if(Math.random()<.75+r.f/300){r.vf=S.t+30;r.vu=S.t+210;toast(n.n+' จะมาถึงในอีกครึ่งชั่วโมง','good');log('ชวน'+n.n+'มาบ้าน')}else toast(n.n+' ไม่ว่างวันนี้')},
  pizza:()=>{closeModal();enqueue({kind:'self',a:A('pizza','กินพิซซ่าเดลิเวอรี่',20,{hunger:3.2,fun:.3},{cost:120})})},
- close:closeModal,tog:d=>doTog(d.id),nbk:d=>nbkAnswer(d.y=='1'),vbye:d=>sendHome(d.v),pinv:d=>pinvAnswer(d.y=='1'),save:()=>{save();closeModal()},free:()=>{S.free=!S.free;menuModal()},adult:()=>{S.adult=S.adult===false;menuModal()},models:()=>{useModels=!useModels;try{localStorage.setItem('trs-models',useModels?'1':'0')}catch(e){}for(const k in PP){const p=PP[k];if(p.parent)p.parent.remove(p)}PP={};for(const k in PC)delete PC[k];menuModal()},qual:()=>{if(QA)setQ(0);else if(Q<2)setQ(Q+1);else setQ('a');menuModal()},eco:()=>{setEco(!ECO);menuModal()},help:helpModal,
- totitle:()=>{if(S&&mode=='play')save(true);closeModal();mode='title';build=null;ui.map=false;$('#contBtn').hidden=!loadSave();showScreen('title');drawTitle()},
+ close:closeModal,tog:d=>doTog(d.id),nbk:d=>nbkAnswer(d.y=='1'),vbye:d=>sendHome(d.v),pinv:d=>pinvAnswer(d.y=='1'),save:()=>{save();closeModal()},free:()=>{S.free=!S.free;menuModal()},adult:()=>{S.adult=S.adult===false;menuModal()},models:()=>{useModels=!useModels;try{localStorage.setItem('trs-models',useModels?'1':'0')}catch(e){}for(const k in PP){const p=PP[k];if(p.parent)p.parent.remove(p);freePerson(p)}PP={};for(const k in PC)delete PC[k];menuModal()},qual:()=>{if(QA)setQ(0);else if(Q<2)setQ(Q+1);else setQ('a');menuModal()},eco:()=>{setEco(!ECO);menuModal()},help:helpModal,
+ totitle:()=>{if(S&&mode=='play')save(true);closeModal();mode='title';liveTick();build=null;ui.map=false;$('#contBtn').hidden=!loadSave();showScreen('title');drawTitle()},
  newgame:()=>{showScreen('create');if(cc.model=='cu')loadModel('cu');ACT.rname();drawCreate()},
  cont:()=>{const s=loadSave();if(!s)return;S=s;S.q=S.q||[];startPlay();if(S.designing)enterBuild();toast('ยินดีต้อนรับกลับสู่เมืองฟ้าใส')},
  rname:()=>{const gd=(MODELS[cc.model]&&MODELS[cc.model].g)||(Math.random()<.5?'f':'m');$('#cname').value=pick(MNAMES[gd])},cumake:()=>{if(!useModels){useModels=true}cuModal({from:'create',cu:cc.cu,tab:'pre'})},cs:d=>{if(d.k=='model'&&d.v=='cu')return ACT.cumake();if(d.k=='model'&&d.v=='rand'){cc.cu=folkNew(Math.random()<.5?'f':'m');cc.model='cu';$('#cname').value=pick(MNAMES[cc.cu.g]);loadModel('cu');return drawCreate()}cc[d.k]=d.k=='hs'?+d.v:d.v;if(d.k=='model'&&d.v)loadModel(d.v);drawCreate()},
@@ -12646,8 +12714,7 @@ function frame(ts){if(mode=='play'&&!paceDue(ts,ptrs.size>0)){requestAnimationFr
  requestAnimationFrame(frame)}
 function drawTitle(){snapTitle($('#tcv'))}
 ACT.roof=roofToggle;ACT.hopen=hOpen;ACT.hset=hSet;ACT.hok=hApply;ACT.hcancel=hShut;ACT.rot=d=>{orb.th+=(+d.v)*Math.PI/4};ACT.zoom=d=>{orb.d*=d.v=='1'?.85:1.18};
-$('#contBtn').hidden=!loadSave();showScreen('title');drawTitle();cloudInit();
-if(document.fonts)document.fonts.ready.then(()=>{drawTitle()});
+$('#contBtn').hidden=!loadSave();if(!liveBack()){showScreen('title');drawTitle();if(document.fonts)document.fonts.ready.then(()=>{if(mode!='play')drawTitle()})}cloudInit();
 requestAnimationFrame(frame);
 }
 </script>
