@@ -8113,7 +8113,7 @@ function updHome(t){const U=SC.userData,s=sz(),na=nightA(hour())/.45,c=S.cur,doi
   else yaw=0;if(!gy&&(yaw||['bed1','bed2','sofa','kbean','bath','shower','tread','pc','table'].includes(kd(it))||d.sf))[px,pz]=toW(it,px,pz)}}
  if(c&&c.a.lie)o={lie:1,t};
  const dine=c&&c.kind=='social'&&c.a.dine&&c.phase=='do',tb=dine&&(S.house.items.find(i=>i.uid==c.uid)||S.house.items.find(i=>kd(i)=='table')),TS=(sd)=>CAT[tb.type].tb?(tSeat(U,tb,sd>0?0:1,toW),(q=>[q[0],q[1],q[3]?'up':'down'])(famSeat(tb,sd>0?0:1))):GLB.table?(tSeat(U,tb,sd>0?0:1,toW),[1+sd*.62,1.31,sd>0?'left':'right']):[1,sd>0?1.95:.05,sd>0?'up':'down'];
- if(tb){const[lx,lz,dd]=TS(1);[px,pz]=toW(tb,lx,lz);yaw=-(tb.r||0)*Math.PI/2;py=-.46+.92-HY;o={sit:1,dir:dd,t,happy,act:Math.floor(t/9)%2?'eat':'talk'}}
+ if(tb){const[lx,lz,dd]=TS(1);[px,pz]=toW(tb,lx,lz);yaw=-(tb.r||0)*Math.PI/2;py=-.46+.92-HY;o={sit:1,dir:dd,t,happy,act:c.a.cof?'tcup':'teat',dish:'meal',tb:tabHomeO(tb,0,py,1)}}
  let bed=null;const lv=lvStep(me,px,pz,t);if(inti&&!lv){bed=S.house.items.find(i=>i.uid==c.uid)||mainBed();if(bed){[px,pz]=toW(bed,bdX(bed,-1),bdZ(bed)+LH);yaw=-(bed.r||0)*Math.PI/2;py=bedY(bed);o={lie:1,bed:1,t}}}
  if(!o.act)o.act=sAct(c);const kcar=kPicked(c);if(kcar)o.act='k_hold';const kcp=bed||build||lv?null:careMe(c,t,toW,HY,px,pz)||famMe(U,c,t,toW,HY);if(kcp){px=kcp.x;pz=kcp.z;py=kcp.y;yaw=0;o=kcp.o}{const kk=(kcp||kcar)&&kids().find(x=>x.id==c.npc);if(kk){const K=me.userData.K,km=PP[c.npc],kh=km?(km.userData.H||.62)*(km.scale.y||1):1;if(K){K.kid=kidScale(kk);K.kt=kcp&&kcp.kt?[kcp.kt[0]/K.H,kcp.kt[1]/K.H,kcp.kt[2]]:null;K.ky=kh*(kcp&&kcp.o.act=='k_spoon'?.53:kcp&&kcp.o.act=='k_plate'?.66:.77)/K.H}}}if(o.sit&&(o.act=='cook'))o.act='eat';o.tone=toneOf(c);const mate=c&&(c.kind=='social'||c.kind=='kid')&&c.phase=='do'&&PP[c.npc]&&PP[c.npc].parent===SC?PP[c.npc]:null;if(kcp){if(['k_kneel','k_ball','k_plate'].includes(o.act)&&mate)o.look=headOf(mate)}else if(mate&&!kcar)o.look=headOf(mate);else if(!c||c.phase!='do'){let bd=2.6;for(const n of guestsHere()){const q=PP[n.id];if(!q||q.parent!==SC||n.baby||(ui.gp[n.id]&&lvOf(ui.gp[n.id].y)!=lvOf(S.pos.y)))continue;const dd=Math.hypot(q.position.x-px,q.position.z-pz);if(dd<bd&&hsh(Math.floor(t/3.5),4)>.35){bd=dd;o.look=headOf(q)}}}
  if(lv){[px,pz]=lvPose(lv.A,t);py=0;o={}}else{o.gs=HGS[S.speed]||1;o.mood=mood()/70;pose(me,o);me.rotation.order='YXZ';if(o.sofa)me.rotation.set(0,0,Math.PI/2);me.rotation.y+=yaw;if(kcp)me.rotation.y=kcp.yaw;if(o.lie){me.position.set(px,py,pz);me.userData.gt=null}else{[px,pz]=glide(me,px,py,pz,t,c&&c.phase=='walk'?11:7);if(!mate||kcp)settle(me,t,yaw)}}U.me=[px,py,pz,!!o.lie];const meL=c&&(c.a.sleep||bed||tb)&&(bed||tb||doing)?baseY(lvOf((bed||tb||S.house.items.find(i=>i.uid==(c.seat||c.uid))||S.pos).y)):doing?baseY(lvOf(S.pos.y)):heightAt(px+s.c/2-.5,pz+s.r/2-.5+lvOf(S.pos.y)*UP),iL=i=>baseY(lvOf(i.y));
@@ -8129,7 +8129,7 @@ function updHome(t){const U=SC.userData,s=sz(),na=nightA(hour())/.45,c=S.cur,doi
    if(bit){const d=CAT[bit.type],cr=bit.type=='crib';const lx=cr?d.w/2:kc?careBed(bit,toW,me.position.x,me.position.z).lx:bdX(bit,-1);const[wx,wz]=toW(bit,lx,cr?.5+H2:Math.min(d.h-.1,.28+H2));m.position.set(wx,cr?.58:bedY(bit)+.03,wz);pose(m,{lie:1,bed:1,t,slp:!!(k&&kidSleeping(k))});m.rotation.order='YXZ';m.rotation.y=-(bit.r||0)*PI2;U.gp.push([n,wx,wz,iL(bit)]);continue}
    const ka=!kc&&!build&&p.ka?kidPose(m,n,p,t,toW):null;if(ka){U.gp.push([n,...ka]);continue}}
   if(n.baby){const cr=S.house.items.find(i=>i.type=='crib');let wx,wz,wy=.03;if(cr){[wx,wz]=toW(cr,.5,.5+(m.userData.H||.62)*1.0);wy=.5}else[wx,wz]=homeXZ(p.x,p.y);m.position.set(wx,wy,wz);pose(m,{lie:1,t});m.rotation.order='YXZ';m.rotation.y=cr?-(cr.r||0)*Math.PI/2:0;U.gp.push([n,wx,wz,cr?iL(cr):baseY(lvOf(p.y))]);continue}
-  if(tb&&c.npc==n.id){const[lx,lz,dd]=TS(-1),[wx,wz]=toW(tb,lx,lz);m.position.set(wx,-.46+.92-(m.userData.hipY||.92),wz);pose(m,{sit:1,dir:dd,t,happy:true,npc:1,act:Math.floor(t/9)%2?'talk':'eat',look:headOf(me)});m.rotation.order='YXZ';m.rotation.y+=-(tb.r||0)*Math.PI/2;U.gp.push([n,wx,wz,iL(tb)]);continue}
+  if(tb&&c.npc==n.id){const[lx,lz,dd]=TS(-1),[wx,wz]=toW(tb,lx,lz);m.position.set(wx,-.46+.92-(m.userData.hipY||.92),wz);pose(m,{sit:1,dir:dd,t,happy:true,npc:1,act:c.a.cof?'tcup':'teat',dish:'meal',tb:tabHomeO(tb,1,m.position.y,m.scale.y),look:headOf(me)});m.rotation.order='YXZ';m.rotation.y+=-(tb.r||0)*Math.PI/2;U.gp.push([n,wx,wz,iL(tb)]);continue}
   if(spB&&spN.id==n.id){const[wx,wz]=toW(spB,bdX(spB,1),bdZ(spB)+(m.userData.H||1.85)),[tx,tz]=toW(spB,bdX(spB,1),1.2);m.position.set(wx,bedY(spB),wz);pose(m,{lie:1,bed:1,t});m.rotation.order='YXZ';m.rotation.y=-(spB.r||0)*Math.PI/2;U.gp.push([n,tx,tz,iL(spB)]);continue}
   if(inti&&bed&&c.npc==n.id){const[wx,wz]=toW(bed,bdX(bed,1),bdZ(bed)+(m.userData.H||1.85)),[tx,tz]=toW(bed,bdX(bed,1),1.2);m.position.set(wx,bedY(bed),wz);pose(m,{lie:1,bed:1,t});m.rotation.order='YXZ';m.rotation.y=-(bed.r||0)*Math.PI/2;U.gp.push([n,tx,tz,iL(bed)]);continue}
   if(lv&&lv.id==n.id){const q=lvPose(lv.B,t,{npc:1});if(!p.lv){p.lv=1;p.path=[]}if(lvOf(p.y)!=lvOf(S.pos.y)||Math.hypot(p.x-S.pos.x,p.y-S.pos.y)>1.6){const f=freeNear(ptile());p.x=f.x;p.y=f.y}U.gp.push([n,q[0],q[1],meL]);continue}
@@ -8172,7 +8172,7 @@ function updVenue(t){const V=VEN[S.loc];if(!V)return;const U=SC.userData,ps=peop
  const me=A.me||(A.me={x:home[0],z:home[1],y:0,yaw:0,v:1.35,md:'at',k:1,mood:0});me.mood=mood()/70;
  const on=c0&&c0.phase=='do',tg=on&&(c0.kind=='tog'||c0.kind=='fam')?c0:null,TA=tg&&tg.a.tog,va=on&&c0.kind=='venue'?c0.a.id:'',soc=on&&c0.kind=='social'&&!c0.a.fast?c0:null,run=va=='jog',go=run||va=='walk'||TA=='walk',swim=va=='swim',lie=on&&c0.a.lie;
  // the player: a seat or spot for the action, a loop for walks and runs, otherwise stays where they are
- const wet=swim||TA=='splash',want=go?'lp':tg&&tg.a.spot!=null?tg.a.spot:va&&vs.me&&vs.me[va]!=null?vs.me[va]:wet&&loc=='beach'?swim?'sea':'sea2':va||tg?'home':soc?'up':'';if(want!==VGs.want){VGs.want=want;
+ const wet=swim||TA=='splash',pp=tabPair(c0,loc,A,me,t),want=go?'lp':pp?pp.s[0]:va&&me.sp&&vs.me&&TPAIR[loc]&&TPAIR[loc].flat().includes(vs.me[va])&&TPAIR[loc].flat().includes(me.sp.i)?me.sp.i:tg&&tg.a.spot!=null?tg.a.spot:va&&vs.me&&vs.me[va]!=null?vs.me[va]:wet&&loc=='beach'?swim?'sea':'sea2':va||tg?'home':soc?'up':'';if(want!==VGs.want){VGs.want=want;
   if(want=='lp'){const k=vs.lp?run?0:1:null;if(k!=null)vLeave(loc,A,me,k,t)}
   else if(typeof want=='number'){const s=vSpots(loc)[want];if(me.sp!=s||me.md=='out')vLeave(loc,A,me,s,t)}
   else if(want=='sea'||want=='sea2'){me.lp=null;vLeave(loc,A,me,{to:[home[0],-1.2]},t);me.path.push([home[0],swim?-4.9:c0.kind=='fam'?-2.6:-3.7])}
@@ -8181,14 +8181,15 @@ function updVenue(t){const V=VEN[S.loc];if(!V)return;const U=SC.userData,ps=peop
  let[mx,mz]=[me.x,me.z],my=me.y||0;if(loc=='beach'){if(!swim)me.sw=null;if(me.md=='go'){me.fast=me.z<-1.1?mix(.85,.5,clamp(seaDep(me.z)/.7,0,1)):1}else me.fast=1;if(wet&&me.md=='at')my=-seaDep(mz)}
  let pairN=null,wait=null;ps.forEach((n,i)=>{const m=P(n.id,n.look),k0=hsh(i*3.7+n.id.length,n.id.charCodeAt(0));if(m.parent!==SC)SC.add(m);let a=A[n.id];
   if(!a){a=A[n.id]={x:0,z:0,y:0,yaw:0,v:(1.12+k0*.3)*(m.userData.gaitP?m.userData.gaitP.v:1),k:1,mood:k0>.72?.7:0,up:0,full:!!m.userData.K&&m.userData.K.hold=='LR'};if(famTrip(n.id)){const G=vgGrid(loc),q=vgXZ(G,vgFree(G,G.B,mx+(i%2?-.8:.8),mz+.5+(i%3)*.35));a.x=q[0];a.z=q[1];a.until=t+vRnd(2,6);a.sp=null;a.mood=.7}else if(t-VGs.t0<4){vStart(loc,A,a,vChoose(loc,A,a),t,1);}else{[a.x,a.z]=vgXZ(vgGrid(loc),vgFree(vgGrid(loc),vgGrid(loc).B,(k0>.5?1:-1)*(IND[loc]?.5:9),IND[loc]?4.5:3));vStart(loc,A,a,vChoose(loc,A,a),t,0)}}
+  if(pp&&pp.npc==n.id){const q=tabNpc({n,m,a,A,loc,me,me0,t,dt,gs},pp);wait=wait||(me.md=='at'?null:m);U.np.push([n,q[0],q[1]]);return}if(a.cp)tabDone(a,t);
   if(!(soc&&soc.npc==n.id)){const q=famVenue({n,m,a,A,loc,me,me0,mx,mz,t,dt,gs,U});if(q){U.np.push([n,q[0],q[1]]);return}}
   const pr=soc&&soc.npc==n.id,tm=tg&&tg.npc==n.id;
   if(pr||tm){const d=Math.hypot(a.x-mx,a.z-mz),near=TA=='walk'&&go?me.md=='loop'&&d<1.6:d<1.35&&me.md=='at';
    if(!a.cm){a.cm=1;a.near=0;a.fast=1.45;vLeave(loc,A,a,{to:vBeside(loc,me,a)},t)}
    if(!a.near&&near&&a.md!='out'&&a.md!='in')a.near=1;
    if(!a.near){if(a.md=='at'||(a.md=='go'&&!a.path.length)||(go&&a.md=='go'&&(a.rp=(a.rp||0)+dt)>.7)){a.rp=0;const vb=vBeside(loc,me,a);a.path=vgPath(loc,a.x,a.z,...vb);if(vb[1]<-1.3&&TA=='splash')a.path.push(vb);a.md='go'}vStep(loc,A,a,dt,gs);const[x,z]=vPose(A,m,a,t,dt,gs,{act:null,npc:1});wait=wait||m;U.np.push([n,x,z]);return}
-   let x,z;if(tm&&go){const nx=-(me.dz||0)*.62,nz=(me.dx||0)*.62;[x,z]=glide(m,mx+nx,0,mz+nz,t,6);pose(m,{walk:gs>0,gs,t,npc:1,look:hsh(Math.floor(t/3),i)>.4?headOf(me0):null})}
-   else if(tm){[x,z]=glide(m,mx+(TA=='sway'?.62:.85),my,mz+.05,t,4);pose(m,{t,act:sAct(tg,1),npc:1,look:headOf(me0)});faceTo(m,x,z,mx,mz);pairN=m}
+   let x,z;if(tm&&a.near!=2){a.near=2;a.tsd=a.x<mx?-1:1;const q=m.userData;q.gx=a.x;q.gz=a.z;q.gy=0;q.gt=t-.02}if(tm&&go){const nx=-(me.dz||0)*.62,nz=(me.dx||0)*.62;[x,z]=glide(m,mx+nx,0,mz+nz,t,6);pose(m,{walk:gs>0,gs,t,npc:1,look:hsh(Math.floor(t/3),i)>.4?headOf(me0):null})}
+   else if(tm){[x,z]=glide(m,mx+a.tsd*(TA=='sway'?.62:.85),my,mz+.05,t,4);pose(m,{t,act:sAct(tg,1),npc:1,look:headOf(me0)});faceTo(m,x,z,mx,mz);pairN=m}
    else{pose(m,{t,npc:1,tone:toneOf(c0),act:sAct(c0,1),look:headOf(me0)});m.position.set(a.x,0,a.z);pairN=m;[x,z]=socialPair(me0,m,mx,mz,c0);const lp=me.sp?null:lvStep(me0,mx,mz,t);if(lp)[x,z]=lvPose(lp.B,t,{npc:1})}
    a.x=x;a.z=z;a.y=0;a.yaw=m.rotation.y;a.md='at';a.sp=null;a.ax=null;a.m=m;U.np.push([n,x,z]);return}
   if(a.cm){a.cm=0;a.fast=1;a.near=0;a.sp=null;a.lp=null;a.md='at';a.act=null;a.until=t+vRnd(1.5,5)}
@@ -8200,7 +8201,7 @@ function updVenue(t){const V=VEN[S.loc];if(!V)return;const U=SC.userData,ps=peop
  else if(pairN&&me.lp==null){const ry=me0.rotation.y;pose(me0,{t,act:sAct(c0),tone:toneOf(c0),look:headOf(pairN),mood:me.mood});faceTo(me0,mx,mz,pairN.position.x,pairN.position.z);glide(me0,mx,my,mz,t,14);me.yaw=me0.rotation.y}
  else if(swim&&loc=='beach'&&me.md=='at'){seaSwim(me0,me,t,dt,gs);mx=me.x;mz=me.z;my=seaH(mx,mz,t)-.9}
  else if((lie||swim||TA=='splash')&&me.md=='at'){pose(me0,{lie,t,float:swim,dir:swim?'right':'down',act:sAct(c0)});if(lie){me0.position.set(mx,.1,mz);me0.userData.gt=null}else glide(me0,mx,my,mz,t,6);me.yaw=me0.rotation.y}
- else{const fq=famLook();const w=wait&&me.md=='at'?Math.atan2(wait.position.x-mx,wait.position.z-mz):null,s=VSIT(me);vPose(A,me0,me,t,dt,gs,{act:sAct(c0),rem:c0&&c0.phase=='do'&&c0.a.dur?(c0.a.dur-(c0.el||0))/(rate()||2.5):null,ry:w!=null&&!s?w:me.md=='at'&&!me.sp?(typeof want=='number'||want=='home'?0:me.yaw):null,look:wait?headOf(wait):fq?headOf(fq):null});me0.userData.gt=null}
+ else{const fq=famLook();const w=wait&&me.md=='at'?Math.atan2(wait.position.x-mx,wait.position.z-mz):null,s=VSIT(me);vPose(A,me0,me,t,dt,gs,{...(pp?tabOpt(pp):ui.tp&&!c0&&me.sp&&me.sp.i==ui.tp.s[0]?{t0:ui.tp.t0}:{}),solo:pp?!pp.ok:0,act:pp?(pp.ok||!/cup|clink/.test(pp.kd)?tabAct(pp,0,t):'tcup'):!c0&&ui.tp&&ui.tp.loc==loc&&/cup|clink/.test(ui.tp.kd)&&me.sp&&me.sp.i==ui.tp.s[0]?'tcup':sAct(c0),rem:c0&&c0.phase=='do'&&c0.a.dur?(c0.a.dur-(c0.el||0))/(rate()||2.5):null,ry:w!=null&&!s?w:me.md=='at'&&!me.sp?(typeof want=='number'||want=='home'?0:me.yaw):null,look:wait?headOf(wait):fq?headOf(fq):pp&&pp.kd!='yoga'&&PP[pp.npc]&&PP[pp.npc].parent===SC?headOf(PP[pp.npc]):null});me0.userData.gt=null}
  famVend(U,me0,me,t,mx,mz);if(loc=='beach'){seaEnd(U,A,me,me0,t,swim,TA);seaCam(t,wdt,me)}U.me=[mx,my>0&&my<1?my:0,mz,lie]}
 
 // ---------- town map ----------
@@ -8504,7 +8505,7 @@ function poseRig(g,o={}){const u=g.userData,K=u.K;if(!K)return;const{dir='down',
  let act=lie?null:o.act||(o.talk?'talk':null);if(act&&!ACTS[act])act=null;
  K.free=!!act&&act[1]=='_'&&(act[0]=='k'||act[0]=='g');const key0=o.bp?'b'+o.bp:lie?o.fk||'lie':sit?'sit'+(act||''):gait?'walk'+(act||''):'idle'+(act||'')+(act=='dance'?(MOC?Math.floor(hsh(s,7)*4+t/16)%4:danceSt(s,t)):''),P=u.P||(u.P=new Float32Array(46));P.fill(0);
  const gs=o.gs||1,ve=v/Math.pow(gs,.86)/H;u.rg=u.rg?ve>1.2:ve>1.45;u.run=(u.run||0)+((u.rg?1:0)-(u.run||0))*ez(7);if(u.run<.004)u.run=0;if(u.run>.996)u.run=1;const mc=MOC&&K.s.L&&K.s.L.t0&&!o.bp&&!bb&&!lie;let mk='',air=false;if(u.fem==null)u.fem=(MODELS[u.mk]||{}).g=='f';if(!K.loA)K.loA=LOWARM[u.mk]||1.12;if(gait&&mc){u.gk=mcGait(K,P,u,dt,v,o.mood||0);air=u.gk>.3}else if(gait){const st=mix(.73*clamp(Math.sqrt(v/(.74*H)),.5,1.3),1.12*clamp(Math.sqrt(v/(1.9*H)),.75,1.4),u.run)*H;u.ph=frac((u.ph||0)+v*dt/st)}else u.ph=u.ph>.25&&u.ph<.75?.5:0;
- if(o.bp)stKid(K,P,t,s,o);else if(bb)stBaby(K,P,t,s,o);else if(o.fill)o.fill(K,P,t,s,o);else if(lie)stLie(K,P,t,s,o);else if(sit){stSit(K,P,t,s,o);if(mc&&(!act||act=='talk')&&!o.bath)mk=mcSit(K,P,u,t,o,act=='talk')}else if(gait){if(!mc)stGait(K,P,u,v)}
+ if(o.bp)stKid(K,P,t,s,o);else if(bb)stBaby(K,P,t,s,o);else if(o.fill)o.fill(K,P,t,s,o);else if(lie)stLie(K,P,t,s,o);else if(sit){stSit(K,P,t,s,o);if(mc&&(!act||act=='talk'||act=='tcup'||act=='teat')&&!o.bath)mk=mcSit(K,P,u,t,o,act=='talk'||!!act&&tabTalks(o,t))}else if(gait){if(!mc)stGait(K,P,u,v)}
  else if(mc&&(!act||act=='talk')&&!o.float){const sp=act!='talk'?0:Math.floor(t/6.4+(o.npc?.5:0)+.13*0)%2,ang=o.tone=='angry';mk=mcStand(K,P,u,t,act=='talk'?(ang?['agA','agB','agC']:sp?['tkA','tkB']:u.calm?['lis','idJ','idK']:['lis','idA','idF','idJ']):u.calm?IDC:(o.mood||0)<-.4?['idA','idC']:u.fem?IDF:IDM,act=='talk'?(ang?'ag':sp?'tk':'li'):'id');if((o.mood||0)<-.4){P[9]+=.16;P[6]+=.07}}
  else{stIdle(K,P,t,s,act?.5:1);if(mc&&!o.float)mcSway(K,P,u,t)}
  K.gt=null;K.nb=0;K.bz=0;const m=K.s.R.hold&&!K.s.L.hold?'L':'R',n=m=='R'?'L':'R';if(key0!=u.key0)u.t0=t;u.key0=key0;const key=key0+mk;const c={K,t,s,m,n,sit,walk:gait,npc:o.npc,t0:u.t0||t,k:0};
@@ -8524,8 +8525,8 @@ function poseRig(g,o={}){const u=g.userData,K=u.K;if(!K)return;const{dir='down',
  if(K.g)gripArms(K,O,u,1-xw,ez(9));
  solve(g,u,K,O,!lie&&!sit&&!o.float&&!bb&&act!='floor'&&!KLOW[act]&&!air);
  if(u.lids){if(u.nb==null||t<u.nb-10)u.nb=t+1+(s%2);if(t>u.nb+.15)u.nb=t+2.2+((s*7+t*3)%3.5);const b=lie&&!o.eyes?1:act=='k_love'&&K.lv&&K.lv.eye>.02?K.lv.eye:t>u.nb?Math.sin(Math.min(1,(t-u.nb)/.15)*Math.PI):0;for(const L of u.lids)L.b.quaternion.copy(L.r).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),b*.55))}
- if(K.fing||K.fg)fingers(K,u,act,m,ez(8),gait);if(u.face){const sp=act=='talk'&&Math.floor(t/6.4+(o.npc?.5:0))%2==1&&t%.9<.75,L=act=='laugh',nice=act=='k_love'||act=='hug'||act=='kiss'||act=='dance'||act=='wave'||act=='give'||act=='clap';if(u.nb==null||t<u.nb-10)u.nb=t+1+(s%2);if(t>u.nb+.15)u.nb=t+2.2+((s*7+t*3)%3.5);u.face({mood:L?1:nice?.7:clamp(o.mood==null?.2:o.mood,-1,1),angry:o.tone=='angry'?1:0,talk:L?.7+.3*Math.sin(t*17):act=='sing'?.5+.5*Math.sin(t*6):sp?Math.abs(Math.sin(t*9)*Math.sin(t*5.3+1)):0,blink:lie&&!o.eyes||act=='kiss'?1:act=='k_love'&&K.lv&&K.lv.eye>.02?K.lv.eye:t>u.nb?Math.sin(Math.min(1,(t-u.nb)/.15)*Math.PI):0,gx:clamp((u.hy||0)*.5+wob(t*.7,s)*.15,-1,1),gy:clamp((act=='read'||act=='phone'||act=='type'?.5:0)-(u.hx||0),-1,1)})}
- u.blob.visible=!lie;if(act||u.blz){u.blob.position.z=(K.bz||0)*H;u.blz=K.bz}props(g,u,lie?null:act,m)}
+ if(K.fing||K.fg)fingers(K,u,act,m,ez(8),gait);if(u.face){const sp=(act=='talk'&&Math.floor(t/6.4+(o.npc?.5:0))%2==1||(act=='tcup'||act=='teat')&&tabTalks(o,t))&&t%.9<.75,L=act=='laugh',nice=act=='k_love'||act=='hug'||act=='kiss'||act=='dance'||act=='wave'||act=='give'||act=='clap';if(u.nb==null||t<u.nb-10)u.nb=t+1+(s%2);if(t>u.nb+.15)u.nb=t+2.2+((s*7+t*3)%3.5);u.face({mood:L?1:nice?.7:clamp(o.mood==null?.2:o.mood,-1,1),angry:o.tone=='angry'?1:0,talk:L?.7+.3*Math.sin(t*17):act=='sing'?.5+.5*Math.sin(t*6):sp?Math.abs(Math.sin(t*9)*Math.sin(t*5.3+1)):0,blink:lie&&!o.eyes||act=='kiss'?1:act=='k_love'&&K.lv&&K.lv.eye>.02?K.lv.eye:t>u.nb?Math.sin(Math.min(1,(t-u.nb)/.15)*Math.PI):0,gx:clamp((u.hy||0)*.5+wob(t*.7,s)*.15,-1,1),gy:clamp((act=='read'||act=='phone'||act=='type'?.5:0)-(u.hx||0),-1,1)})}
+ u.po=o;u.blob.visible=!lie;if(act||u.blz){u.blob.position.z=(K.bz||0)*H;u.blz=K.bz}props(g,u,lie?null:act,m)}
 // hands: relaxed, closed round what they hold, a fist when running or boxing
 function fingers(K,u,act,m,k,gait){u.fc=u.fc||{L:0,R:0};for(const s of['L','R']){const w=K.nb?.3:act=='punch'||act=='lift'||GYGRIP[act]?1.25:act&&PROPS[act]?(s==m||/book|gift|guitar/.test(PROPS[act])?.75:.1):gait&&u.run>.5?.8:act=='wave'&&s==m?-.18:0;u.fc[s]+=(w-u.fc[s])*k;if(K.fg)for(const f of K.fg[s])f.b.quaternion.copy(f.r).multiply(_qh.setFromAxisAngle(f.ax,f.k*Math.max(0,u.fc[s])));else for(const f of K.fing[s]){if(f.a0==null)f.a0=2*Math.acos(clamp(Math.abs(f.b.quaternion.w),0,1));f.b.quaternion.setFromAxisAngle(f.ax,f.a0+f.k*u.fc[s])}}}
 const _Y=HAS3&&new THREE.Vector3(0,1,0),_Z=HAS3&&new THREE.Vector3(0,0,1),_qh=HAS3&&new THREE.Quaternion(),_w=HAS3&&{hips:new THREE.Quaternion()},_d=HAS3&&V3(),_e=HAS3&&V3(),_qa=HAS3&&new THREE.Quaternion(),_qb=HAS3&&new THREE.Quaternion(),_sd=HAS3&&V3();
@@ -8602,9 +8603,9 @@ function mcGait(K,P,u,dt,v,mood){const G=u.gaitP||GX0,L=legLen(K),H=K.H,sd=u.see
  for(const i of[12,25])for(const c of[2,5])a[i+c]=a[i+c]*mix(1,B,.75)*mix(G.arm,1,k);mcArms(K,P,a);mcLegs(K,P,a,L,A,u.fem?.55:.9);
  for(const[s,sg,i]of SDS){const q=K.s[s];if(q.u0&&q.hold){const z=Math.sin((u.ph+(s=='L'?.05:.55))*6.283)*.05*A;P[i+2]-=z;P[i+5]-=z}}return k}
 // ---------- sitting ----------
-const SITS=['siA','siB','siC','siD'],SITT=['siT','siU','siV','siW'];
-function mcSit(K,P,u,t,o,talk){const m=mcPick(u,t,talk?SITT:u.fem?['siA','siC','siD']:K.s.L.hold||K.s.R.hold?['siA','siC','siD']:SITS,talk?'st':'si'),r=mcRow(m.n,(t-m.t0)*15),L=legLen(K),y=P[1];for(let c=3;c<12;c++)P[c]=r[c];if(o.relax)P[6]-=.08;P[1]=y;P[0]=P[2]=0;
- const h=K.p.hips,Wq=QE(P[3],P[4],P[5]),fl=(.52*K.H-(o.sh||.46))/K.H;for(const[s,sg,i]of SDS){const q=K.s[s];if(!q.t0||o.bath)continue;const k=s=='L'?46:49,c=_c.copy(K.p['up'+s]).sub(h).applyQuaternion(Wq).add(h),up=/si[BC]/.test(m.n)?sstep(.05,.13,r[k+1]):0,hy=c.y+y-fl-q.ha,z=clamp((r[k+2]-r[2])*L-c.z,q.lt*.72,q.lt*1.2),x=clamp(sg*(r[k]-r[0]*sg)*L,-.05,.09);
+const SITS=['siA','siB','siC','siD'],SITT=['siT','siU','siV','siW'],SITD=['siA','siD'];
+function mcSit(K,P,u,t,o,talk){const m=mcPick(u,t,talk?SITT:o.tb?SITD:u.fem?['siA','siC','siD']:K.s.L.hold||K.s.R.hold?['siA','siC','siD']:SITS,talk?'st':o.tb?'sd':'si'),r=mcRow(m.n,(t-m.t0)*15),L=legLen(K),y=P[1];for(let c=3;c<12;c++)P[c]=r[c];if(talk){P[3]=clamp(P[3],-.2,.08);P[6]=Math.min(P[6],.14);P[9]=Math.min(P[9],.2)}if(o.relax)P[6]-=.08;P[1]=y;P[0]=P[2]=0;
+ const h=K.p.hips,Wq=QE(P[3],P[4],P[5]),fl=(.52*K.H-(o.sh||.46))/K.H;for(const[s,sg,i]of SDS){const q=K.s[s];if(!q.t0||o.bath)continue;const k=s=='L'?46:49,c=_c.copy(K.p['up'+s]).sub(h).applyQuaternion(Wq).add(h),up=/si[BC]/.test(m.n)?sstep(.05,.13,r[k+1]):0,hy=c.y+y-fl-q.ha,z=clamp((r[k+2]-r[2])*L-c.z,q.lt*.72,q.lt*(o.tb?.92:1.2)),x=clamp(sg*(r[k]-r[0]*sg)*L,-.05,.09);
    ik2(P,i+6,q.lt,q.ls,sg*(x+(u.fem?0:.015)),-hy,z,r[i+6]*.6,1,.25);if(up>0)for(let c2=6;c2<12;c2++)P[i+c2]=mix(P[i+c2],r[i+c2],up);P[i+12]=up*r[i+12];P[s=='L'?44:45]=clamp(r[s=='L'?44:45],-.3,.5)}
  mcArms(K,P,r);if(!talk&&m.n!='siB')for(const[s,sg,i]of SDS)if(!K.s[s].hold&&K.s[s].u0){mixHand(P,{K},s,.88,-.012+sg*.008,-.225,.17+sg*.014+wob(t*.3,(u.seed||0)+sg)*.006,.75,-.6,-.6);const j=s=='L'?38:41;P[j]*=.3;P[j+1]*=.3}sitHands(K,P);return m.n+m.k}
 // hands rest on the thighs instead of sinking into them
@@ -9606,7 +9607,7 @@ const VROOM={
   for(const y of[1.55,2.05]){B.box('ven','#8c6242',3.2,.045,.28,-5.4,y,-4.85,{ao:0});for(const x of[-6.8,-5.4,-4])B.box('metal','#2b2b2b',.02,.16,.24,x,y-.16,-4.87)}for(let i=0;i<9;i++)B.cyl('gloss',['#ffffff','#e9dccb','#a9b8a4'][i%3],.05,.036,.085,-6.8+i*.16,1.595,-4.83,{sg:12});for(let i=0;i<7;i++)vBottle(B,-5.1+i*.17,1.595,-4.85,['#6b3a1e','#c98a3a','#7a1f28','#d8cfae'][i%4],.27);for(let i=0;i<8;i++)B.cyl('gloss','#efe9df',.062,.062,.15,-6.7+i*.19,2.095,-4.85,{sg:14});
   const bd=vText(2.1,1.5,(w,h)=>{g.fillStyle='#22282a';g.fillRect(0,0,w,h);g.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<50;i++)g.fillRect((i*97)%w,(i*53)%h,60,2);g.fillStyle='#f3ede0';g.font='bold '+h*.13+'px Mitr,"Noto Sans Thai",sans-serif';g.fillText('คาเฟ่ลมทะเล',w*.08,h*.18);g.font=h*.085+'px "IBM Plex Sans Thai","Noto Sans Thai",sans-serif';[['กาแฟเย็น','45'],['ลาเต้ร้อน','50'],['ชาไทย','40'],['เค้กมะพร้าว','60'],['ครัวซองต์','55']].forEach(([a,b],i)=>{g.textAlign='left';g.fillText(a,w*.08,h*(.36+i*.125));g.textAlign='right';g.fillStyle='#e8b96a';g.fillText(b+' ฿',w*.92,h*(.36+i*.125));g.fillStyle='#f3ede0';g.textAlign='left'})});bd.position.set(-1.9,2.05,-4.93);sc.add(bd);B.box('ven','#6f4a30',2.22,1.62,.03,-1.9,1.24,-4.985,{ao:0});
   // seats
-  const T=[[-2.9,2.75,.5],[3.1,.85,1.2],[-6.15,.55,0],[.35,3.75,.9],[6,.3,.2],[6.1,3.55,.7]];vSets(sc,B,T);for(const[x,z]of T){vCup(B,x-.14,.79,z+.08);if((x*7|0)%2)vCup(B,x+.16,.79,z-.1,'#a9b8a4')}
+  const T=[[-2.9,2.75,.5],[3.1,.85,1.2],[-6.15,.55,0],[.35,3.75,.9],[6,.3,.2],[6.1,3.55,.7]];vSets(sc,B,T);for(const[x,z]of T){B.cyl('gloss','#a9b8a4',.022,.03,.085,x,.79,z,{sg:12});B.cone('leaf','#6f9d45',.034,.09,x,.86,z,{sg:7});B.sph('plain','#f2c1c8',.017,x+.012,.955,z);B.sph('plain','#fff3e2',.015,x-.014,.94,z+.008)}
   crowd(sc,'p_sofa2',[[4.6,0,-4.25,0,1.12]],{tint:'#e6d2b4'});crowd(sc,'p_cof',[[4.6,0,-2.95,Math.PI/2,1]]);crowd(sc,'p_armm',[[6.6,0,-3.1,-1.2,.95]]);crowd(sc,'p_pl3',[[4.4,.39,-2.95,0,1],[-3.2,1.595,-4.84,0,.9],[-1.3,1.075,-3.35,1,1]]);crowd(sc,'p_pl2',[[-6.95,0,-1.6,0,1.35],[7,0,-4.5,1,1.3]]);crowd(sc,'p_pl1',[[-6.8,0,4.4,0,1.5],[2.1,0,-4.5,2,1.3]]);
   vPend(sc,B,[[-6,1.75,-3.1],[-4.4,1.75,-3.1],[-2.8,1.75,-3.1]]);vLight(sc,'#ffcf94',.9,5,-4.4,1.75,-2.6);vLight(sc,'#ffcf94',.7,5,3.1,1.9,.9);
   B.box('fabric','#b9a98c',3,.012,2.2,4.7,.002,-3.1,{ao:0});B.flush(sc)},
@@ -9647,7 +9648,7 @@ const VROOM={
   B.at(5.9,.34,-3.9,0,1,()=>{const dr=(c,r,h,x,y,z,o={})=>{B.cyl('gloss',c,r,r,h,x,y,z,{sg:22,...o});};dr('#8a1f28',.27,.36,0,.28,.18,{rx:Math.PI/2});B.cyl('plain','#f1ece0',.262,.262,.37,0,.28,.18,{rx:Math.PI/2,sg:22});dr('#8a1f28',.13,.18,-.18,.62,.02);dr('#8a1f28',.13,.18,.16,.62,.02);dr('#8a1f28',.19,.34,.5,.12,-.1);dr('#d8dbde',.17,.13,-.46,.5,-.12);for(const[x,z]of[[-.18,.02],[.16,.02]])B.cyl('plain','#f1ece0',.127,.127,.185,x,.62,z,{sg:20});for(const[x,y,z,r]of[[-.62,1.0,.1,.22],[.6,1.12,.05,.25],[-.75,.74,-.1,.17]]){B.cyl('metal','#d9b458',r,r,.008,x,y,z,{sg:26,rx:.15});B.cyl('metal','#b8bcc0',.01,.01,y,x,0,z,{sg:6})}});
   B.cyl('metal','#2c2f33',.012,.012,1.35,4.5,.34,-2.7,{sg:8});B.cyl('metal','#2c2f33',.13,.14,.03,4.5,.34,-2.7,{sg:16});B.sph('metal','#9aa0a5',.042,4.5,1.72,-2.7);B.rb('plain','#17181a',.62,.52,.32,.02,3.85,.34,-4.35);B.box('fabric','#3a3733',.54,.4,.01,3.85,.38,-4.185);B.at(3.35,.34,-3.7,.4,1,()=>HITEM.guitar({...B,at:(x,y,z,r,s,f)=>B.at(x-.5,y,z-.46,r,s,f),cyl:(k,c,a,b,h,x,y,z,o)=>B.cyl(k,c,a,b,h,x-.5,y,z-.46,o),box:(k,c,w,h,d,x,y,z,o)=>B.box(k,c,w,h,d,x-(o&&o.rx?0:.5),y,z-(o&&o.rx?0:.46),o),sph:B.sph,prof:B.prof}));
   // tables, sofa corner
-  const T=[[4.9,1.0,.3],[-5.2,2.9,1],[0,3.6,.6],[5.6,3.5,.9]];vSets(sc,B,T,{c:'p_chair'});for(const[x,z]of T){B.cyl('gloss','#e8a24a',.034,.028,.1,x-.12,.79,z+.1,{sg:12});B.cyl('glow','#ffb765',.03,.03,.05,x+.08,.79,z-.05,{sg:10})}
+  const T=[[4.9,1.0,.3],[-5.2,2.9,1],[0,3.6,.6],[5.6,3.5,.9]];vSets(sc,B,T,{c:'p_chair'});for(const[x,z]of T){B.cyl('glow','#ffb765',.03,.03,.05,x,.79,z,{sg:10})}
   crowd(sc,'p_sofa3',[[-6.75,0,.2,Math.PI/2,.95]],{tint:'#b98a6a'});crowd(sc,'p_cofr',[[-5.55,0,.35,0,.75]]);vPic(sc,2.3,1.5,-4.96,2);crowd(sc,'p_pl1',[[-6.9,0,4.4,0,1.35]]);
   const P2=[[-4.9,1.95,-2.9],[-2.6,1.95,-2.9],[-.3,1.95,-2.9]];vPend(sc,B,P2);const L=[];for(const[x,y,z]of[[-4.4,1.9,-2.5],[-.6,1.9,-2.5],[4.9,1.8,1],[-2.5,1.9,2.6]])L.push(vLight(sc,'#ffab5e',2.6,8,x,y,z));vLight(sc,'#ff6a5a',2,6,5.3,2.8,-3);
   // string lights
@@ -9711,7 +9712,7 @@ const VOUT={
   vBed(B,-1.9,-3.4,1.15,.6,46,['#e6577d','#f7c9d8','#ffffff'],rn);vBed(B,4.9,3.7,1.5,.75,60,['#f2b632','#fff1c2','#e8703a'],rn);vBed(B,-3.2,4.9,1.4,.6,50,['#8a6fc4','#c9b8ea','#ffffff'],rn);
   for(let i=0;i<46;i++){const x=rn()*18-9,z=rn()*10-4.5;if(ds(x,z)>1.1&&Math.hypot((x-PX)/3,(z-PZ)/1.9)>1)vFlower(B,x,z,rn()>.4?'#ffffff':'#f4dc5a',.07+rn()*.05,.55,rn)}
   // picnic blanket and basket
-  B.rb('fabric','#c5423c',1.5,.014,1.15,.005,2.2,.008,4.1,{ry:.25});for(let i=0;i<4;i++)B.at(2.2,.02,4.1,.25,1,()=>{B.box('fabric','#f6efe4',.13,.006,1.14,-.55+i*.37,0,0,{ao:0});if(i<3)B.box('fabric','#f6efe4',1.49,.006,.12,0,.003,-.36+i*.36,{ao:0})});B.rb('ven','#a9773f',.42,.22,.28,.03,2.5,.03,3.95,{ry:.6});B.cyl('ven','#8f6233',.17,.17,.02,2.5,.25,3.95,{rx:Math.PI/2,ry:.6,sg:20,open:1});
+  B.rb('fabric','#c5423c',1.5,.014,1.15,.005,2.2,.008,4.1,{ry:.25});for(let i=0;i<4;i++)B.at(2.2,.02,4.1,.25,1,()=>{B.box('fabric','#f6efe4',.13,.006,1.14,-.55+i*.37,0,0,{ao:0});if(i<3)B.box('fabric','#f6efe4',1.49,.006,.12,0,.003,-.36+i*.36,{ao:0})});B.rb('ven','#a9773f',.42,.22,.28,.03,2.62,.03,3.6,{ry:.6});B.cyl('ven','#8f6233',.17,.17,.02,2.62,.25,3.6,{rx:Math.PI/2,ry:.6,sg:20,open:1});
   B.flush(sc);blades(sc,[[-9.5,-5,9.5,6.4]],(x,z)=>ds(x,z)>.92&&Math.hypot((x-PX)/2.95,(z-PZ)/1.85)>1&&Math.hypot((x+1.9)/1.1,(z+3.4)/.58)>1&&Math.hypot((x-4.9)/1.45,(z-3.7)/.72)>1&&Math.hypot((x+3.2)/1.35,(z-4.9)/.58)>1&&!(Math.abs(x-2.2)<.85&&Math.abs(z-4.1)<.7),{den:.75,seed:5})},
  market(sc){const B=BX(BK());[['#c4553a','ผลไม้สวนเรา'],['#2f7a72','ผักสดบ้านคลอง'],['#d29a2e','ของดีเมืองฟ้าใส']].forEach(([c,n],i)=>vStall(sc,B,-4.6+i*4.6,-2.5,c,i,n));const rn=kRnd(5);
   // baskets, flower buckets and sacks at the edges
@@ -9744,7 +9745,7 @@ const VSP={
   s:[...[[-2,.2],[-1.05,-.35],[1.1,-.3],[2,.35],[-1.7,1.5],[-.7,2.2],[1.3,1.5],[2.2,1.9],[.5,2.5],[-2.3,2.6]].map(([x,z],i)=>[x,z,[.6,.1,-.2,-.7,1.1,2.6,-1.2,-1.9,-2.7,1.9][i],'dance',{w:2}]),[-6.55,1.7,PI1/2,'talk,drink',{h:.46,g:'a',ap:[-6,.4]}],[-6.55,2.65,PI1/2,'talk,drink,',{h:.46,g:'a',ap:[-6,3.5]}],[-5.45,4.25,PI1,'drink,phone,',{h:.46,g:'b',ap:[-5.6,3.3]}],[-4.55,4.25,PI1,'talk,drink',{h:.46,g:'b',ap:[-4.4,3.4]}],[4.95,4.25,PI1,'talk,drink',{h:.46,g:'c',ap:[4.7,3.4]}],[5.85,4.25,PI1,'drink,talk,',{h:.46,n:1,ap:[6.2,3.4]}],
    ...[-3.2,-2.3,-1.4,-.5].map((z,i)=>[5.7,z,PI1/2,i%2?'drink,':'talk,drink',{h:.7,g:i<2?'d':'e',ap:[5.1,z]}]),[0,-4.62,0,'dj',{ap:[-3.5,-2.8],w:3}],[3.5,2.6,-2.2,'clap,sway,drink'],[-3.6,.2,1.9,'sway,drink']],me:{shot:16,vip:15,dj:20}},
  park:{b:[-10,-5.5,10,6.3],ob:[[.05,-3.6,1.75,-2.95],[-6.8,1.4,.85],[-5.6,1.9,.2],[3.4,-.75,.2],[-1.9,-3.4,1.15],[4.9,3.7,1.4],[-3.2,4.9,1.3],[2.2,4.1,.85],[4.9,-3.7,1.5],[6.4,-3.7,1.9],[7.9,-3.7,1.5],[-6.6,-3.4,.5],[-2.6,-5.2,.5],[9.4,3.4,.4],[-9.2,.2,.4]],
-  s:[[.5,-3.02,0,'talk,phone,read',{h:.47,g:'a'}],[1.35,-3.02,0,'talk,,eat',{h:.47,g:'a'}],[-7.05,1.52,.45,'read,phone,',{h:.47,g:'b'}],[-6.4,1.2,.45,'talk,drink',{h:.47,g:'b'}],[1.85,4.1,.25,'floor',{ap:[1.2,4.6]}],[-3.9,.25,1.2,'talk',{g:'c'}],[-3.05,.6,1.2+PI1,'talk',{g:'c'}],[-4.2,-1.2,.3,'yoga'],[-5.6,-.9,.3,'yoga,stretch'],[3.5,-2.6,1.9,'phone,,'],[7.2,2.2,-.6,'stretch,phone'],[2.3,4.0,-.35,'floor',{n:1,ap:[2.9,5]}]],me:{picnic:11},
+  s:[[.5,-3.02,0,'talk,phone,read',{h:.47,g:'a'}],[1.35,-3.02,0,'talk,,eat',{h:.47,g:'a'}],[-7.05,1.52,.45,'read,phone,',{h:.47,g:'b'}],[-6.4,1.2,.45,'talk,drink',{h:.47,g:'b'}],[1.82,4.3,.6,'floor',{ap:[1.2,4.6]}],[-3.9,.25,1.2,'talk',{g:'c'}],[-3.05,.6,1.2+PI1,'talk',{g:'c'}],[-4.2,-1.2,.3,'yoga'],[-5.6,-.9,.3,'yoga,stretch'],[3.5,-2.6,1.9,'phone,,'],[7.2,2.2,-.6,'stretch,phone'],[2.62,4.15,-.25,'floor',{n:1,ap:[2.9,5]}]],me:{picnic:11},
   lp:[[2.75,[[-10,4.9],[-7,3.95],[-4,2.95],[1,1.65],[6,.5],[10,-.05],[10.8,-.6],[10,-.95],[6,-.3],[1,.95],[-4,2.25],[-7,3.2],[-10,4.2],[-10.8,4.7]]],[1.25,[[-9,4.5],[-4,2.85],[1,1.55],[6,.4],[9,-.05],[9.6,-.45],[9,-.75],[6,-.2],[1,1.05],[-4,2.35],[-9,3.95],[-9.6,4.3]]]]},
  market:{b:[-8.5,-.95,8.5,5.5],ob:[[-7.5,-1.4,-6.2,-.2],[6.2,-1.4,7.5,-.2],[-8.7,1,-7.3,1.9],[7.4,1,8.9,1.9],[-6.9,3.6,-5.6,4.7],[5.9,3.2,7.2,4.7]],
   s:[[-5.4,-.95,PI1,'browse',{w:1.4}],[-4.0,-.95,PI1,'browse',{w:1.4}],[-.6,-.95,PI1,'browse',{w:1.4}],[.7,-.95,PI1,'browse',{n:1}],[4.1,-.95,PI1,'browse',{w:1.4}],[5.3,-.95,PI1,'browse',{w:1.4}],[-2.3,.1,-1.1,'talk',{g:'a'}],[-3.15,.5,-1.1+PI1,'talk',{g:'a'}],[2.3,3.2,1.8,'eat,phone'],[3,3.05,1.8+PI1,'eat,talk'],[-1.8,3.8,.4,'eat,drink'],[-4.6,-3.55,0,'browse',{ap:[-6.9,-.1],w:0}]],me:{shop:3,help:3},
@@ -9800,11 +9801,12 @@ function vPose(A,m,a,t,dt,gs,o={}){const u=m.userData,sit=VSIT(a),mv=a.md=='go'|
  if(s&&/^sun/.test(s.acts[0])&&(a.md=='at'||a.md=='in'&&a.k>.45||a.md=='out'&&a.k>.2)&&u.K){sunPose(m,a,s,t,o.npc);return[x,z]}
  if(mv&&(a.md=='go'||a.md=='loop')&&a.dx!=null){const f=vSide(A,a,a.dx,a.dz,dt);x-=a.dz*f;z+=a.dx*f}
  let r=s&&!mv?s.ry:null,mate=null;if(act=='talk'&&s&&s.g&&!o.look){mate=Object.values(A).find(b=>b!=a&&b.md=='at'&&b.sp&&b.sp.g==s.g);if(!mate)act=s.h!=null?null:'phone'}
+ const T=sit&&a.md=='at'?tabOf(S.loc,s):null;if(T){if(!mate&&s.g&&!o.look&&/^(drink|eat)$/.test(act||''))mate=Object.values(A).find(b=>b!=a&&b.md=='at'&&b.sp&&b.sp.g==s.g&&/^(drink|eat|talk)$/.test(b.act||''));act={drink:'tcup',talk:'tcup',eat:'teat'}[act]||act}
  if(act&&o.npc!=null&&u.K&&u.K.hold=='LR'&&!/^(talk|sway|tread)$/.test(act))act=null;if(sit){const e=sstep(.45,.95,a.md=='at'?1:a.k);y+=(sit.h-(u.hipY||.92)*m.scale.y)*e}
  const tread=act=='tread'&&a.md=='at';if(tread)act=null;
  m.position.set(x,y,z);
  const rk=s&&s.rk&&SC.userData.gyRk;if(rk&&!act)rk.pair.visible=true;
- pose(m,{t,gs,gy:rk&&act=='lift'?{an:rk,sc:m.scale.y,pk:gyPk(.5),rem:o.rem}:null,npc:mate?(s.i>mate.sp.i?1:0):o.npc,mood:a.mood,tone:o.tone,act,walk:tread||(mv&&dt>0&&(a.md=='go'||a.md=='loop')),v:tread?2.7:0,sit:!!sit,sh:sit?(sit.h>.6?.46:sit.h):0,look:o.look||(mate&&mate.m?headOf(mate.m):o.look2||null)});
+ pose(m,{t,gs,gy:rk&&act=='lift'?{an:rk,sc:m.scale.y,pk:gyPk(.5),rem:o.rem}:null,npc:mate?(s.i>mate.sp.i?1:0):o.npc,mood:a.mood,tone:o.tone,act,walk:tread||(mv&&dt>0&&(a.md=='go'||a.md=='loop')),v:tread?2.7:0,sit:!!sit,sh:sit?(sit.h>.6?.46:sit.h):0,tb:T?tabTop(T,y,m.scale.y):null,solo:o.solo||!mate&&!o.look,ch:o.ch,t0:o.t0,cup:o.cup||(S.loc=='bar'?'glass':'mug'),dish:S.loc=='cafe'?'cake':'meal',look:o.look||(mate&&mate.m?headOf(mate.m):o.look2||null),sy:o.sy});
  if(r!=null||o.ry!=null)vTurn(m,a,o.ry!=null?o.ry:r,dt||.016,sit?9:6);else a.yaw=m.rotation.y;a.m=m;return[x,z]}
 function vBeside(loc,me,a){let dx=a.x-me.x,dz=a.z-me.z,d=Math.hypot(dx,dz)||1;return[me.x+dx/d*.95,me.z+dz/d*.95]}
 // ---------- more things to do ----------
@@ -10925,14 +10927,14 @@ const seatNo=(c,j)=>(c.a.seats||[0,1,2,3,4,5])[j]??j;
 // marks a chair as taken for this frame and tells where one sits
 function tSeat(U,it,i,toW,small){(U.ts||(U.ts=[])).push([it,i,small]);const q=famSeat(it,i),[x,z]=toW(it,q[0],q[1]);return{x,z,yaw:seatYaw(it,i)}}
 // the player's half of a family meal
-function famMe(U,c,t,toW,HY){if(!c||c.kind!='fam'||c.a.fam=='ven'||c.phase!='do')return null;if(c.a.pts)return fpMe(c,t,toW,HY);const it=S.house.items.find(i=>i.uid==c.uid);if(!it)return null;const s=tSeat(U,it,seatNo(c,0),toW),eat=famReady(c)&&Math.floor(t/7)%3<2;const w=c.a.who.map(i=>PP[i]).filter(m=>m&&m.parent===SC);const h0=(CAT[it.type].tb||{}).h||.46;return{x:s.x,z:s.z,y:h0-HY,yaw:s.yaw,o:{sit:1,sh:h0,t,happy:true,act:fpIs(c)?fpAct(c,0,t):eat?'eat':'talk',look:w.length&&!eat?headOf(w[Math.floor(t/4)%w.length]):null}}}
+function famMe(U,c,t,toW,HY){if(!c||c.kind!='fam'||c.a.fam=='ven'||c.phase!='do')return null;if(c.a.pts)return fpMe(c,t,toW,HY);const it=S.house.items.find(i=>i.uid==c.uid);if(!it)return null;const s=tSeat(U,it,seatNo(c,0),toW),eat=famReady(c)&&Math.floor(t/7)%3<2;const w=c.a.who.map(i=>PP[i]).filter(m=>m&&m.parent===SC);const h0=(CAT[it.type].tb||{}).h||.46;return{x:s.x,z:s.z,y:h0-HY,yaw:s.yaw,o:{sit:1,sh:h0,t,happy:true,act:fpIs(c)?fpAct(c,0,t):eat?'teat':'talk',solo:1,tb:tabHomeO(it,seatNo(c,0),h0-HY,1,1),look:w.length&&!eat?headOf(w[Math.floor(t/4)%w.length]):null}}}
 // everybody else at home. Returns [x, z, floor height] or null
 function famPose(U,m,n,p,t,toW,me){const c=S.cur,u=m.userData,sc=n.sc||1,HY=(u.hipY||.92)*sc,tod=n.st=='toddler',put=(x,y,z,yaw)=>{m.rotation.order='YXZ';m.rotation.y=yaw;u.yaw=u.ra=yaw;u.rt=t};
  if(famIn(n.id)&&p.fs){const it=S.house.items.find(i=>i.uid==c.uid);if(!it)return null;const j=c.a.who.indexOf(n.id)+1;if(c.a.pts)return fpPose(m,n,c,j,t,tod,toW,me);const s=tSeat(U,it,seatNo(c,j),toW,tod),eat=famReady(c)&&(Math.floor(t/6)+j)%3<2;
-  if(tod){sitKid(m,s.x,.56,s.z,s.yaw,{t,bp:'sit',up:.1})}else{const h0=(CAT[it.type].tb||{}).h||.46;glide(m,s.x,h0-HY,s.z,t,6);const w=[me].concat(c.a.who.filter(i=>i!=n.id).map(i=>PP[i])).filter(q=>q&&q.parent===SC);pose(m,{t,npc:1,sit:1,sh:h0/sc,happy:true,mood:.7,act:fpIs(c)?fpAct(c,j,t):eat?'eat':'talk',look:eat||!w.length?null:headOf(w[Math.floor(t/4+j)%w.length])});put(0,0,0,s.yaw)}return[s.x,s.z,baseY(lvOf(it.y))]}
+  if(tod){sitKid(m,s.x,.56,s.z,s.yaw,{t,bp:'sit',up:.1})}else{const h0=(CAT[it.type].tb||{}).h||.46;glide(m,s.x,h0-HY,s.z,t,6);const w=[me].concat(c.a.who.filter(i=>i!=n.id).map(i=>PP[i])).filter(q=>q&&q.parent===SC);pose(m,{t,npc:1,sit:1,sh:h0/sc,happy:true,mood:.7,act:fpIs(c)?fpAct(c,j,t):eat?'teat':'talk',solo:1,tb:tabHomeO(it,seatNo(c,j),h0-HY,sc,1),look:eat||!w.length?null:headOf(w[Math.floor(t/4+j)%w.length])});put(0,0,0,s.yaw)}return[s.x,s.z,baseY(lvOf(it.y))]}
  const f=p.fa;if(!f)return null;const it=S.house.items.find(i=>i.uid==f.uid),a=it&&famDef(it.type,f.id);if(!a)return null;const lv=baseY(lvOf(it.y)),ry=-(it.r||0)*Math.PI/2;
  let act=Array.isArray(a.act)?a.act[a.act[0]=='browse'?Math.min(3,Math.floor((S.t-f.t0)/6)):Math.floor(t/14+(u.seed||0))%a.act.length]:a.act;
- if(a.tb){const s=tSeat(U,it,f.s,toW,tod);if(tod)sitKid(m,s.x,.56,s.z,s.yaw,{t,bp:'sit',up:.1});else{const h0=(CAT[it.type].tb||{}).h||.46;glide(m,s.x,h0-HY,s.z,t,6);pose(m,{t,npc:1,sit:1,sh:h0/sc,act,mood:.5});put(0,0,0,s.yaw)}(U.tf||(U.tf=[])).push([it,f.s,a.id]);return[s.x,s.z,lv]}
+ if(a.tb){const s=tSeat(U,it,f.s,toW,tod);if(tod)sitKid(m,s.x,.56,s.z,s.yaw,{t,bp:'sit',up:.1});else{const h0=(CAT[it.type].tb||{}).h||.46;glide(m,s.x,h0-HY,s.z,t,6);pose(m,{t,npc:1,sit:1,sh:h0/sc,act:act=='eat'?'teat':act,solo:1,tb:tabHomeO(it,f.s,h0-HY,sc,1),mood:.5});put(0,0,0,s.yaw)}(U.tf||(U.tf=[])).push([it,f.s,a.id]);return[s.x,s.z,lv]}
  if(a.gym){const g=gymSpot(it,a.id,m,homeXZ(p.x,p.y),(f.u-S.t)/(rate()||2.5));glide(m,g.x,g.y,g.z,t,6);pose(m,{...g.o,t,npc:1,gs:HGS[S.speed]||1});put(0,0,0,g.yaw);return[g.x,g.z,lv]}
  const q=a.s[f.s]||a.s[0],[x,z]=toW(it,q[0],q[1]),yaw=ry+(a.b?Math.PI:0)+(q[2]||0);
  if(tod){if(a.h)sitKid(m,x,a.h,z,yaw,{t,bp:'sit',up:.15});else if(act=='k_blocks'){sitKid(m,x,.03,z,yaw,{t,bp:'sit'});(U.tf||(U.tf=[])).push([it,x,'blk',yaw,z])}else{glide(m,x,0,z,t,6);pose(m,{lie:1,t,bp:'stand',up:.35});m.rotation.set(0,yaw,0)}return[x,z,lv]}
@@ -11702,6 +11704,113 @@ intimateFX=()=>{const a=lvDark(),z=Z(),t=performance.now()/1000,s=lvEve()?lvK(S.
  if(lvEve()&&a<1){const w=sstep(1,5,s),v=g.createRadialGradient(W/2,H*.48,H*.2,W/2,H*.5,Math.max(W,H)*.72);v.addColorStop(0,'rgba(255,170,130,'+(.07*w).toFixed(3)+')');v.addColorStop(.55,'rgba(190,70,90,'+(.12*w).toFixed(3)+')');v.addColorStop(1,'rgba(40,8,28,'+(.72*w).toFixed(3)+')');g.fillStyle=v;g.fillRect(0,0,W,H);
   const n=LV.p?Math.max(LV.p.w.kiss,LV.p.w.hug*.7,.15):0;for(let i=0;i<12;i++){const p=(t*.075+i/12)%1,x=W*((i*.618)%1)+Math.sin(t*.7+i*2)*18*z,e=Math.min(1,Math.abs(x/W-.5)*4);g.globalAlpha=Math.sin(p*Math.PI)*.62*n*e*w;heart(x,H*(1.02-p*.95),(9+(i%4)*5)*z,i%3?'#ff7a9c':'#ffd0dc')}g.globalAlpha=1}
  if(a>0){g.fillStyle='rgba(16,6,18,'+a.toFixed(3)+')';g.fillRect(0,0,W,H);if(s>22&&lvEve()&&a>.5){g.globalAlpha=(a-.5)*2;const C=insO();heart(C.x,C.y-64*z,26*z,'#ff7a9c');txt('ค่ำคืนนี้เป็นของเราสองคน',C.x,C.y+4*z,25*z,'#ffe3ea');g.globalAlpha=1}}};
+// ================= at a table: two people sit down together, drink, eat and talk =================
+// An invitation for coffee (or a toast, or reading together) leads both people to the two chairs of one table. The cup stands on the table,
+// is picked up for a sip and put back; while one talks the other listens. The clock of the activity starts when both are seated.
+// Poses: tcup (cup on the table) and teat (plate on the table). pose() option tb = {dy: table top above the figure's origin, s: scale, d: how far in front the plate is,
+// no: plate is drawn by somebody else}, ch = they clink glasses first, t0 = when the two sat down, solo = nobody to talk to, cup = 'glass' | 'mug'
+const TAB_TURN=6.4;
+const tabTalks=(o,t)=>!o.solo&&(((Math.floor((t-(o.t0||0))/TAB_TURN)+(o.npc?1:0))%2)+2)%2==1;
+const _tq=HAS3&&new THREE.Quaternion(),_ta=HAS3&&V3(),_tb=HAS3&&V3(),_tc=HAS3&&V3(),_P3=new Float32Array(46);
+// where a hand is, and putting it at a spot in front of the body (both in the figure's own space, in body heights)
+function tabSh(K,P,s){const h=K.p.hips,Wh=QE(P[3],P[4],P[5]).clone();_tq.copy(QE(P[6]+P[3]*.4,P[7],P[8]));_ta.copy(K.p.chest).sub(h).applyQuaternion(Wh).add(h);_tb.copy(K.p['ar'+s]).sub(K.p.chest).applyQuaternion(_tq).add(_ta);_tb.x+=P[0];_tb.y+=P[1];_tb.z+=P[2];return _tb}
+function tabHand(K,P,s,x,y,z,k=1,po=.8,py=-.8,pz=-.35){const q=K.s[s],i=s=='L'?12:25,sg=s=='L'?1:-1;if(!q.u0||(q.hold&&!K.free)||k<=0)return;tabSh(K,P,s);_tc.set(x,y,z).sub(_tb).applyQuaternion(_tq.invert());ik2(_P3,i,q.lu,q.lf,_tc.x,_tc.y,_tc.z,sg*po,py,pz);for(let c=0;c<6;c++)P[i+c]=mix(P[i+c],_P3[i+c],k);const j=s=='L'?38:41;for(let c=0;c<3;c++)P[j+c]*=1-k}
+function tabAt(K,P,s){const q=K.s[s],i=s=='L'?12:25;tabSh(K,P,s);return _tc.set(P[i]*q.lu+P[i+3]*q.lf,P[i+1]*q.lu+P[i+4]*q.lf,P[i+2]*q.lu+P[i+5]*q.lf).applyQuaternion(_tq).add(_tb)}
+// a gesturing hand stays above the table top
+function tabOver(K,P,s,y,z0){if(!K.s[s].u0||K.s[s].hold)return;const v=tabAt(K,P,s);const w=sstep(z0-.05,z0,v.z);if(w>0&&v.y<y)tabHand(K,P,s,v.x,mix(v.y,y,w),v.z)}
+// upright on the chair: captured talkers lean over further than a table allows
+const tabUp=P=>{P[3]=clamp(P[3],-.12,.06);P[6]=clamp(P[6],-.08,.07);P[9]=clamp(P[9],-.12,.14);P[8]=clamp(P[8],-.1,.1);P[5]=clamp(P[5],-.06,.06)};
+// the mouth, in body heights, for the present turn of trunk and head
+function tabMouth(K,P){const h=K.p.hips,Wh=QE(P[3],P[4],P[5]).clone();_tq.copy(QE(P[6]+P[3]*.4,P[7],P[8]));_ta.copy(K.p.chest).sub(h).applyQuaternion(Wh).add(h);_tb.copy(K.p.head||K.p.chest).sub(K.p.chest).applyQuaternion(_tq).add(_ta);const y=.885-(K.p.head?K.p.head.y:.8);_ta.set(0,y,.062).applyQuaternion(QE(P[9]+P[6]*.35,P[10],P[11]+P[8]*.3));return[_tb.x+_ta.x+P[0],_tb.y+_ta.y+P[1],_tb.z+_ta.z+P[2]]}
+// main hand brings the cup or fork to the mouth
+function tabSip(K,P,s,k,dx,dy,dz){if(k<=0)return;const m=tabMouth(K,P),sg=s=='L'?1:-1;tabHand(K,P,s,m[0]+sg*dx,m[1]+dy,m[2]+dz,k,.75,-1,-.1)}
+const tabGeo=(K,o)=>{const T=o.tb,u=1/((T.s||1)*K.H);return{y:T.dy*u,u,d:(T.d||.37)*u}};
+Object.assign(ACTS,{
+ tcup(P,c,o){tabUp(P);const K=c.K,sg=c.m=='L'?1:-1,tk=tabTalks(o,c.t),T=(c.t-(o.t0||0))/TAB_TURN,turn=Math.floor(T),x=o.solo?frac(c.t/8.5+c.s):T-turn,ch=o.ch&&turn%4==0,held0=K.s[c.m].hold;
+  let g=0,l=0,q=0;if(ch){g=sstep(.05,.13,x)*(1-sstep(.88,.96,x));q=sstep(.13,.27,x)*(1-sstep(.4,.52,x));l=sstep(.44,.56,x)*(1-sstep(.7,.85,x))}else if(!tk){const a=(turn%3)*.05;g=sstep(.1+a,.18+a,x)*(1-sstep(.78+a,.86+a,x));l=sstep(.2+a,.36+a,x)*(1-sstep(.55+a,.74+a,x))}
+  if(held0)g=l=q=0;const tb=o.tb;if(!tb){g=1;hand(K,P,c.m,-.01,-.135,.15,.7,-1,-.1);tabSip(K,P,c.m,l,.022,-.034,.03);if(q>0)mixHand(P,c,c.m,q,.02,-.03,.21,.7,-1,-.1);P[9]-=.18*l;P[6]-=.03*l;K.cup={k:1};return}
+  const G=tabGeo(K,o),cx=sg*.1*G.u,cy=G.y+.03*G.u,cz=(tb.d||.37)*G.u*.93,w=ch||!tk?1:1-sstep(0,.1,x)*(1-sstep(.88,1,x));
+  P[6]+=.09+(tk&&!ch?.03:0);P[9]-=.05; // a little forward, over the table
+  // the other hand lies on the table edge, or underlines what is being said
+  tabHand(K,P,c.n,-sg*.085*G.u,G.y+.035*G.u,cz*.74,w,1,-.5,-.5);if(w<1)tabOver(K,P,c.n,G.y+.05*G.u,.1);
+  // the main hand stays by the cup
+  tabHand(K,P,c.m,cx+sg*.045*G.u,cy+.012*G.u,cz-.05*G.u,1,.9,-.7,-.4);
+  if(q>0)tabHand(K,P,c.m,sg*.02*G.u,G.y+(.3+.02*Math.sin(x*60)*0)*G.u,cz+.17*G.u,q,.8,-1,0);
+  P[9]-=.12*l;P[6]-=.05*l;tabSip(K,P,c.m,l,.022,-.034,.03);
+  K.cup={x:cx,y:cy,z:cz,k:g}},
+ teat(P,c,o){tabUp(P);const K=c.K,sg=c.m=='L'?1:-1,tk=tabTalks(o,c.t),x=frac(c.t/3.6+c.s),T=(c.t-(o.t0||0))/TAB_TURN,f=T-Math.floor(T),w=tk?1-sstep(0,.12,f)*(1-sstep(.86,1,f)):1;let k=sstep(.34,.52,x)*(1-sstep(.64,.82,x))*w;const tb=o.tb;if(!tb)return ACTS.eat(P,c);if(K.s[c.m].hold)k=0;
+  const G=tabGeo(K,o),pz=(tb.d||.38)*G.u,st=(1-k)*(x<.34?Math.sin(c.t*7)*.012:0)*w;P[6]+=.13-.03*k;P[9]+=mix(.16,.02,k)*w;
+  tabHand(K,P,c.n,-sg*.17*G.u,G.y+.035*G.u,pz*.72,w,1,-.5,-.5);if(w<1)tabOver(K,P,c.n,G.y+.05*G.u,.1);
+  tabHand(K,P,c.m,sg*.075*G.u+st,G.y+.1*G.u,pz-.09*G.u,1,1,-.5,-.4);tabSip(K,P,c.m,k,.035,-.045,.05);
+  K.cup={x:0,y:G.y,z:pz,k,no:tb.no}}});
+Object.assign(PROPS,{tcup:'tcup',teat:'tfork'});
+{const mk0=makeProp;makeProp=function(k){if(!/^t(mug|glass|sauc|cake|dish|fork|bowl)$/.test(k))return mk0(k);const g=grp();
+ if(k=='tmug'){cy(g,.036,.028,.07,'#fbf7ef',0,.008,0,{r:.3},18);cy(g,.031,.031,.004,'#5b3118',0,.041,0,{r:.35},16);const h=msh(G('tmh',()=>new THREE.TorusGeometry(.019,.0055,8,16)),'#fbf7ef',-.045,.008,0);g.add(h)}
+ else if(k=='tglass'){const m=cy(g,.034,.028,.1,'#f3d9a8',0,.022,0,{r:.12,op:.45},18);m.castShadow=false;cy(g,.03,.026,.07,'#e39a35',0,.01,0,{r:.2},16)}
+ else if(k=='tsauc'){cy(g,.066,.042,.01,'#fbf7ef',0,0,0,{r:.3},22)}
+ else if(k=='tcake'){cy(g,.095,.062,.012,'#fbf7ef',0,.006,0,{r:.3},24);rb(g,.05,.05,.09,.006,'#f6e3b4',.01,.037,.01);bx(g,.052,.01,.092,'#fffaf0',.01,.064,.01);bx(g,.0515,.008,.0915,'#e9b765',.01,.038,.01);sp(g,.011,'#d8433b',.01,.077,-.015)}
+ else if(k=='tbowl'){cy(g,.066,.036,.05,'#f4efe4',0,.045,0,{r:.4},20);cy(g,.058,.055,.006,'#e9d3a0',0,.069,0,{r:.8},18);for(let i=0;i<5;i++)rb(g,.02,.012,.016,.004,['#6fae4a','#d8653b','#f2c14e'][i%3],Math.sin(i*1.3)*.03,.075,Math.cos(i*1.3)*.03)}
+ else if(k=='tdish'){const p=famPlate(0);g.add(p)}
+ else{cy(g,.0045,.0045,.15,'#c9d1d6',0,.03,.03,{m:.7,r:.3}).rotation.x=.9;const b=bx(g,.018,.003,.045,'#c9d1d6',0,.085,.095);b.rotation.x=-.65}
+ g.traverse(m=>{if(m.isMesh)m.raycast=()=>{}});return g};
+ // the things on the table belong to the figure, so they appear and go with it
+ const pr0=props;props=function(g,u,act,mh){const K=u.K;K.fem=u.fem||!!(u.cu&&u.cu.g=='f');if(act=='eat'&&K.cup&&u.hdp&&u.hdp.L&&u.hdp.R){if(u.pk!='eatb'){for(const p of u.props||[])g.remove(p);u.pk='eatb';u.props=['tfork','tbowl'].map(k=>{const p=makeProp(k);g.add(p);return p})}const n=mh=='L'?'R':'L',[a,b]=u.props;a.position.copy(u.hdp[mh]).addScaledVector(u.hdf[mh],.03);a.rotation.set(mix(1.35,-1.1,K.cup.k),0,0);b.position.copy(u.hdp[n]).addScaledVector(u.hdf[n],.055);b.position.y+=-.01;return}if(act!='tcup'&&act!='teat')return pr0(g,u,act,mh);const C=K.cup||{k:1},o=u.po||{},want=act+(act=='tcup'?(o.cup||'mug')+(o.tb?1:0):(o.dish||'cake')+(C.no?1:0));
+  if(u.pk!==want){for(const p of u.props||[])g.remove(p);u.pk=want;u.props=(act=='tcup'?[o.cup=='glass'?'tglass':'tmug',...(o.tb&&o.cup!='glass'?['tsauc']:[])]:['tfork',...(C.no||!o.tb?[]:[o.dish=='meal'?'tdish':'tcake'])]).map(k=>{const p=makeProp(k);g.add(p);return p})}
+  const H=K.H,sc=1/((o.tb&&o.tb.s)||1),M2=u.hdp&&u.hdp[mh],f=u.hdf&&u.hdf[mh],[a,b]=u.props,held=!!K.s[mh].hold;if(!M2)return;for(const q of u.props){q.visible=true;q.scale.setScalar(sc)}
+  if(act=='tcup'){_ta.copy(M2).addScaledVector(f,.03);const w=o.tb?C.k:1;if(C.x!=null)_tb.set(C.x*H,C.y*H,C.z*H);else _tb.copy(_ta);a.position.copy(_tb).lerp(_ta,w);const lift=w*sstep(.76,.86,_ta.y/H-(o.tb?0:0));a.rotation.set(-lift*.75,o.tb?(mh=='R'?0:Math.PI):0,0);if(held&&!o.tb)a.visible=false;if(b)b.position.set(C.x*H,(C.y*H)-.029*sc,C.z*H)}
+  else{a.position.copy(M2).addScaledVector(f,.03);a.rotation.set(mix(1.35,-1.1,C.k),0,0);if(held)a.visible=false;if(b)b.position.set(0,C.y*H,C.z*H)}}}
+// standing or on a sofa: the cup really reaches the mouth; food on the go comes in a bowl in the other hand
+ACTS.drink=(P,c)=>{const K=c.K,p=frac(c.t/6.5+c.s),k=sstep(.5,.65,p)*(1-sstep(.82,.95,p));hand(K,P,c.m,-.01,-.135,.15,.7,-1,-.1);P[9]+=.02-.12*k;P[6]-=.03*k;tabSip(K,P,c.m,K.s[c.m].hold?0:k,.022,-.034,.03)};
+{const e0=ACTS.eat;ACTS.eat=(P,c)=>{const K=c.K;if(c.sit&&!c.bowl||K.s[c.m].hold||K.s[c.n].hold){K.cup=null;return e0(P,c)}const x=frac(c.t/3.6+c.s),k=sstep(.34,.52,x)*(1-sstep(.64,.82,x));P[6]+=.05;P[9]+=mix(.2,.02,k);hand(K,P,c.n,-.06,-.12,.15,.7,-1,-.3);hand(K,P,c.m,-.03+(x<.34?Math.sin(c.t*7)*.006:0),-.075,.17,.9,-.8,-.3);tabSip(K,P,c.m,k,.035,-.045,.05);K.cup={k}};
+ // women sit on the ground with both legs folded to one side
+ const f0=ACTS.floor;ACTS.floor=(P,c,o)=>{f0(P,c,o);const K=c.K;if(!K.fem||K.baby)return;const d=c.s%2<1?1:-1;for(const[s,sg,i]of SDS){if(!K.s[s].t0)continue;const up=sg==d?0:.1,T=[d*(sg==d?.5:.36),-.1+up,.86],S2=[d*(sg==d?.62:.74),-.06-up*.9,-.74],a=Math.hypot(...T),b=Math.hypot(...S2);for(let k=0;k<3;k++){P[i+6+k]=T[k]/a;P[i+9+k]=S2[k]/b}P[i+12]=.9}P[4]-=d*.1;P[7]+=d*.08};
+ const y0=ACTS.yoga;ACTS.yoga=(P,c,o)=>y0(P,o&&o.sy!=null?{...c,s:o.sy}:c,o)}
+// ---------- places in town ----------
+// the two chairs of a table, as numbers in VSP[place].s; tg = joint activities that happen there
+const TPAIR={cafe:[[0,1],[2,3],[4,5],[6,7],[8,9],[10,11]],bar:[[4,5],[6,7],[8,9],[10,11]],library:[[4,5],[0,1],[2,3],[6,7]],club:[[14,15],[10,11],[12,13]],park:[[11,4]],gym:[[4,3]]};
+const TTOG={tcoffee:'cup',tdate:'cup',tcheers:'clink',tshot:'clink',tread:'read',tpicnic:'floor',tgym:'yoga'};
+// a round table in front of a seat
+function tabOf(loc,s){if(!s||s.h==null)return null;if(s.tb===undefined)s.tb=/^(cafe|bar)$/.test(loc)&&VSP[loc].ob.some(o=>o.length==3&&o[2]==.72&&Math.abs(Math.hypot(o[0]-s.x,o[1]-s.z)-.6)<.06)?{top:.79,d:.36}:null;return s.tb}
+const tabTop=(T,y,s,no)=>({dy:T.top-y,s:s||1,d:T.d,no});
+const tabFree=(A,i,...me)=>!Object.values(A).some(b=>!me.includes(b)&&b.sp&&b.sp.i==i);
+// the pair at a table that the running action asks for, or null
+function tabPair(c,loc,A,me,t){let p=ui.tp;if(p&&(p.loc!=loc||p.A!==A))p=ui.tp=null;if(!c||c.phase!='do')return null;
+ const kd=c.kind=='tog'&&TPAIR[loc]&&TTOG[c.a.id];
+ if(kd){if(p&&p.c===c)return p;const a=A[c.npc];let b=null,bs=1e9;TPAIR[loc].forEach(([i,j],n)=>{const S2=vSpots(loc);let q=n*.6;for(const k of[i,j])if(!tabFree(A,k,me,a))q+=40;let mine=i,his=j;if(a&&a.sp&&a.sp.i==i||me.sp&&me.sp.i==j){mine=j;his=i}if(a&&a.sp&&(a.sp.i==i||a.sp.i==j))q-=4;if(me.sp&&(me.sp.i==i||me.sp.i==j))q-=6;q+=.25*Math.hypot(S2[mine].x-me.x,S2[mine].z-me.z);if(q<bs){bs=q;b=[mine,his]}});
+  return ui.tp={c,loc,A,s:b,npc:c.npc,kd,k:(ui.tpk=(ui.tpk||0)+1),t0:t}}
+ // a chat between two who already share a table: they stay seated
+ if(p&&c.kind=='social'&&!c.a.fast&&c.npc==p.npc&&!/^(hug|kiss|gift)$/.test(c.a.iid)&&A[p.npc]&&A[p.npc].sp&&A[p.npc].sp.i==p.s[1]&&me.sp&&me.sp.i==p.s[0]&&me.md=='at')return p;return null}
+// what each of the two does
+const tabAct=(p,npc,t)=>p.kd=='floor'||p.kd=='yoga'?p.kd:p.kd=='read'?(Math.floor((t-p.t0)/7+(npc?.3:0))%3==2?'talk':'read'):'tcup';
+const tabOpt=p=>({t0:p.t0,ch:p.kd=='clink',cup:p.kd=='clink'?'glass':0,sy:p.kd=='yoga'?-p.t0/6:undefined});
+// the companion's side; called from updVenue for each frame
+function tabNpc(q,p){const{n,m,a,A,loc,me,me0,t,dt,gs}=q,s=vSpots(loc)[p.s[1]];
+ for(const b of Object.values(A))if(b!=a&&b!=me&&b.sp&&p.s.includes(b.sp.i))vLeave(loc,A,b,vChoose(loc,A,b),t);
+ if(a.cp!=p.k){a.cp=p.k;a.cm=0;a.near=0;a.fm=0;a.fast=1.35;a.until=0;if(a.sp!=s||a.md=='out')vLeave(loc,A,a,s,t)}
+ vStep(loc,A,a,dt,gs);const both=a.md=='at'&&me.md=='at'&&me.sp&&me.sp.i==p.s[0];if(both&&!p.ok){p.ok=1;p.t0=t}
+ return vPose(A,m,a,t,dt,gs,{act:a.md=='at'?(both||!/cup|clink/.test(p.kd)?tabAct(p,1,t):'tcup'):null,npc:1,mood:.6,look:p.kd=='yoga'?null:headOf(me0),...tabOpt(p),...(both?{}:{solo:1})})}
+// afterwards the companion stays on for a while
+function tabDone(a,t){a.cp=0;a.fast=1;a.act=/drink/.test(a.sp&&a.sp.acts.join())?'drink':null;a.until=t+vRnd(20,50)}
+// ---------- the clock waits until they sit ----------
+{let hc=null,h0=0;const seats=c=>S.loc in VSP&&(c.kind=='tog'&&TPAIR[S.loc]&&TTOG[c.a.id]||c.kind=='venue'&&(VSP[S.loc].me||{})[c.a.id]!=null);
+ const am0=actMinute;actMinute=function(){const c=S.cur;if(c&&c.phase=='do'&&seats(c)&&!c.a.fast&&!c.sat){const now=performance.now();if(hc!==c){hc=c;h0=now}const V=ui.vg,me=V&&V.loc==S.loc&&V.ag.me,ok=c.kind=='tog'?ui.tp&&ui.tp.c===c&&ui.tp.ok:me&&me.md=='at'&&me.sp&&V.want!=null&&me.sp.i==V.want;const gone=c.kind=='tog'&&V&&V.loc==S.loc&&!V.ag[c.npc];if(!ok&&now-h0<(gone?2e3:22e3)&&R)return;c.sat=1}return am0()}}
+// ---------- inviting somebody for coffee ----------
+{const i=INTER.findIndex(q=>q.id=='gift');INTER.splice(i<0?INTER.length:i,0,{id:'coffee',l:'☕ ชวนนั่งดื่มกาแฟ',ch:.9,f:7,r:1,fail:-1,like:['talkative','kind','cheerful'],cost:90});
+ Object.assign(LINES,{coffee:['ดีเลย กำลังอยากนั่งพักพอดี','ไปสิ นั่งโต๊ะโน้นกันนะ','ได้เลย ขอลาเต้ร้อนแก้วนึงนะ'],coffeeF:['เพิ่งดื่มไปเมื่อกี้เอง ไว้คราวหน้านะ','ตอนนี้ไม่สะดวกน่ะ ขอโทษนะ']});
+ TOGO.coffee='table';const okC=()=>S.loc=='cafe'?isOpen(VEN.cafe,hour())&&!S.trip:S.loc=='home'&&S.house.items.some(q=>kd(q)=='table');
+ const av0=availInter;availInter=n=>av0(n).filter(q=>q.id!='coffee'||(!n.kid&&!n.kidOf&&okC())).map(q=>q.id=='coffee'&&S.loc=='home'?{...q,cost:0}:q);
+ const ds0=doSocial;doSocial=function(id,iid,auto,force){if(iid!='coffee')return ds0(id,iid,auto,force);const n=NPCS.find(q=>q.id==id);if(!n||where(n)!=S.loc)return ds0(id,iid,auto,force);if(!okC()){toast(S.loc=='home'?'ต้องมีโต๊ะกินข้าวในบ้านก่อน ซื้อได้ในโหมดตกแต่งบ้าน':'ชวนดื่มกาแฟได้ที่คาเฟ่หรือที่โต๊ะในบ้าน','bad');return}
+  const home=S.loc=='home',it=INTER.find(q=>q.id=='coffee'),c0=it.cost,go=home?nearSpot('table'):null;if(home&&(!go||!go.path)){toast('เดินไปที่โต๊ะไม่ถึง ลองจัดเฟอร์นิเจอร์ใหม่','bad');return}if(home)it.cost=0;const p0=S.cur;try{ds0(id,iid,auto,force)}finally{it.cost=c0}
+  const c=S.cur;if(c===p0||!c||c.kind!='social'||c.a.iid!='coffee'||!c.a.ok)return;
+  if(home)S.cur={kind:'social',npc:id,a:{l:'ดื่มกาแฟกับ'+n.n,dur:35,per:{social:1.4,fun:.6,energy:.3},dine:1,cof:1,npc:id},...goWith(go),el:0,auto};
+  else S.cur={kind:'tog',npc:id,a:{id:'tcoffee',l:'ดื่มกาแฟกับ'+n.n,dur:35,per:{fun:.6,social:1.4,energy:.3},tog:'drink',npc:id},phase:'do',el:0,auto}}}
+// a date in a cafe, bar... looks like one: at a table, on the dance floor or on a walk
+const DATEAT={cafe:['tcoffee','drink'],bar:['tcheers','drink'],club:['tdance','dance'],park:['twalk','walk'],beach:['twalk','walk'],market:['tshop','walk'],library:['tread','talk']};
+{const ds1=doSocial;doSocial=function(id,iid,auto,force){const p0=S.cur;ds1(id,iid,auto,force);const c=S.cur,D=DATEAT[S.loc];if(iid=='date'&&c&&c!==p0&&c.kind=='social'&&c.a.iid=='date'&&c.a.ok&&D)S.cur={kind:'tog',npc:id,a:{id:D[0],l:c.a.l,dur:60,per:{social:1.8,fun:1.4},tog:D[1],npc:id},phase:'do',el:0,auto}}}
+// ---------- at home ----------
+// table top in front of seat i of a table: height, distance of the plate
+function tabHome(it,i){const X=CAT[it.type].tb;if(X){const q=X.s[i]||X.s[0],e=Math.abs(q[2])==Math.PI/2,d=e?Math.abs(q[0])-(X.ex-.17):Math.abs(q[1])-(X.ez-.17);return{top:X.top,d:clamp(d,.32,.46)}}return{top:GLB.table?.735:.785,d:i>3?.45:.42}}
+const tabHomeO=(it,i,y,s,no)=>tabTop(tabHome(it,i),y,s,no);
 // ================= cloud save =================
 // The save stays in localStorage (SAVE) and a copy goes to the artifact's private per-player store:
 //   data/users/<id>/save = newest save, data/users/<id>/prev = the save it last replaced.
